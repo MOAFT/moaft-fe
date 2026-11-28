@@ -53,7 +53,7 @@ function AnalysisGauge({ progress }: { progress: MotionValue<number> }) {
           style={{ strokeDashoffset }}
         />
       </svg>
-      <div className="relative flex items-baseline gap-[6px]">
+      <div className="relative flex items-baseline gap-1.5">
         <span className="typo-ko-display-2-semibold text-fill-primary-default tabular-nums">
           {count}
         </span>
@@ -94,7 +94,7 @@ function ProblemCycler() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="inline-flex items-center justify-center gap-moaft-gap-s w-[220px] pr-moaft-gap-s"
+      className="inline-flex items-center justify-center gap-moaft-gap-s w-55 pr-moaft-gap-s"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -103,7 +103,7 @@ function ProblemCycler() {
       aria-live="polite"
       aria-label={`결과물 유형: ${item.label}`}
     >
-      <img alt="" className="shrink-0 size-[80px] object-contain" src={item.icon} />
+      <img alt="" className="shrink-0 size-20 object-contain" src={item.icon} />
       <span className="typo-ko-display-1-bold text-fill-primary-default whitespace-nowrap">
         {item.label}
       </span>
@@ -220,7 +220,7 @@ export default function Landing() {
         style={{ height: 'calc(100vh + 1200px)' }}
       >
         <section
-          className="sticky top-0 h-screen overflow-hidden flex flex-col items-start pt-[168px] px-[148px] pb-0"
+          className="sticky top-0 h-screen overflow-hidden flex flex-col items-start pt-42 px-37 pb-0"
         >
           <div className="absolute inset-0 bg-fill-primary-default" />
 
@@ -246,9 +246,9 @@ export default function Landing() {
           {/* hero-visual – 초기 위치: 뷰포트 하단, 스크롤 시 중앙으로 이동 */}
           <motion.div
             style={{ y: heroVisualY }}
-            className="absolute bottom-0 left-[148px] z-10 flex items-center overflow-hidden h-[229px]"
+            className="absolute bottom-0 left-37 z-10 flex items-center overflow-hidden h-57.25"
           >
-            <div className="relative w-[671px] h-[671px] flex-shrink-0">
+            <div className="relative w-167.75 h-167.75 shrink-0">
               <div
                 className="absolute"
                 style={{ left: 0, top: 246.38, width: 618.578, height: 179.339 }}
@@ -262,7 +262,7 @@ export default function Landing() {
 
       {/* hero-fade: ease-in-out curve로 purple → white */}
       <div
-        className="relative shrink-0 w-full h-[370px]"
+        className="relative shrink-0 w-full h-92.5"
         style={{
           background: `linear-gradient(
             to bottom,
@@ -284,7 +284,7 @@ export default function Landing() {
         className="relative w-full"
         style={{ height: 'calc(100vh - 97px + 2400px)' }}
       >
-        <section className="sticky top-[97px] h-[calc(100vh-97px)] flex flex-col items-start pt-[120px] px-[148px] pb-0 overflow-hidden">
+        <section className="sticky top-24.25 h-[calc(100vh-97px)] flex flex-col items-start pt-30 px-37 pb-0 overflow-hidden">
           <div className="flex flex-col gap-moaft-gap-xxl items-start">
             <div className="flex flex-col gap-moaft-gap-s items-start">
               <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap">
@@ -321,16 +321,16 @@ export default function Landing() {
       {/* ② Feature 01 – sticky: 제작 과정 기록하기 */}
       <div
         ref={feature01Ref}
-        className="relative w-full xl:h-[calc(100vh_-_97px_+_1000px)]"
+        className="relative w-full xl:h-[calc(100vh-97px+1000px)]"
       >
-        <div className="static xl:sticky xl:top-[97px] xl:h-[calc(100vh-97px)] flex flex-col xl:flex-row items-center justify-center gap-moaft-gap-xxl overflow-visible xl:overflow-hidden px-5 xl:px-0 py-16 xl:py-0">
+        <div className="static xl:sticky xl:top-24.25 xl:h-[calc(100vh-97px)] flex flex-col xl:flex-row items-center justify-center gap-moaft-gap-xxl overflow-visible xl:overflow-hidden px-5 xl:px-0 py-16 xl:py-0">
           {/* feature-head (left, 459px) */}
-          <div className="flex flex-col items-start w-full xl:w-[459px] xl:flex-shrink-0" style={{ gap: '21px' }}>
+          <div className="flex flex-col items-start w-full xl:w-114.75 xl:shrink-0" style={{ gap: '21px' }}>
             <p className="typo-ko-display-2-bold text-fill-primary-default w-full">01</p>
             <p className="typo-ko-display-2-bold text-fg-neutral-title w-full">제작 과정 기록하기</p>
             <div className="flex flex-col gap-moaft-gap-s items-start w-full">
               <p className="typo-ko-title-2-semibold text-fg-primary-default w-full">여러 단계로 이어진 작업을</p>
-              <div className="flex gap-[4px] items-center">
+              <div className="flex gap-1 items-center">
                 <div className="relative flex items-center justify-center overflow-hidden">
                   <motion.div
                     className="absolute inset-0 bg-fill-primary-default origin-left"
@@ -353,12 +353,12 @@ export default function Landing() {
           </div>
 
           {/* feature-01-visual (right, placeholder) */}
-          <div className="w-full xl:w-[625px] h-auto xl:h-[559px] xl:flex-shrink-0 rounded-[12px] overflow-hidden">
+          <div className="w-full xl:w-156.25 h-auto xl:h-139.75 xl:shrink-0 rounded-xl overflow-hidden">
             <motion.div style={{ y: feature01Y }}>
               <img
                 src={problemVisual}
                 alt=""
-                className="w-full xl:w-[625px] pointer-events-none"
+                className="w-full xl:w-156.25 pointer-events-none"
                 style={{ objectFit: 'cover' }}
               />
             </motion.div>
@@ -369,28 +369,28 @@ export default function Landing() {
       {/* ③ Feature 02 – sticky: 변화 과정 기록하기 */}
       <div
         ref={feature02Ref}
-        className="relative w-full xl:h-[calc(100vh_-_97px_+_900px)]"
+        className="relative w-full xl:h-[calc(100vh-97px+900px)]"
       >
-        <div className="static xl:sticky xl:top-[97px] xl:h-[calc(100vh-97px)] flex flex-col xl:flex-row items-center justify-center gap-moaft-gap-xxl overflow-visible xl:overflow-hidden px-5 xl:px-0 py-16 xl:py-0">
+        <div className="static xl:sticky xl:top-24.25 xl:h-[calc(100vh-97px)] flex flex-col xl:flex-row items-center justify-center gap-moaft-gap-xxl overflow-visible xl:overflow-hidden px-5 xl:px-0 py-16 xl:py-0">
           {/* feature-02-visual (left, placeholder) */}
-          <div className="w-full xl:w-[625px] h-auto xl:h-[559px] xl:flex-shrink-0 rounded-[12px] overflow-hidden">
+          <div className="w-full xl:w-156.25 h-auto xl:h-139.75 xl:shrink-0 rounded-xl overflow-hidden">
             <motion.div style={{ y: feature02Y }}>
               <img
                 src={problemVisual}
                 alt=""
-                className="w-full xl:w-[625px] pointer-events-none"
+                className="w-full xl:w-156.25 pointer-events-none"
                 style={{ objectFit: 'cover' }}
               />
             </motion.div>
           </div>
 
           {/* feature-head (right, 459px) */}
-          <div className="flex flex-col items-start w-full xl:w-[459px] xl:flex-shrink-0" style={{ gap: '21px' }}>
+          <div className="flex flex-col items-start w-full xl:w-114.75 xl:shrink-0" style={{ gap: '21px' }}>
             <p className="typo-ko-display-2-bold text-fg-primary-default w-full">02</p>
             <p className="typo-ko-display-2-bold text-fg-neutral-title w-full">변화 과정 기록하기</p>
             <div className="flex flex-col gap-moaft-gap-s items-start w-full">
               <p className="typo-ko-title-2-semibold text-fg-primary-default w-full">결과가 어떻게 달라졌는지</p>
-              <div className="flex gap-[4px] items-center">
+              <div className="flex gap-1 items-center">
                 <div className="relative flex items-center justify-center overflow-hidden">
                   <motion.div
                     className="absolute inset-0 bg-fill-primary-default origin-left"
@@ -421,13 +421,13 @@ export default function Landing() {
         style={{ height: 'calc(100vh - 97px + 1300px)' }}
       >
         <div
-          className="sticky flex flex-col gap-moaft-gap-xxl items-center w-full pt-[40px] pb-[80px]"
+          className="sticky flex flex-col gap-moaft-gap-xxl items-center w-full pt-10 pb-20"
           style={{ top: 97, height: 'calc(100vh - 97px)' }}
         >
           {/* how-heading */}
           <div className="flex flex-col items-center text-center" style={{ gap: '14px' }}>
             <p className="typo-ko-display-2-bold text-fg-neutral-title">HOW?</p>
-            <div className="flex items-center gap-[4px]">
+            <div className="flex items-center gap-1">
               <div className="relative flex items-center justify-center overflow-hidden">
                 <motion.div
                   className="absolute inset-0 bg-fill-primary-default origin-left"
@@ -442,7 +442,7 @@ export default function Landing() {
             </div>
             <div className="font-ko-brand font-moaft-regular text-moaft-20 leading-moaft-28 tracking-moaft-normal text-fg-neutral-title text-center">
               <p className="mb-0">이미 나눈 AI 대화는 공유 링크나 캡처 이미지로 가져오고, 새로운 작업은 직접 작성할 수 있어요.</p>
-              <p className="flex items-center justify-center gap-[4px] flex-wrap">
+              <p className="flex items-center justify-center gap-1 flex-wrap">
                 <MoaftWordmark height={18} />
                 가 필요한 내용을 AI로 정리하면 저장하기 전에 확인하고 수정할 수 있어요.
               </p>
@@ -450,24 +450,24 @@ export default function Landing() {
           </div>
 
           {/* how-graphics */}
-          <div className="relative w-[780px] max-w-full h-[500px] flex-shrink-0 overflow-hidden">
+          <div className="relative w-195 max-w-full h-125 shrink-0 overflow-hidden">
             <motion.div
               style={{ left: g1Left, top: g1Top, opacity: boxesOpacity }}
-              className="absolute size-[210px]"
+              className="absolute size-52.5"
             >
               <img src={howGraphicText} alt="" className="w-full h-full object-contain pointer-events-none" />
             </motion.div>
 
             <motion.div
               style={{ left: g2Left, top: g2Top, opacity: boxesOpacity }}
-              className="absolute size-[210px]"
+              className="absolute size-52.5"
             >
               <img src={howGraphicLink} alt="" className="w-full h-full object-contain pointer-events-none" />
             </motion.div>
 
             <motion.div
               style={{ left: g3Left, top: g3Top, opacity: boxesOpacity }}
-              className="absolute size-[210px]"
+              className="absolute size-52.5"
             >
               <img src={howGraphicCapture} alt="" className="w-full h-full object-contain pointer-events-none" style={{ transform: 'scaleX(-1)' }} />
             </motion.div>
@@ -475,13 +475,13 @@ export default function Landing() {
             {/* analysis-modal */}
             <motion.div
               style={{ opacity: analysisOpacity }}
-              className="absolute top-[12px] left-1/2 -translate-x-1/2 pointer-events-none"
+              className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none"
             >
-              <div className="bg-white/90 backdrop-blur-[50px] flex flex-col gap-moaft-gap-m items-center px-[48px] pt-[48px] pb-[40px] rounded-[12px] w-[343px]">
+              <div className="bg-white/90 backdrop-blur-[50px] flex flex-col gap-moaft-gap-m items-center px-12 pt-12 pb-10 rounded-xl w-85.75">
                 <AnalysisGauge progress={gaugeProgress} />
                 <div className="flex items-end typo-ko-body-regular text-fg-neutral-description">
                   <span>AI 분석 중</span>
-                  <span className="inline-flex items-end gap-[1px] ml-[4px]">
+                  <span className="inline-flex items-end gap-px ml-1">
                   {[0, 1, 2].map((i) => (
                     <motion.span
                       key={i}
@@ -498,19 +498,19 @@ export default function Landing() {
               style={{ opacity: resultOpacity }}
               className="absolute top-0 left-0 right-0 pointer-events-none"
             >
-              <img src={problemVisual} alt="완성본 예시" className="w-full h-auto rounded-[12px]" />
+              <img src={problemVisual} alt="완성본 예시" className="w-full h-auto rounded-xl" />
             </motion.div>
           </div>
         </div>
       </div>
 
       {/* ⑥ Result section – 완성본 전체 이미지 (전체 페이지 스크롤) */}
-      <section className="relative w-full flex flex-col items-center py-[80px]">
-        <img src={problemVisual} alt="완성본 예시" className="w-full max-w-[780px] rounded-[12px]" />
+      <section className="relative w-full flex flex-col items-center py-20">
+        <img src={problemVisual} alt="완성본 예시" className="w-full max-w-195 rounded-xl" />
       </section>
 
       {/* ⑦ CTA section */}
-      <section className="relative flex flex-col gap-moaft-gap-xxl items-start px-5 md:px-[148px] py-[240px] w-full">
+      <section className="relative flex flex-col gap-moaft-gap-xxl items-start px-5 md:px-37 py-60 w-full">
         <div className="absolute inset-0 bg-fill-primary-default" />
         <div className="relative flex flex-col gap-moaft-gap-l items-start text-fg-neutral-inverse md:whitespace-nowrap">
           <p className="typo-ko-display-1-bold">

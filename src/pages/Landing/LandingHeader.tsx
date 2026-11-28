@@ -15,10 +15,10 @@ export default function LandingHeader({ activeTab }: { activeTab: LandingTab }) 
   const navigate = useNavigate();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-fill-primary-default flex items-center justify-between min-h-[97px] px-[32px] py-[4px]">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-fill-primary-default flex items-center justify-between min-h-24.25 px-8 py-1">
       <Link
         to="/"
-        className="relative overflow-hidden size-[89px] shrink-0 rounded-sm focus-visible:ring-2 focus-visible:ring-fg-neutral-title focus-visible:outline-none"
+        className="relative overflow-hidden size-22.25 shrink-0 rounded-sm focus-visible:ring-2 focus-visible:ring-fg-neutral-title focus-visible:outline-none"
         aria-label="Moaft 홈으로 이동"
       >
         <img
