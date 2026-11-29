@@ -34,7 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<PlaceholderPage title="로그인" />} />
-        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/signup" element={<SignUpPage title="회원가입" />} />
         <Route path="/home" element={<PlaceholderPage title="홈" />} />
 
         <Route path="/discover" element={<DiscoverPage />} />

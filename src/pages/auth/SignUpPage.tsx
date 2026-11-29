@@ -34,10 +34,19 @@ const USER_ID_RE = /^[a-z0-9_]{4,10}$/;
 function Step1({ onNext }: { onNext: () => void }) {
   const [userId, setUserId] = useState('');
   const [nickname, setNickname] = useState('');
+  const [userIdTouched, setUserIdTouched] = useState(false);
+  const [nicknameTouched, setNicknameTouched] = useState(false);
 
   const userIdValid = USER_ID_RE.test(userId);
   const nicknameValid = nickname.length >= 2 && nickname.length <= 10;
   const canNext = userIdValid && nicknameValid;
+
+  const userIdError = userIdTouched && userId.length > 0 && !userIdValid
+    ? '영문 소문자·숫자·밑줄(_)만 사용할 수 있어요 (4–10자)'
+    : undefined;
+  const nicknameError = nicknameTouched && nickname.length > 0 && !nicknameValid
+    ? '2자 이상 입력해 주세요'
+    : undefined;
 
   return (
     <AuthCard>
@@ -50,7 +59,7 @@ function Step1({ onNext }: { onNext: () => void }) {
           아이디와 닉네임을 정해 주세요
         </p>
         <p className="typo-ko-body-regular text-fg-neutral-description">
-          아이디는 가입 후에 바꿀 수 없어요.
+          아이디는 가입 후에 바꿀 수 없어요
         </p>
       </div>
 
@@ -58,20 +67,22 @@ function Step1({ onNext }: { onNext: () => void }) {
         <TextField
           id="userId"
           label="아이디"
-          placeholder="영문 소문자·숫자·밑줄, 4–10자"
+          placeholder="아이디를 입력해 주세요"
           value={userId}
           maxLength={10}
-          caption="가입 후에는 바꿀 수 없어요"
-          onChange={setUserId}
+          caption="영문 소문자·숫자·밑줄, 4–10자"
+          errorMessage={userIdError}
+          onChange={v => { setUserIdTouched(true); setUserId(v); }}
         />
         <TextField
           id="nickname"
           label="닉네임"
-          placeholder="2–10자로 입력해 주세요"
+          placeholder="닉네임을 입력해 주세요"
           value={nickname}
           maxLength={10}
-          showCaption={true}
-          onChange={setNickname}
+          caption="2–10자로 입력해 주세요"
+          errorMessage={nicknameError}
+          onChange={v => { setNicknameTouched(true); setNickname(v); }}
         />
       </div>
 
