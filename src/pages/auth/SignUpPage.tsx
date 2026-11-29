@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import headerLogo from '../../assets/landing/header-logo.svg';
+import Logo from '../../components/ui/Logo';
 import ActionButton from '../../components/ui/ActionButton';
 import CheckBox from '../../components/ui/CheckBox';
 import Divider from '../../components/ui/Divider';
@@ -12,14 +12,7 @@ import TextField from '../../components/ui/TextField';
 function AuthTopBar() {
   return (
     <div className="flex items-center px-8 py-1 shrink-0 w-full">
-      <div className="relative overflow-hidden size-22.5 shrink-0">
-        <img
-          src={headerLogo}
-          alt="Moaft"
-          className="absolute block"
-          style={{ width: 82.969, height: 24.055, left: 3.69, top: 33.05 }}
-        />
-      </div>
+      <Logo variant="primary" />
     </div>
   );
 }
