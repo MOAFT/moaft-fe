@@ -199,14 +199,15 @@ export default function Landing() {
   const howHighlightScale = useTransform(howProgress, [0.04, 0.18], [0, 1]);
   const howTextColor      = useTransform(howProgress, [0.04, 0.18], ['#5C45D0', '#ffffff']);
 
+  // Scroll hint: appears after gauge animation completes
+  const scrollHintOpacity = useTransform(howProgress, [0.90, 0.95], [0, 1]);
+
   // Phase 2 (45–60%): icons fade out as gauge appears
   const boxesOpacity    = useTransform(howProgress, [0.45, 0.60], [1, 0]);
   // Analysis modal: fade in (45–55%), hold, fade out AFTER gauge completes (78–86%)
   const analysisOpacity = useTransform(howProgress, [0.45, 0.55, 0.86, 0.92], [0, 1, 1, 0]);
   // Gauge fills 0→100 (50%→86%)
   const gaugeProgress   = useTransform(howProgress, [0.50, 0.86], [0, 100]);
-  // Result fades in after gauge completes (86–95%)
-  const resultOpacity   = useTransform(howProgress, [0.86, 0.95], [0, 1]);
 
   return (
     <div className="bg-white flex flex-col items-start w-full">
@@ -421,7 +422,7 @@ export default function Landing() {
         style={{ height: 'calc(100vh - 97px + 1300px)' }}
       >
         <div
-          className="sticky flex flex-col gap-moaft-gap-xxl items-center w-full pt-10 pb-20"
+          className="sticky flex flex-col gap-[30px] items-center w-full pt-10"
           style={{ top: 97, height: 'calc(100vh - 97px)' }}
         >
           {/* how-heading */}
@@ -492,21 +493,31 @@ export default function Landing() {
                 </div>
               </div>
             </motion.div>
-
-            {/* result-visual */}
-            <motion.div
-              style={{ opacity: resultOpacity }}
-              className="absolute top-0 left-0 right-0 pointer-events-none"
-            >
-              <img src={problemVisual} alt="완성본 예시" className="w-full h-auto rounded-xl" />
-            </motion.div>
           </div>
+          {/* scroll hint arrows */}
+          <motion.div
+            style={{ opacity: scrollHintOpacity }}
+            className="absolute bottom-8 left-0 right-0 flex flex-col items-center gap-2"
+            aria-hidden
+          >
+            {[0, 1, 2].map((i) => (
+              <motion.div
+                key={i}
+                animate={{ y: [0, 10, 0], opacity: [0.4, 1, 0.4] }}
+                transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
+              >
+                <svg width="48" height="28" viewBox="0 0 48 28" fill="none">
+                  <path d="M2 2L24 24L46 2" stroke="var(--color-fill-primary-default)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </motion.div>
+            ))}
+          </motion.div>
         </div>
       </div>
 
-      {/* ⑥ Result section – 완성본 전체 이미지 (전체 페이지 스크롤) */}
-      <section className="relative w-full flex flex-col items-center py-20">
-        <img src={problemVisual} alt="완성본 예시" className="w-full max-w-195 rounded-xl" />
+      {/* ⑥ Result section */}
+      <section className="w-full flex justify-center px-5 pb-20">
+        <img src={problemVisual} alt="완성본 예시" className="w-full max-w-195 h-auto rounded-xl" />
       </section>
 
       {/* ⑦ CTA section */}
