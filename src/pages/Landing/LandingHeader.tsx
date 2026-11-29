@@ -11,7 +11,7 @@ const NAV_ITEMS: { label: string; tab: LandingTab; path: string }[] = [
   { label: '자주 묻는 질문', tab: 'faq', path: '/faq' },
 ];
 
-export default function LandingHeader({ activeTab }: { activeTab: LandingTab }) {
+export default function LandingHeader({ activeTab, onOpenLogin }: { activeTab: LandingTab; onOpenLogin?: () => void }) {
   const navigate = useNavigate();
 
   return (
@@ -38,7 +38,11 @@ export default function LandingHeader({ activeTab }: { activeTab: LandingTab }) 
           />
         ))}
       </nav>
-      <ActionButton label="시작하기" variant="secondary" onClick={() => navigate('/login')} />
+      <ActionButton
+        label="시작하기"
+        variant="secondary"
+        onClick={onOpenLogin ?? (() => navigate('/login'))}
+      />
     </header>
   );
 }

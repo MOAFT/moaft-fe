@@ -11,6 +11,7 @@ import cyclerDocumentIcon from '../../assets/landing/cycler-document.png';
 import cyclerCodeIcon from '../../assets/landing/cycler-project.png';
 import LandingHeader from './LandingHeader';
 import ActionButton from '../../components/ui/ActionButton';
+import LoginModal from '../auth/LoginModal';
 
 function MoaftWordmark({ height = 18 }: { height?: number }) {
   const viewW = 82.0469;
@@ -209,10 +210,13 @@ export default function Landing() {
   // Gauge fills 0→100 (50%→86%)
   const gaugeProgress   = useTransform(howProgress, [0.50, 0.86], [0, 100]);
 
+  const [showLogin, setShowLogin] = useState(false);
+  const openLogin = () => setShowLogin(true);
+
   return (
     <div className="bg-white flex flex-col items-start w-full">
 
-      <LandingHeader activeTab="about" />
+      <LandingHeader activeTab="about" onOpenLogin={openLogin} />
 
       {/* ⑤ Hero section – sticky scroll wrapper */}
       <div
@@ -241,7 +245,7 @@ export default function Landing() {
 
           {/* CTA – drifts down to below hero-visual */}
           <motion.div style={{ y: heroCTAY }} className="relative z-20 mt-moaft-gap-xl">
-            <ActionButton label="Moaft 시작하기" variant="secondary" href="/login" />
+            <ActionButton label="Moaft 시작하기" variant="secondary" onClick={openLogin} />
           </motion.div>
 
           {/* hero-visual – 초기 위치: 뷰포트 하단, 스크롤 시 중앙으로 이동 */}
@@ -534,10 +538,12 @@ export default function Landing() {
           </p>
         </div>
         <div className="relative flex gap-moaft-gap-l items-start">
-          <ActionButton label="기록 구경하기" variant="secondary" href="/login" />
-          <ActionButton label="내 기록 만들기" variant="secondary" href="/login" />
+          <ActionButton label="기록 구경하기" variant="secondary" onClick={openLogin} />
+          <ActionButton label="내 기록 만들기" variant="secondary" onClick={openLogin} />
         </div>
       </section>
+
+      <LoginModal isOpen={showLogin} onClose={() => setShowLogin(false)} />
     </div>
   );
 }
