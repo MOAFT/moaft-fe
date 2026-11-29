@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import IconButton from '../../components/ui/IconButton';
 import googleLogo from '../../assets/landing/login-google.svg';
 import kakaoLogo from '../../assets/landing/login-kakao.svg';
 import closeIcon from '../../assets/landing/login-close.svg';
@@ -45,13 +46,13 @@ export default function LoginModal({ isOpen, onClose, authError = false }: Login
               소셜 계정으로 인증하고 프롬프트 기록을 시작해 보세요.
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="shrink-0 mt-0.5 size-11 -m-2.5 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-neutral-title"
-            aria-label="닫기"
-          >
-            <img src={closeIcon} alt="" className="size-6" />
-          </button>
+          <div className="shrink-0 -m-2.5 mt-0.5">
+            <IconButton
+              icon={<img src={closeIcon} alt="" />}
+              ariaLabel="닫기"
+              onClick={onClose}
+            />
+          </div>
         </div>
 
         {/* 소셜 버튼 + 에러 */}
@@ -60,7 +61,7 @@ export default function LoginModal({ isOpen, onClose, authError = false }: Login
             type="button"
             className="w-full h-12 border border-[#E0E0E9] rounded-xl bg-white flex items-center justify-center gap-2 typo-ko-body-regular text-[#1D1C2B] hover:bg-gray-50 transition-colors cursor-pointer"
           >
-            <img src={googleLogo} alt="" className="size-[18px] shrink-0" />
+            <img src={googleLogo} alt="" className="size-4.5 shrink-0" />
             Google로 시작하기
           </button>
 
@@ -68,7 +69,7 @@ export default function LoginModal({ isOpen, onClose, authError = false }: Login
             type="button"
             className="w-full h-12 rounded-xl bg-[#FEE500] flex items-center justify-center gap-2 typo-ko-body-regular text-[rgba(0,0,0,0.85)] hover:brightness-95 transition-[filter] cursor-pointer"
           >
-            <img src={kakaoLogo} alt="" className="size-[18px] shrink-0" />
+            <img src={kakaoLogo} alt="" className="size-4.5 shrink-0" />
             카카오로 시작하기
           </button>
 

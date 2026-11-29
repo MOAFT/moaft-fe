@@ -7,6 +7,7 @@ import {
 import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
+import SignUpPage from "./pages/auth/SignUpPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -33,7 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<PlaceholderPage title="로그인" />} />
-        <Route path="/signup" element={<PlaceholderPage title="회원가입" />} />
+        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/home" element={<PlaceholderPage title="홈" />} />
 
         <Route path="/discover" element={<DiscoverPage />} />
