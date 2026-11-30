@@ -45,10 +45,36 @@ export default function UploadZone({
       "bg-surface-light border border-border-system-error gap-moaft-gap-s",
   };
 
+  const isAcceptedFile = (file: File) => {
+    const acceptedTypes = (accept ?? "")
+      .split(",")
+      .map((type) => type.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (acceptedTypes.length === 0) return true;
+
+    const fileName = file.name.toLowerCase();
+    const fileType = file.type.toLowerCase();
+
+    return acceptedTypes.some((type) => {
+      if (type.startsWith(".")) {
+        return fileName.endsWith(type);
+      }
+
+      if (type.endsWith("/*")) {
+        return fileType.startsWith(type.slice(0, -1));
+      }
+
+      return fileType === type;
+    });
+  };
+
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
 
-    const selectedFiles = Array.from(files);
+    const selectedFiles = Array.from(files).filter(isAcceptedFile);
+
+    if (selectedFiles.length === 0) return;
 
     onFilesSelect(
       multiple ? selectedFiles : selectedFiles.slice(0, 1)

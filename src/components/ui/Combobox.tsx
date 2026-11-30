@@ -251,6 +251,15 @@ export default function Combobox(props: ComboboxProps) {
           <div
             id={`${id}-options`}
             className="absolute left-0 top-full z-20 mt-1 w-full"
+            onMouseDown={(event) => {
+              // 옵션 선택 전에 입력창의 포커스가 해제되는 것을 방지
+              if (
+                event.target instanceof Element &&
+                event.target.closest("button")
+              ) {
+                event.preventDefault();
+              }
+            }}
           >
             <SelectMenu
               className="w-full!"
