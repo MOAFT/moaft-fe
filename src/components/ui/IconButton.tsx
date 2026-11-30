@@ -2,12 +2,12 @@
 import type { ReactNode } from "react";
 
 type IconButtonProps = {
-  icon: ReactNode; // 버튼 안에 표시할 아이콘
-  variant?: "default" | "fill"; // 버튼 배경 스타일
-  ariaLabel: string; // 아이콘만으로 버튼의 목적을 알 수 있도록 설명을 전달
-  onClick?: () => void; // 버튼을 클릭했을 때 실행할 함수
-  disabled?: boolean; // true이면 버튼을 조작할 수 없음
-  size?: "L" | "S"; // 버튼 크기 (L: 아이콘 24px, S: 아이콘 20px)
+  icon: ReactNode;
+  variant?: "default" | "fill";
+  ariaLabel: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  size?: "L" | "S";
 };
 
 export default function IconButton({
@@ -18,36 +18,58 @@ export default function IconButton({
   disabled = false,
   size = "L",
 }: IconButtonProps) {
-
   const iconSizeClass =
     size === "S"
       ? "[&_svg]:h-5 [&_svg]:w-5 [&_img]:h-5 [&_img]:w-5"
       : "[&_svg]:h-6 [&_svg]:w-6 [&_img]:h-6 [&_img]:w-6";
 
-  // S/L 모두 터치 영역은 44x44px로 고정
-  const buttonSizeClass = "h-[44px] w-[44px]";
+  // 레이아웃 점유 크기와 실제 터치 영역 분리
+  const buttonSizeClass =
+    variant === "fill"
+      ? size === "S"
+        ? "size-8 before:inset-[-6px]"
+        : "size-11 before:inset-0"
+      : size === "S"
+        ? "size-5 before:inset-[-12px]"
+        : "size-6 before:inset-[-10px]";
+
+  const variantClass =
+    variant === "fill"
+      ? "bg-gray-700 enabled:hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]"
+      : "bg-transparent enabled:hover:bg-fill-state-hover";
 
   return (
-    <div>
-      <button
-        type="button"
-        className={`inline-flex ${buttonSizeClass} items-center justify-center rounded-moaft-full border-0 p-0 text-common-black ${
-          variant === "fill" ? "bg-gray-700" : "bg-transparent"
-        }`}
-        aria-label={ariaLabel}
-        onClick={onClick}
-        disabled={disabled}
-      >
-        <span
-          className={`${iconSizeClass} ${
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={onClick}
+      disabled={disabled}
+      className={`
+        relative inline-flex shrink-0
+        items-center justify-center
+        rounded-moaft-full border-0 p-0
+        text-common-black
+        cursor-pointer disabled:cursor-not-allowed
+        before:absolute before:content-['']
+        focus-visible:outline-2
+        focus-visible:outline-border-primary-default
+        ${buttonSizeClass}
+        ${variantClass}
+      `}
+    >
+      <span
+        className={`
+          inline-flex items-center justify-center
+          ${iconSizeClass}
+          ${
             variant === "fill"
               ? "[&_img]:brightness-0 [&_img]:invert [&_svg]:brightness-0 [&_svg]:invert"
               : ""
-          }`}
-        >
-          {icon}
-        </span>
-      </button>
-    </div>
+          }
+        `}
+      >
+        {icon}
+      </span>
+    </button>
   );
 }
