@@ -51,20 +51,36 @@ const IMAGE_PREVIEW_EXTENSIONS = new Set([
   "webp",
 ]);
 const VIDEO_PREVIEW_EXTENSIONS = new Set(["m4v", "mov", "mp4", "ogv", "webm"]);
-const AUDIO_PREVIEW_EXTENSIONS = new Set(["aac", "m4a", "mp3", "oga", "ogg", "wav"]);
+const AUDIO_PREVIEW_EXTENSIONS = new Set([
+  "aac",
+  "m4a",
+  "mp3",
+  "oga",
+  "ogg",
+  "wav",
+]);
 
 const TEXT_PREVIEW_LIMIT = 512 * 1024;
 
 function getPreviewKind(file: File): PreviewKind {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
 
-  if (file.type.startsWith("image/") || IMAGE_PREVIEW_EXTENSIONS.has(extension)) {
+  if (
+    file.type.startsWith("image/") ||
+    IMAGE_PREVIEW_EXTENSIONS.has(extension)
+  ) {
     return "image";
   }
-  if (file.type.startsWith("video/") || VIDEO_PREVIEW_EXTENSIONS.has(extension)) {
+  if (
+    file.type.startsWith("video/") ||
+    VIDEO_PREVIEW_EXTENSIONS.has(extension)
+  ) {
     return "video";
   }
-  if (file.type.startsWith("audio/") || AUDIO_PREVIEW_EXTENSIONS.has(extension)) {
+  if (
+    file.type.startsWith("audio/") ||
+    AUDIO_PREVIEW_EXTENSIONS.has(extension)
+  ) {
     return "audio";
   }
   if (file.type === "application/pdf" || extension === "pdf") return "pdf";
@@ -145,14 +161,16 @@ export default function ResultFilePreview({
   const previewSrc = src || createdSrc;
 
   const changeFileButton = onChangeFile ? (
-    <div className="absolute right-moaft-padding-m top-moaft-padding-m z-10 rounded-moaft-s bg-surface-light/90 px-moaft-padding-xs">
+    <div className="absolute bottom-moaft-padding-m right-moaft-padding-m z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light">
       <TextButton label="파일 변경" underline={false} onClick={onChangeFile} />
     </div>
   ) : null;
 
   if (!file) {
     return (
-      <div className={`relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}>
+      <div
+        className={`relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}
+      >
         {src ? (
           onImageClick ? (
             <button
@@ -179,21 +197,31 @@ export default function ResultFilePreview({
   }
 
   return (
-    <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}>
-      {previewKind === "image" && previewSrc && (
-        onImageClick ? (
+    <div
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}
+    >
+      {previewKind === "image" &&
+        previewSrc &&
+        (onImageClick ? (
           <button
             type="button"
             aria-label="결과물 크게 보기"
             onClick={onImageClick}
             className="size-full cursor-zoom-in"
           >
-            <img src={previewSrc} alt={alt} className="size-full object-contain" />
+            <img
+              src={previewSrc}
+              alt={alt}
+              className="size-full object-contain"
+            />
           </button>
         ) : (
-          <img src={previewSrc} alt={alt} className="size-full object-contain" />
-        )
-      )}
+          <img
+            src={previewSrc}
+            alt={alt}
+            className="size-full object-contain"
+          />
+        ))}
 
       {previewKind === "video" && previewSrc && (
         <video

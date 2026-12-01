@@ -188,12 +188,12 @@ export default function StepListItem({
     <div
     ref={sortableItemRef}
       className={`
-        group relative flex h-[72px] w-full
+        group relative flex min-h-[72px] w-full
         items-center overflow-hidden rounded-moaft-m
         ring-1 ring-inset
         ${
           final
-            ? "gap-moaft-gap-xs px-moaft-padding-s py-moaft-padding-xs"
+            ? "gap-moaft-gap-xs px-moaft-padding-s py-moaft-padding-s"
             : isEdit
               ? "gap-moaft-gap-s p-moaft-padding-m"
               : "gap-moaft-gap-xs p-moaft-padding-m"
