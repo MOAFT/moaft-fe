@@ -24,30 +24,69 @@ function openDraftDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveRecordDraft<T>(
-  draft: StoredDraft<T>,
+type DraftData = Record<string, unknown>;
+
+// Legacy drafts stored a single screen's data at the root.
+function withDraftSections(data: DraftData): DraftData {
+  const { draftTitle, method, workSummary, aiMaterials, resultInputMode,
+    resultText, resultUrl, resultFiles, recordInfo, steps, selectedStepId,
+    selectedCandidateIndex, selectedCandidateByStep, stepOrder } = data;
+
+  return {
+    ...data,
+    ...(data.inputState === undefined && typeof resultInputMode === "string"
+      ? { inputState: { draftTitle, method, workSummary, aiMaterials,
+          resultInputMode, resultText, resultUrl, resultFiles } }
+      : {}),
+    ...(data.reviewState === undefined && typeof selectedCandidateIndex === "number"
+      ? { reviewState: { draftTitle, recordInfo, steps, selectedStepId,
+          selectedCandidateIndex, selectedCandidateByStep, stepOrder } }
+      : {}),
+  };
+}
+
+export async function updateRecordDraft(
+  id: string,
+  update: (current: DraftData) => DraftData | undefined,
+  signal?: AbortSignal,
 ): Promise<void> {
+  signal?.throwIfAborted();
   const db = await openDraftDB();
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, "readwrite");
-    transaction.objectStore(STORE_NAME).put(draft);
+  try {
+    signal?.throwIfAborted();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(id);
+      const abort = () => transaction.abort();
+      let updateError: unknown;
 
-    transaction.oncomplete = () => {
-      db.close();
-      resolve();
-    };
+      signal?.addEventListener("abort", abort, { once: true });
+      transaction.oncomplete = () => {
+        signal?.removeEventListener("abort", abort);
+        resolve();
+      };
+      transaction.onabort = () => {
+        signal?.removeEventListener("abort", abort);
+        reject(updateError ?? signal?.reason ?? transaction.error);
+      };
 
-    transaction.onerror = () => {
-      db.close();
-      reject(transaction.error);
-    };
-
-    transaction.onabort = () => {
-      db.close();
-      reject(transaction.error);
-    };
-  });
+      request.onsuccess = () => {
+        try {
+          signal?.throwIfAborted();
+          const current = request.result as StoredDraft<DraftData> | undefined;
+          const data = update(withDraftSections(current?.data ?? {}));
+          if (data) store.put({ id, updatedAt: new Date().toISOString(), data });
+        } catch (error) {
+          updateError = error;
+          transaction.abort();
+        }
+      };
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function getRecordDraft<T>(
@@ -61,7 +100,8 @@ export async function getRecordDraft<T>(
 
     request.onsuccess = () => {
       db.close();
-      resolve((request.result as StoredDraft<T> | undefined) ?? null);
+      const saved = request.result as StoredDraft<DraftData> | undefined;
+      resolve(saved ? { ...saved, data: withDraftSections(saved.data) as T } : null);
     };
 
     request.onerror = () => {

@@ -4,7 +4,7 @@
 
 
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
@@ -20,7 +20,7 @@ import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
-import { getRecordDraft, saveRecordDraft } from "../../utils/recordDraftDB";
+import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconText from "../../assets/icons/IconText.svg";
@@ -120,6 +120,8 @@ export default function ProcessRecordInputPage() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftLoaded, setIsDraftLoaded] = useState(false);
+  const [draftLoadFailed, setDraftLoadFailed] = useState(false);
+  const [draftLoadAttempt, setDraftLoadAttempt] = useState(0);
 
   // 이탈 확인 모달 상태와 이동할 목적지
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
@@ -152,19 +154,20 @@ export default function ProcessRecordInputPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getRecordDraft<SavedInputDraft>(draftId)
+    getRecordDraft<{ inputState?: SavedInputDraft }>(draftId)
       .then((saved) => {
-        if (cancelled || !saved) return;
+        const data = saved?.data.inputState;
+        if (cancelled || !data) return;
 
-        setDraftTitle(saved.data.draftTitle ?? "");
-        setMethod(saved.data.method ?? null);
-        setWorkSummary(saved.data.workSummary ?? "");
-        setAiMaterials(saved.data.aiMaterials ?? []);
-        setResultInputMode(saved.data.resultInputMode ?? "file");
-        setResultText(saved.data.resultText ?? "");
-        setResultUrl(saved.data.resultUrl ?? "");
+        setDraftTitle(data.draftTitle ?? "");
+        setMethod(data.method ?? null);
+        setWorkSummary(data.workSummary ?? "");
+        setAiMaterials(data.aiMaterials ?? []);
+        setResultInputMode(data.resultInputMode ?? "file");
+        setResultText(data.resultText ?? "");
+        setResultUrl(data.resultUrl ?? "");
 
-        const restoredResultFiles = (saved.data.resultFiles ?? []).map(
+        const restoredResultFiles = (data.resultFiles ?? []).map(
           ({ id, file }) => {
             const previewSrc = file.type.startsWith("image/")
               ? URL.createObjectURL(file)
@@ -180,43 +183,45 @@ export default function ProcessRecordInputPage() {
 
         setResultFiles(restoredResultFiles);
       })
-      .catch((error) => {
-        console.error("임시저장을 불러오지 못했어요.", error);
-      })
-      .finally(() => {
+      .then(() => {
         if (!cancelled) setIsDraftLoaded(true);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("임시저장을 불러오지 못했어요.", error);
+        setDraftLoadFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [draftId]);
+  }, [draftId, draftLoadAttempt]);
+
+  const persistInput = useCallback((title: string) =>
+    updateRecordDraft(draftId, (current) => ({
+      ...current,
+      inputState: {
+        draftTitle: title,
+        method,
+        workSummary,
+        aiMaterials,
+        resultInputMode,
+        resultText,
+        resultUrl,
+        resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
+      },
+    })), [draftId, method, workSummary, aiMaterials, resultInputMode, resultText, resultUrl, resultFiles]);
 
   // [API 연결] 현재는 브라우저 IndexedDB에 저장합니다. 서버 연결 시 PUT/PATCH /drafts/{draftId}와 30일 보존 정책을 연결합니다.
   // 입력이 멈춘 뒤 2초 후 임시저장해요.
   useEffect(() => {
-    if (!isDraftLoaded || !draftId) return;
+    if (!isDraftLoaded || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
       setSaveStatus("saving");
 
       try {
-        await saveRecordDraft({
-          id: draftId,
-          updatedAt: new Date().toISOString(),
-          data: {
-            draftTitle,
-            method,
-            workSummary,
-            aiMaterials,
-            resultInputMode,
-            resultText,
-            resultUrl,
-            resultFiles: resultFiles.map(
-              ({ previewSrc, ...resultFile }) => resultFile,
-            ),
-          },
-        });
+        await persistInput(draftTitle);
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
@@ -228,18 +233,7 @@ export default function ProcessRecordInputPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [
-    isDraftLoaded,
-    draftId,
-    draftTitle,
-    method,
-    workSummary,
-    aiMaterials,
-    resultInputMode,
-    resultText,
-    resultUrl,
-    resultFiles,
-  ]);
+  }, [isDraftLoaded, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistInput]);
 
   // ===== 결과물·AI 자료 파일 관리 =====
   // [API 연결] 선택한 File은 현재 브라우저에만 보관됩니다. 실제 저장 시 파일 업로드 API 또는 presigned URL로 전송하고 반환된 파일 ID를 임시저장 데이터에 보관합니다.
@@ -376,14 +370,27 @@ export default function ProcessRecordInputPage() {
     };
   };
 
+  const saveInputBeforeContinuing = async () => {
+    try {
+      await persistInput(draftTitle);
+      return true;
+    } catch (error) {
+      console.error("다음 단계로 이동하기 전에 저장하지 못했어요.", error);
+      setSaveStatus(null);
+      setSavedAtText("");
+      return false;
+    }
+  };
+
   // AI 자료가 있으면 분석 상태로, 없으면 제작 과정 편집으로 분기합니다.
   // [API 연결] AI 분기에서는 processing 상태 변경을 실제 분석 요청/응답 처리로 교체합니다.
-  const handleStart = () => {
+  const handleStart = async () => {
+    if (!isDraftLoaded) return;
     setHasAttemptedStart(true);
 
     if (!isFinalResultInputValid()) return;
 
-    if (!method) return;
+    if (!method || !(await saveInputBeforeContinuing())) return;
 
     if (method === "ai" && aiMaterials.length > 0) {
       setAnalysisMessageIndex(0);
@@ -403,12 +410,13 @@ export default function ProcessRecordInputPage() {
     });
   };
 
-  const handleDirectEdit = () => {
+  const handleDirectEdit = async () => {
+    if (!isDraftLoaded) return;
     setHasAttemptedStart(true);
 
     if (!isFinalResultInputValid()) return;
 
-    if (!method) return;
+    if (!method || !(await saveInputBeforeContinuing())) return;
 
     const recordInfo: RecordInfo = {
       method,
@@ -480,7 +488,6 @@ export default function ProcessRecordInputPage() {
   const handleSaveAndLeave = () => {
     setIsExitDialogOpen(false);
     setShouldLeaveAfterSave(true);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
   };
 
@@ -494,13 +501,13 @@ export default function ProcessRecordInputPage() {
   const handleOpenDraftSave = () => {
     setShouldLeaveAfterSave(false);
     setPendingDestination(null);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
   };
 
   // [API 연결] 현재는 IndexedDB 저장입니다. 서버 임시저장 endpoint와 연결할 지점입니다.
   // 임시저장 처리
   const handleDraftSave = async () => {
+    if (!isDraftLoaded) return;
     const title = draftTitle.trim() || "무제";
     const shouldNavigate = shouldLeaveAfterSave;
 
@@ -512,22 +519,7 @@ export default function ProcessRecordInputPage() {
     setSaveStatus("saving");
 
     try {
-      await saveRecordDraft({
-        id: draftId,
-        updatedAt: new Date().toISOString(),
-        data: {
-          draftTitle: title,
-          method,
-          workSummary,
-          aiMaterials,
-          resultInputMode,
-          resultText,
-          resultUrl,
-          resultFiles: resultFiles.map(
-            ({ previewSrc, ...resultFile }) => resultFile,
-          ),
-        },
-      });
+      await persistInput(title);
     } catch (error) {
       console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
@@ -537,6 +529,7 @@ export default function ProcessRecordInputPage() {
 
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
+    setDraftTitle(title);
     setIsDraftSaveOpen(false);
 
     if (shouldNavigate) {
@@ -642,7 +635,21 @@ export default function ProcessRecordInputPage() {
           breadcrumbType="step1"
           onBackClick={() => handleRequestExit()}
           onSaveClick={handleOpenDraftSave}
+          saveDisabled={!isDraftLoaded}
         />
+
+        {draftLoadFailed && (
+          <div className="flex items-center gap-moaft-gap-s px-moaft-padding-xl py-moaft-padding-s">
+            <p role="alert">임시저장을 불러오지 못했어요.</p>
+            <TextButton
+              label="다시 시도"
+              onClick={() => {
+                setDraftLoadFailed(false);
+                setDraftLoadAttempt((attempt) => attempt + 1);
+              }}
+            />
+          </div>
+        )}
 
         {analysisStatus === "idle" && (
           <main
@@ -935,6 +942,7 @@ export default function ProcessRecordInputPage() {
                   label="시작하기"
                   variant="primary"
                   size="S"
+                  disabled={!isDraftLoaded}
                   onClick={handleStart}
                 />
               </div>
@@ -993,6 +1001,7 @@ export default function ProcessRecordInputPage() {
                 label="직접 편집하기"
                 size="M"
                 variant="tertiary"
+                disabled={!isDraftLoaded}
                 onClick={handleDirectEdit}
               />
             </div>
@@ -1136,6 +1145,7 @@ export default function ProcessRecordInputPage() {
                   label="저장"
                   size="M"
                   fullWidth
+                  disabled={!isDraftLoaded}
                   onClick={handleDraftSave}
                 />
               </div>
@@ -1184,6 +1194,7 @@ export default function ProcessRecordInputPage() {
                   label="임시저장하고 나가기"
                   size="M"
                   fullWidth
+                  disabled={!isDraftLoaded}
                   onClick={handleSaveAndLeave}
                 />
 

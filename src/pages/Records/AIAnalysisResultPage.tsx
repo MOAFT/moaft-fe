@@ -1,12 +1,4 @@
-
-
-
-
-
-
-
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -29,7 +21,7 @@ import type {
   ReviewCandidate,
   PromptCardData,
 } from "../../types/recordCreation";
-import { getRecordDraft, saveRecordDraft } from "../../utils/recordDraftDB";
+import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
@@ -55,7 +47,7 @@ type SavedReviewData = {
   stepOrder?: string[];
 };
 
-type SavedReviewDraft = SavedReviewData & {
+type SavedReviewDraft = Pick<SavedReviewData, "recordInfo"> & {
   reviewState?: SavedReviewData;
 };
 
@@ -218,7 +210,7 @@ function SortablePreviewStep({
   return (
     <StepListItem
       sortableItemRef={sortable.ref as Ref<HTMLDivElement>}
-      sortableHandleRef={sortable.handleRef as Ref<HTMLSpanElement>}
+      sortableHandleRef={sortable.handleRef as Ref<HTMLButtonElement>}
       className={sortable.isDragging ? "opacity-40" : ""}
       title={step.title}
       description={step.tool}
@@ -275,6 +267,55 @@ export default function AIAnalysisResultPage() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftReady, setIsDraftReady] = useState(false);
+  const [draftLoadFailed, setDraftLoadFailed] = useState(false);
+  const [draftLoadAttempt, setDraftLoadAttempt] = useState(0);
+  const savedReview = useRef<SavedReviewData | undefined>(undefined);
+  const pendingReviewWrites = useRef(0);
+
+  const persistReview = useCallback(
+    async (title: string) => {
+      const previous = savedReview.current;
+      if (
+        pendingReviewWrites.current === 0 &&
+        previous?.draftTitle === title &&
+        previous.recordInfo === recordInfo &&
+        previous.steps === steps &&
+        previous.selectedStepId === selectedStepId &&
+        previous.selectedCandidateIndex === selectedCandidateIndex &&
+        previous.selectedCandidateByStep === selectedCandidateByStep
+      ) {
+        return;
+      }
+
+      const reviewState = {
+        draftTitle: title,
+        recordInfo,
+        steps,
+        selectedStepId,
+        selectedCandidateIndex,
+        selectedCandidateByStep,
+        stepOrder: steps.map((step) => step.id),
+      };
+      pendingReviewWrites.current += 1;
+      try {
+        await updateRecordDraft(draftId, (current) => ({
+          ...current,
+          reviewState,
+        }));
+        savedReview.current = reviewState;
+      } finally {
+        pendingReviewWrites.current -= 1;
+      }
+    },
+    [
+      draftId,
+      recordInfo,
+      steps,
+      selectedStepId,
+      selectedCandidateIndex,
+      selectedCandidateByStep,
+    ],
+  );
 
   // [API 연결] 현재는 IndexedDB에서 후보·정렬·선택 상태를 복원합니다. 서버 draft API를 연결할 지점입니다.
   // 새로고침 후 임시저장된 P03 상태 복원
@@ -283,10 +324,13 @@ export default function AIAnalysisResultPage() {
 
     getRecordDraft<SavedReviewDraft>(draftId)
       .then((saved) => {
-        const data = saved?.data.reviewState ?? saved?.data;
+        if (cancelled) return;
+        const data = saved?.data.reviewState;
+        const restoredRecordInfo =
+          data?.recordInfo ?? saved?.data.recordInfo ?? routeState?.recordInfo;
+        setRecordInfo(restoredRecordInfo);
 
         if (
-          cancelled ||
           !data ||
           !Array.isArray(data.steps) ||
           typeof data.selectedStepId !== "string" ||
@@ -297,56 +341,51 @@ export default function AIAnalysisResultPage() {
           return;
         }
 
-        if (data.recordInfo ?? saved?.data.recordInfo) {
-          setRecordInfo(data.recordInfo ?? saved?.data.recordInfo);
-        }
-
         const savedSteps = data.steps;
         const stepOrder = data.stepOrder ?? savedSteps.map((step) => step.id);
         const orderedSteps = stepOrder
           .map((id) => savedSteps.find((step) => step.id === id))
           .filter((step): step is PreviewStep => Boolean(step));
 
-        setSteps(orderedSteps.length > 0 ? orderedSteps : savedSteps);
+        const restoredSteps =
+          orderedSteps.length > 0 ? orderedSteps : savedSteps;
+        const restoredTitle = data.draftTitle ?? "";
+        savedReview.current = {
+          ...data,
+          draftTitle: restoredTitle,
+          steps: restoredSteps,
+          recordInfo: restoredRecordInfo,
+        };
+        setSteps(restoredSteps);
         setSelectedStepId(data.selectedStepId);
         setSelectedCandidateIndex(data.selectedCandidateIndex);
         setSelectedCandidateByStep(data.selectedCandidateByStep);
-        setDraftTitle(data.draftTitle ?? saved?.data.draftTitle ?? "");
+        setDraftTitle(restoredTitle);
+      })
+      .then(() => {
+        if (!cancelled) setIsDraftReady(true);
       })
       .catch((error) => {
+        if (cancelled) return;
         console.error("임시저장을 불러오지 못했어요.", error);
-      })
-      .finally(() => {
-        if (!cancelled) setIsDraftReady(true);
+        setDraftLoadFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [draftId]);
+  }, [draftId, draftLoadAttempt, routeState]);
 
   // [API 연결] 현재는 IndexedDB 자동저장입니다. 서버 임시저장 API와 2초 debounce 정책을 연결합니다.
   // 마지막 입력 후 2초 뒤 후보 선택과 단계 순서를 자동 저장
   useEffect(() => {
-    if (!isDraftReady) return;
+    if (!isDraftReady || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
       setSaveStatus("saving");
 
       try {
-        await saveRecordDraft({
-          id: draftId,
-          updatedAt: new Date().toISOString(),
-          data: {
-            draftTitle: draftTitle.trim(),
-            recordInfo,
-            steps,
-            selectedStepId,
-            selectedCandidateIndex,
-            selectedCandidateByStep,
-            stepOrder: steps.map((step) => step.id),
-          },
-        });
+        await persistReview(draftTitle.trim());
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
@@ -360,13 +399,10 @@ export default function AIAnalysisResultPage() {
     return () => window.clearTimeout(timeoutId);
   }, [
     isDraftReady,
-    draftId,
+    isExitDialogOpen,
+    isDraftSaveOpen,
     draftTitle,
-    recordInfo,
-    steps,
-    selectedStepId,
-    selectedCandidateIndex,
-    selectedCandidateByStep,
+    persistReview,
   ]);
 
   // ===== 선택된 단계·후보 계산 =====
@@ -439,19 +475,7 @@ export default function AIAnalysisResultPage() {
     setSaveStatus("saving");
 
     try {
-      await saveRecordDraft({
-        id: draftId,
-        updatedAt: new Date().toISOString(),
-        data: {
-          draftTitle: draftTitle.trim(),
-          recordInfo,
-          steps,
-          selectedStepId,
-          selectedCandidateIndex,
-          selectedCandidateByStep,
-          stepOrder: steps.map((step) => step.id),
-        },
-      });
+      await persistReview(draftTitle.trim());
 
       setSaveStatus("saved");
       setSavedAtText("마지막 저장: 방금");
@@ -499,7 +523,6 @@ export default function AIAnalysisResultPage() {
   const handleSaveAndExit = () => {
     setIsExitDialogOpen(false);
     setShouldLeaveAfterSave(true);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
   };
 
@@ -513,7 +536,6 @@ export default function AIAnalysisResultPage() {
   const handleOpenDraftSave = () => {
     setShouldLeaveAfterSave(false);
     setPendingDestination(null);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
   };
 
@@ -526,6 +548,7 @@ export default function AIAnalysisResultPage() {
   // [API 연결] 현재 IndexedDB 저장을 서버 임시저장 생성/갱신 endpoint로 교체합니다.
   // 임시저장 API가 연결되면 실제 저장 로직으로 교체
   const handleDraftSave = async () => {
+    if (!isDraftReady) return;
     const title = draftTitle.trim() || "무제";
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
 
@@ -535,19 +558,7 @@ export default function AIAnalysisResultPage() {
     }
     setSaveStatus("saving");
     try {
-      await saveRecordDraft({
-        id: draftId,
-        updatedAt: new Date().toISOString(),
-        data: {
-          draftTitle: title,
-          recordInfo,
-          steps,
-          selectedStepId,
-          selectedCandidateIndex,
-          selectedCandidateByStep,
-          stepOrder: steps.map((step) => step.id),
-        },
-      });
+      await persistReview(title);
     } catch (error) {
       console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
@@ -558,6 +569,7 @@ export default function AIAnalysisResultPage() {
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
 
+    setDraftTitle(title);
     setIsDraftSaveOpen(false);
     setShouldLeaveAfterSave(false);
 
@@ -593,7 +605,21 @@ export default function AIAnalysisResultPage() {
           breadcrumbType="step1"
           onBackClick={() => handleRequestExit()}
           onSaveClick={handleOpenDraftSave}
+          saveDisabled={!isDraftReady}
         />
+
+        {draftLoadFailed && (
+          <div className="flex items-center gap-moaft-gap-s px-moaft-padding-xl py-moaft-padding-s">
+            <p role="alert">임시저장을 불러오지 못했어요.</p>
+            <TextButton
+              label="다시 시도"
+              onClick={() => {
+                setDraftLoadFailed(false);
+                setDraftLoadAttempt((attempt) => attempt + 1);
+              }}
+            />
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
@@ -622,7 +648,10 @@ export default function AIAnalysisResultPage() {
                   // 순서가 바뀌면 정렬 컨텍스트를 새 순서로 다시 구성
                   key={steps.map((step) => step.id).join("-")}
                   onDragStart={(event) => {
-                    setActiveStepId(String(event.operation.source.id));
+                    const source = event.operation.source;
+                    if (!source) return;
+
+                    setActiveStepId(String(source.id));
                   }}
                   onDragEnd={(event) => {
                     setActiveStepId(null);
@@ -717,6 +746,7 @@ export default function AIAnalysisResultPage() {
                 label="다음"
                 variant="primary"
                 fullWidth
+                disabled={!isDraftReady}
                 onClick={handleNext}
               />
             </div>
@@ -957,6 +987,7 @@ export default function AIAnalysisResultPage() {
               label="임시저장하고 나가기"
               size="M"
               fullWidth
+              disabled={!isDraftReady}
               onClick={handleSaveAndExit}
             />
 
@@ -1018,6 +1049,7 @@ export default function AIAnalysisResultPage() {
                 label="저장"
                 size="M"
                 fullWidth
+                disabled={!isDraftReady}
                 onClick={handleDraftSave}
               />
             </div>
@@ -1027,7 +1059,3 @@ export default function AIAnalysisResultPage() {
     </div>
   );
 }
-
-
-
-
