@@ -1,0 +1,279 @@
+import { useEffect, useState } from "react";
+import TextButton from "../ui/TextButton";
+
+type ResultFilePreviewProps = {
+  file?: File;
+  src?: string;
+  alt?: string;
+  className?: string;
+  onChangeFile?: () => void;
+  onImageClick?: () => void;
+};
+
+type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file";
+
+const TEXT_PREVIEW_EXTENSIONS = new Set([
+  "c",
+  "cc",
+  "cpp",
+  "css",
+  "csv",
+  "go",
+  "h",
+  "html",
+  "java",
+  "js",
+  "jsx",
+  "json",
+  "kt",
+  "log",
+  "md",
+  "mjs",
+  "py",
+  "sh",
+  "sql",
+  "ts",
+  "tsx",
+  "txt",
+  "xml",
+  "yaml",
+  "yml",
+]);
+
+const IMAGE_PREVIEW_EXTENSIONS = new Set([
+  "avif",
+  "bmp",
+  "gif",
+  "jpeg",
+  "jpg",
+  "png",
+  "svg",
+  "webp",
+]);
+const VIDEO_PREVIEW_EXTENSIONS = new Set(["m4v", "mov", "mp4", "ogv", "webm"]);
+const AUDIO_PREVIEW_EXTENSIONS = new Set(["aac", "m4a", "mp3", "oga", "ogg", "wav"]);
+
+const TEXT_PREVIEW_LIMIT = 512 * 1024;
+
+function getPreviewKind(file: File): PreviewKind {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+
+  if (file.type.startsWith("image/") || IMAGE_PREVIEW_EXTENSIONS.has(extension)) {
+    return "image";
+  }
+  if (file.type.startsWith("video/") || VIDEO_PREVIEW_EXTENSIONS.has(extension)) {
+    return "video";
+  }
+  if (file.type.startsWith("audio/") || AUDIO_PREVIEW_EXTENSIONS.has(extension)) {
+    return "audio";
+  }
+  if (file.type === "application/pdf" || extension === "pdf") return "pdf";
+  if (
+    file.type.startsWith("text/") ||
+    file.type === "application/json" ||
+    TEXT_PREVIEW_EXTENSIONS.has(extension)
+  ) {
+    return "text";
+  }
+
+  return "file";
+}
+
+function formatFileSize(size: number) {
+  if (size < 1024) return `${size}B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)}KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+export default function ResultFilePreview({
+  file,
+  src,
+  alt = "결과물 미리보기",
+  className = "",
+  onChangeFile,
+  onImageClick,
+}: ResultFilePreviewProps) {
+  const [createdSrc, setCreatedSrc] = useState("");
+  const [textContent, setTextContent] = useState("");
+  const [isTextLoading, setIsTextLoading] = useState(false);
+  const [textReadError, setTextReadError] = useState(false);
+
+  const previewKind = file ? getPreviewKind(file) : "image";
+
+  useEffect(() => {
+    if (!file || src) {
+      setCreatedSrc("");
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setCreatedSrc(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file, src]);
+
+  useEffect(() => {
+    if (!file || previewKind !== "text") {
+      setTextContent("");
+      setIsTextLoading(false);
+      setTextReadError(false);
+      return;
+    }
+
+    let isCurrent = true;
+    setIsTextLoading(true);
+    setTextReadError(false);
+
+    file
+      .slice(0, TEXT_PREVIEW_LIMIT)
+      .text()
+      .then((content) => {
+        if (isCurrent) setTextContent(content);
+      })
+      .catch(() => {
+        if (isCurrent) setTextReadError(true);
+      })
+      .finally(() => {
+        if (isCurrent) setIsTextLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [file, previewKind]);
+
+  const previewSrc = src || createdSrc;
+
+  const changeFileButton = onChangeFile ? (
+    <div className="absolute right-moaft-padding-m top-moaft-padding-m z-10 rounded-moaft-s bg-surface-light/90 px-moaft-padding-xs">
+      <TextButton label="파일 변경" underline={false} onClick={onChangeFile} />
+    </div>
+  ) : null;
+
+  if (!file) {
+    return (
+      <div className={`relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}>
+        {src ? (
+          onImageClick ? (
+            <button
+              type="button"
+              aria-label="결과물 크게 보기"
+              onClick={onImageClick}
+              className="h-full w-full cursor-zoom-in"
+            >
+              <img src={src} alt={alt} className="size-full object-contain" />
+            </button>
+          ) : (
+            <img src={src} alt={alt} className="size-full object-contain" />
+          )
+        ) : (
+          <div className="flex size-full items-center justify-center bg-surface-light">
+            <p className="typo-ko-body-regular text-fg-neutral-description">
+              미리볼 파일이 없어요.
+            </p>
+          </div>
+        )}
+        {changeFileButton}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}>
+      {previewKind === "image" && previewSrc && (
+        onImageClick ? (
+          <button
+            type="button"
+            aria-label="결과물 크게 보기"
+            onClick={onImageClick}
+            className="size-full cursor-zoom-in"
+          >
+            <img src={previewSrc} alt={alt} className="size-full object-contain" />
+          </button>
+        ) : (
+          <img src={previewSrc} alt={alt} className="size-full object-contain" />
+        )
+      )}
+
+      {previewKind === "video" && previewSrc && (
+        <video
+          src={previewSrc}
+          controls
+          className="size-full bg-black object-contain"
+        >
+          동영상을 재생할 수 없는 브라우저입니다.
+        </video>
+      )}
+
+      {previewKind === "audio" && previewSrc && (
+        <div className="flex w-full flex-col items-center gap-moaft-gap-m p-moaft-padding-xl">
+          <p className="break-all text-center typo-ko-body-medium text-fg-neutral-title">
+            {file.name}
+          </p>
+          <audio src={previewSrc} controls className="w-full" />
+        </div>
+      )}
+
+      {previewKind === "pdf" && previewSrc && (
+        <iframe
+          src={previewSrc}
+          title={`${file.name} 미리보기`}
+          className="size-full border-0"
+        />
+      )}
+
+      {previewKind === "text" && (
+        <div className="flex size-full flex-col overflow-hidden">
+          <pre
+            onWheel={(event) => {
+              event.currentTarget.scrollBy({
+                top: event.deltaY,
+                behavior: "auto",
+              });
+              event.stopPropagation();
+            }}
+            className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-moaft-padding-l font-mono text-[13px] leading-5 text-fg-neutral-title"
+          >
+            {isTextLoading
+              ? "파일을 읽는 중..."
+              : textReadError
+                ? "파일 내용을 미리 볼 수 없어요. 다운로드해서 확인해주세요."
+                : textContent}
+          </pre>
+          {file.size > TEXT_PREVIEW_LIMIT && (
+            <p className="shrink-0 border-t border-border-neutral-weak px-moaft-padding-l py-moaft-padding-s typo-ko-caption-regular text-fg-neutral-description">
+              파일이 커서 앞부분만 미리 보여줘요.
+            </p>
+          )}
+        </div>
+      )}
+
+      {previewKind === "file" && (
+        <div className="flex max-w-full flex-col items-center gap-moaft-gap-m p-moaft-padding-xl text-center">
+          <div className="flex max-w-full flex-col gap-moaft-gap-xs">
+            <p className="break-all typo-ko-body-semibold text-fg-neutral-title">
+              {file.name}
+            </p>
+            <p className="typo-ko-label-2-regular text-fg-neutral-description">
+              {file.type || "일반 파일"} · {formatFileSize(file.size)}
+            </p>
+            <p className="typo-ko-caption-regular text-fg-neutral-description">
+              브라우저에서 미리보기를 지원하지 않는 형식이에요.
+            </p>
+          </div>
+          {previewSrc && (
+            <a
+              href={previewSrc}
+              download={file.name}
+              className="typo-ko-body-medium text-fg-accent-strong underline"
+            >
+              파일 다운로드
+            </a>
+          )}
+        </div>
+      )}
+
+      {changeFileButton}
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ type SidebarItemProps = {
   icon: ReactNode; // 기본 상태의 24x24 아이콘
   selectedIcon?: ReactNode; // 선택 상태의 아이콘
   selected?: boolean; // 현재 선택된 메뉴 여부
+  onNavigate?: (href: string) => void; // 메뉴 클릭 시 호출. 전달하지 않으면 href로 이동
   className?: string; // 외부에서 전달할 추가 스타일
 };
 
@@ -15,6 +16,7 @@ export default function SidebarItem({
   icon,
   selectedIcon,
   selected = false,
+  onNavigate,
   className = "",
 }: SidebarItemProps) {
   const stateClass = selected
@@ -24,6 +26,12 @@ export default function SidebarItem({
   return (
     <a
       href={href}
+      onClick={(event) => {
+        if (!onNavigate) return;
+
+        event.preventDefault();
+        onNavigate(href);
+      }}
       aria-current={selected ? "page" : undefined}
       title={label}
       className={`
@@ -46,9 +54,7 @@ export default function SidebarItem({
         {selected && selectedIcon ? selectedIcon : icon}
       </span>
 
-      <span className="max-w-full truncate text-center">
-        {label}
-      </span>
+      <span className="max-w-full truncate text-center">{label}</span>
     </a>
   );
 }

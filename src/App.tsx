@@ -7,6 +7,10 @@ import {
 import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
+import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
+import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
+import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
+import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -42,7 +46,16 @@ export default function App() {
         <Route path="/library" element={<LibraryPlaceholder />} />
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
-        <Route path="/records/new" element={<PlaceholderPage title="기록 작성" />} />
+        <Route path="/records/new" element={<ProcessRecordInputPage />} />
+        <Route
+          path="/records/new/ai-review"
+          element={<AIAnalysisResultPage />}
+        />
+        <Route path="/records/new/edit" element={<ProcessRecordEditPage />} />
+        <Route
+          path="/records/new/settings"
+          element={<ProcessRecordSettingsPage />}
+        />
         <Route
           path="/records/:recordId/edit"
           element={<PlaceholderPage title="기록 수정" />}
@@ -61,7 +74,10 @@ export default function App() {
           element={<PlaceholderPage title="제작자 프로필" />}
         />
 
-        <Route path="/mypage" element={<PlaceholderPage title="마이페이지" />} />
+        <Route
+          path="/mypage"
+          element={<PlaceholderPage title="마이페이지" />}
+        />
         <Route
           path="/mypage/edit"
           element={<PlaceholderPage title="프로필 수정" />}

@@ -1,5 +1,4 @@
-
-import type { DragEvent } from "react";
+import type { DragEvent, Ref } from "react";
 
 import Badge from "../ui/Badge";
 import Handle from "../ui/Handle";
@@ -30,6 +29,8 @@ type StepListItemProps = {
   onDelete?: () => void;
   onDragStart?: (event: DragEvent<HTMLSpanElement>) => void;
   className?: string;
+  sortableHandleRef?: Ref<HTMLSpanElement>;
+  sortableItemRef?: Ref<HTMLDivElement>;
 };
 
 export default function StepListItem({
@@ -54,13 +55,15 @@ export default function StepListItem({
   onDelete,
   onDragStart,
   className = "",
+  sortableHandleRef,
+  sortableItemRef,
 }: StepListItemProps) {
   const isEdit = type === "edit" && !final;
   const isEmpty = status === "empty" && !final;
 
   const displayTitle = isEmpty
     ? placeholder
-    : title ?? (final ? "최종 결과물" : "단계/변화 이름");
+    : (title ?? (final ? "최종 결과물" : "단계/변화 이름"));
 
   const stateClass = active
     ? `
@@ -88,9 +91,11 @@ export default function StepListItem({
       <div
         className={`
           flex min-w-0 flex-1
-          ${final
-            ? "items-center gap-moaft-gap-m"
-            : "items-start gap-moaft-gap-s"}
+          ${
+            final
+              ? "items-center gap-moaft-gap-m"
+              : "items-start gap-moaft-gap-s"
+          }
         `}
       >
         {final ? (
@@ -129,11 +134,7 @@ export default function StepListItem({
           <span
             className={`
               truncate typo-ko-body-medium
-              ${
-                isEmpty
-                  ? "text-fg-neutral-weak"
-                  : "text-fg-neutral-title"
-              }
+              ${isEmpty ? "text-fg-neutral-weak" : "text-fg-neutral-title"}
             `}
           >
             {displayTitle}
@@ -146,12 +147,7 @@ export default function StepListItem({
       </div>
 
       {!final && !isEdit && badge && (
-        <Badge
-          label={badgeLabel}
-          type="subtle"
-          size="S"
-          leadingIcon={false}
-        />
+        <Badge label={badgeLabel} type="subtle" size="S" leadingIcon={false} />
       )}
 
       {!final && !isEdit && showCheckmark && (
@@ -163,11 +159,7 @@ export default function StepListItem({
           <span
             className={`
               size-[18px] rounded-full
-              ${
-                checked
-                  ? "bg-fg-primary-default"
-                  : "bg-fg-neutral-inverse"
-              }
+              ${checked ? "bg-fg-primary-default" : "bg-fg-neutral-inverse"}
             `}
           />
 
@@ -194,6 +186,7 @@ export default function StepListItem({
 
   return (
     <div
+    ref={sortableItemRef}
       className={`
         group relative flex h-[72px] w-full
         items-center overflow-hidden rounded-moaft-m
@@ -253,13 +246,18 @@ export default function StepListItem({
 
       {!final && handle && (
         <span
+          ref={sortableHandleRef}
           draggable={Boolean(onDragStart)}
           onDragStart={onDragStart}
           className={`
-            flex h-5 w-[10px] shrink-0
-            items-center justify-center
-            ${onDragStart ? "cursor-grab active:cursor-grabbing" : ""}
-          `}
+    flex h-5 w-[10px] shrink-0
+    items-center justify-center
+    ${
+      onDragStart || sortableHandleRef
+        ? "cursor-grab active:cursor-grabbing"
+        : ""
+    }
+  `}
         >
           <Handle className="rotate-90" />
         </span>
