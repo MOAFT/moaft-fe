@@ -27,9 +27,9 @@ type StepListItemProps = {
   thumbnailSrc?: string;
   onClick?: () => void;
   onDelete?: () => void;
-  onDragStart?: (event: DragEvent<HTMLSpanElement>) => void;
+  onDragStart?: (event: DragEvent<HTMLButtonElement>) => void;
   className?: string;
-  sortableHandleRef?: Ref<HTMLSpanElement>;
+  sortableHandleRef?: Ref<HTMLButtonElement>;
   sortableItemRef?: Ref<HTMLDivElement>;
 };
 
@@ -245,22 +245,22 @@ export default function StepListItem({
       )}
 
       {!final && handle && (
-        <span
-          ref={sortableHandleRef}
-          draggable={Boolean(onDragStart)}
-          onDragStart={onDragStart}
-          className={`
-    flex h-5 w-[10px] shrink-0
-    items-center justify-center
-    ${
-      onDragStart || sortableHandleRef
-        ? "cursor-grab active:cursor-grabbing"
-        : ""
-    }
-  `}
-        >
-          <Handle className="rotate-90" />
-        </span>
+        sortableHandleRef || onDragStart ? (
+          <button
+            type="button"
+            aria-label={`${stepNumber}단계 ${displayTitle} 순서 변경`}
+            ref={sortableHandleRef}
+            draggable={Boolean(onDragStart)}
+            onDragStart={onDragStart}
+            className="flex h-5 w-[10px] shrink-0 cursor-grab items-center justify-center focus-visible:outline-2 active:cursor-grabbing"
+          >
+            <Handle className="rotate-90" />
+          </button>
+        ) : (
+          <span className="flex h-5 w-[10px] shrink-0 items-center justify-center">
+            <Handle className="rotate-90" />
+          </span>
+        )
       )}
     </div>
   );

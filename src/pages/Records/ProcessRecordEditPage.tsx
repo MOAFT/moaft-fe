@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { getRecordDraft, saveRecordDraft } from "../../utils/recordDraftDB";
+import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
 import Sidebar from "../../components/layout/Sidebar";
@@ -47,16 +47,6 @@ type EditableStep = ProcessStep & {
   isFinal?: boolean;
 };
 
-type SavedReviewState = {
-  draftTitle?: string;
-  recordInfo?: ProcessRecordReviewState["recordInfo"];
-  steps?: Array<{ id: string; [key: string]: unknown }>;
-  selectedStepId?: string;
-  selectedCandidateIndex?: number;
-  selectedCandidateByStep?: Record<string, number>;
-  stepOrder?: string[];
-};
-
 type SavedEditDraft = {
   draftTitle?: string;
   title: string;
@@ -65,7 +55,8 @@ type SavedEditDraft = {
   hashtags: string[];
   selectedStepId?: string;
   steps: EditableStep[];
-  reviewState?: SavedReviewState;
+  recordInfo?: ProcessRecordReviewState["recordInfo"];
+  reviewState?: Pick<ProcessRecordReviewState, "recordInfo">;
 };
 
 // ===== P04: 제작 과정 전체 편집 화면 =====
@@ -151,7 +142,7 @@ function SortableEditStep({
   return (
     <StepListItem
       sortableItemRef={sortable.ref as Ref<HTMLDivElement>}
-      sortableHandleRef={sortable.handleRef as Ref<HTMLSpanElement>}
+      sortableHandleRef={sortable.handleRef as Ref<HTMLButtonElement>}
       className={`${sortable.isDragging ? "opacity-40" : ""} ${
         showError ? "!ring-border-system-error" : ""
       }`}
@@ -263,9 +254,32 @@ export default function ProcessRecordEditPage() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftReady, setIsDraftReady] = useState(false);
-  const [savedReviewState, setSavedReviewState] = useState<
-    SavedReviewState | undefined
-  >();
+  const [draftLoadFailed, setDraftLoadFailed] = useState(false);
+  const [draftLoadAttempt, setDraftLoadAttempt] = useState(0);
+  const [restoredDraft, setRestoredDraft] = useState<SavedEditDraft>();
+  const [storedRecordInfo, setStoredRecordInfo] = useState<ProcessRecordReviewState["recordInfo"]>();
+  const [pendingDestination, setPendingDestination] = useState<string>();
+  const originalInput = routeState?.recordInfo ?? storedRecordInfo;
+
+  const persistEdit = useCallback(async (draftName: string) => {
+    const savedSteps = steps.map(({ image, ...step }) => ({
+      ...step,
+      ...(step.file ? {} : { image }),
+    }));
+
+    // Keep the settings and review sections from the row read inside the transaction.
+    await updateRecordDraft(draftId, (current) => ({
+      ...current,
+      draftTitle: draftName.trim() || title.trim() || "무제",
+      recordInfo: originalInput ?? current.recordInfo,
+      title,
+      type,
+      category,
+      hashtags,
+      selectedStepId,
+      steps: savedSteps,
+    }));
+  }, [draftId, originalInput, title, type, category, hashtags, selectedStepId, steps]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef(new Set<string>());
@@ -361,35 +375,18 @@ export default function ProcessRecordEditPage() {
   }, []);
 
   useEffect(() => {
-    if (!draftId) {
-      setIsDraftReady(true);
-      return;
-    }
+    if (!draftId) return;
 
     let cancelled = false;
 
     getRecordDraft<SavedEditDraft>(draftId)
       .then((saved) => {
-        const data = saved?.data as Partial<SavedEditDraft> | undefined;
-
-        // P03에서 저장한 후보 선택·단계 순서를 P04 저장 때도 보존해요.
-        const previousReviewState = (data?.reviewState ?? data) as
-          | SavedReviewState
-          | undefined;
-        if (
-          previousReviewState &&
-          Array.isArray(previousReviewState.steps) &&
-          typeof previousReviewState.selectedStepId === "string" &&
-          typeof previousReviewState.selectedCandidateIndex === "number" &&
-          previousReviewState.selectedCandidateByStep &&
-          typeof previousReviewState.selectedCandidateByStep === "object"
-        ) {
-          setSavedReviewState(previousReviewState);
-        }
+        if (cancelled) return;
+        const data = saved?.data;
+        setStoredRecordInfo(data?.recordInfo ?? data?.reviewState?.recordInfo);
 
         // P01/P03도 같은 draftId를 사용할 수 있으므로 P04 저장 데이터인지 확인해요.
         if (
-          cancelled ||
           !data ||
           typeof data.title !== "string" ||
           typeof data.type !== "string" ||
@@ -409,6 +406,7 @@ export default function ProcessRecordEditPage() {
           return { ...step, image };
         });
 
+        setRestoredDraft({ ...data, steps: restoredSteps });
         setDraftTitle(data.draftTitle ?? "");
         setTitle(data.title);
         setType(data.type);
@@ -419,51 +417,30 @@ export default function ProcessRecordEditPage() {
           data.selectedStepId ?? restoredSteps[0]?.id ?? "final",
         );
       })
-      .catch((error) => {
-        console.error("임시저장을 불러오지 못했어요.", error);
-      })
-      .finally(() => {
+      .then(() => {
         if (!cancelled) setIsDraftReady(true);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("임시저장을 불러오지 못했어요.", error);
+        setDraftLoadFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [draftId]);
+  }, [draftId, draftLoadAttempt]);
 
   // [API 연결] 현재 IndexedDB 자동저장입니다. 서버 임시저장 API로 교체하고 파일은 업로드 ID를 저장합니다.
   // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장해요.
   useEffect(() => {
-    if (!isDraftReady || !draftId) return;
+    if (!isDraftReady || !draftId || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
-      const savedSteps = steps.map((step) => {
-        const { image, ...stepData } = step;
-
-        return {
-          ...stepData,
-          ...(step.file ? {} : { image }),
-        };
-      });
-
       setSaveStatus("saving");
 
       try {
-        await saveRecordDraft({
-          id: draftId,
-          updatedAt: new Date().toISOString(),
-          data: {
-            draftTitle: draftTitle.trim() || title.trim() || "무제",
-            recordInfo: routeState?.recordInfo,
-            title,
-            type,
-            category,
-            hashtags,
-            selectedStepId,
-            steps: savedSteps,
-            reviewState: savedReviewState,
-          },
-        });
+        await persistEdit(draftTitle);
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
@@ -475,19 +452,7 @@ export default function ProcessRecordEditPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [
-    isDraftReady,
-    draftId,
-    draftTitle,
-    routeState,
-    savedReviewState,
-    title,
-    type,
-    category,
-    hashtags,
-    selectedStepId,
-    steps,
-  ]);
+  }, [isDraftReady, draftId, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistEdit]);
 
   // P-01에서 전달된 파일은 이 페이지에서 미리보기 URL을 새로 생성
   useEffect(() => {
@@ -618,7 +583,8 @@ export default function ProcessRecordEditPage() {
     setSelectedStepId(newStep.id);
   };
 
-  const handleRequestExit = () => {
+  const handleRequestExit = (destination?: string) => {
+    setPendingDestination(destination);
     setIsExitDialogOpen(true);
   };
 
@@ -629,20 +595,26 @@ export default function ProcessRecordEditPage() {
   const handleSaveAndExit = () => {
     setIsExitDialogOpen(false);
     setShouldLeaveAfterSave(true);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
+  };
+
+  const navigateAfterExit = () => {
+    if (pendingDestination) {
+      navigate(pendingDestination);
+    } else {
+      navigate("/records/new/ai-review", {
+        state: { ...(routeState ?? {}), draftId },
+      });
+    }
   };
 
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
-    navigate("/records/new/ai-review", {
-      state: { ...(routeState ?? {}), draftId },
-    });
+    navigateAfterExit();
   };
 
   const handleOpenDraftSave = () => {
     setShouldLeaveAfterSave(false);
-    setDraftTitle("");
     setIsDraftSaveOpen(true);
   };
 
@@ -653,6 +625,7 @@ export default function ProcessRecordEditPage() {
 
   // [API 연결] 현재 IndexedDB 임시저장입니다. 서버 drafts endpoint 연결 지점입니다.
   const handleDraftSave = async () => {
+    if (!isDraftReady) return;
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
 
     if (!draftId) {
@@ -660,34 +633,10 @@ export default function ProcessRecordEditPage() {
       return;
     }
 
-    // object URL은 새로고침 후 사용할 수 없으므로 파일 자체를 저장해요.
-    const savedSteps = steps.map((step) => {
-      const { image, ...stepData } = step;
-
-      return {
-        ...stepData,
-        ...(step.file ? {} : { image }),
-      };
-    });
-
     setSaveStatus("saving");
 
     try {
-      await saveRecordDraft({
-        id: draftId,
-        updatedAt: new Date().toISOString(),
-        data: {
-          draftTitle: draftTitle.trim() || title.trim() || "무제",
-          recordInfo: routeState?.recordInfo,
-          title,
-          type,
-          category,
-          hashtags,
-          selectedStepId,
-          steps: savedSteps,
-          reviewState: savedReviewState,
-        },
-      });
+      await persistEdit(draftTitle);
     } catch (error) {
       console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
@@ -700,11 +649,7 @@ export default function ProcessRecordEditPage() {
     setIsDraftSaveOpen(false);
     setShouldLeaveAfterSave(false);
 
-    if (shouldNavigateAfterSave) {
-      navigate("/records/new/ai-review", {
-        state: { ...(routeState ?? {}), draftId },
-      });
-    }
+    if (shouldNavigateAfterSave) navigateAfterExit();
   };
 
   const handlePromptCardChange = (
@@ -763,32 +708,46 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleReset = () => {
-    setTitle(routeState?.recordInfo?.title ?? "");
-    setType(routeState?.recordInfo?.type ?? "");
-    setCategory(routeState?.recordInfo?.category ?? "");
-    setHashtags(routeState?.recordInfo?.hashtags ?? []);
+    setTitle(originalInput?.title ?? (originalInput ? "" : restoredDraft?.title ?? ""));
+    setType(originalInput?.type ?? restoredDraft?.type ?? "");
+    setCategory(originalInput ? originalInput.category ?? "" : restoredDraft?.category ?? "");
+    setHashtags(originalInput ? originalInput.hashtags ?? [] : restoredDraft?.hashtags ?? []);
     setHasAttemptedNext(false);
     setFileUploadError("");
-    setSteps([
-      {
-        id: "final",
-        title: "최종 결과물",
-        tool: [],
-        image: initialFinalResultPreviewRef.current,
-        file: initialResultFile,
-        finalResultText: routeState?.recordInfo?.finalResultText,
-        finalResultUrl: routeState?.recordInfo?.finalResultUrl,
-        promptCards: [],
-        isFinal: true,
-      },
-      ...editableSteps,
-    ]);
+    const restoredResult = restoredDraft?.steps.find((step) => step.isFinal);
+    const baselineResult: EditableStep = {
+      id: "final",
+      title: "최종 결과물",
+      tool: [],
+      image: "",
+      promptCards: [],
+      isFinal: true,
+    };
+    const hasOriginalResult = originalInput &&
+      (originalInput.finalResultFile ||
+        originalInput.finalResultText !== undefined ||
+        originalInput.finalResultUrl !== undefined);
+    if (hasOriginalResult) {
+      const file = originalInput.finalResultFile;
+      const image = file
+        ? initialFinalResultPreviewRef.current || URL.createObjectURL(file)
+        : "";
+      if (image) previewUrlsRef.current.add(image);
+      Object.assign(baselineResult, {
+        image,
+        file,
+        finalResultText: originalInput.finalResultText,
+        finalResultUrl: originalInput.finalResultUrl,
+      });
+    }
+    setSteps([hasOriginalResult ? baselineResult : restoredResult ?? baselineResult, ...editableSteps]);
     setSelectedStepId(editableSteps[0]?.id ?? "final");
   };
 
   // 필수 입력을 검증하고 P05에 필요한 편집 데이터와 draftId를 전달합니다.
   // [API 연결] 현재는 로컬 임시저장 후 화면 이동합니다. 최종 기록 생성은 P05에서 처리합니다.
   const handleNext = async () => {
+    if (!isDraftReady) return;
     setHasAttemptedNext(true);
 
     if (!isFormValid) {
@@ -809,33 +768,10 @@ export default function ProcessRecordEditPage() {
       return;
     }
 
-    const savedSteps = steps.map((step) => {
-      const { image, ...stepData } = step;
-
-      return {
-        ...stepData,
-        ...(step.file ? {} : { image }),
-      };
-    });
-
     setSaveStatus("saving");
 
     try {
-      await saveRecordDraft({
-        id: draftId,
-        updatedAt: new Date().toISOString(),
-        data: {
-          draftTitle: draftTitle.trim() || title.trim() || "무제",
-          recordInfo: routeState?.recordInfo,
-          title,
-          type,
-          category,
-          hashtags,
-          selectedStepId,
-          steps: savedSteps,
-          reviewState: savedReviewState,
-        },
-      });
+      await persistEdit(draftTitle);
     } catch (error) {
       console.error("다음 단계로 이동하기 전에 저장하지 못했어요.", error);
       setSaveStatus(null);
@@ -850,6 +786,7 @@ export default function ProcessRecordEditPage() {
       state: {
         ...(routeState ?? {}),
         draftId,
+        recordInfo: originalInput,
         draftTitle: draftTitle.trim() || title.trim() || "무제",
         title,
         type,
@@ -863,15 +800,29 @@ export default function ProcessRecordEditPage() {
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
+      <Sidebar profileSrc={masterSymbol} onItemNavigate={handleRequestExit} />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           breadcrumbType="step2"
-          onBackClick={handleRequestExit}
+          onBackClick={() => handleRequestExit()}
           onSaveClick={handleOpenDraftSave}
+          saveDisabled={!isDraftReady}
         />
+
+        {draftLoadFailed && (
+          <div className="flex items-center gap-moaft-gap-s px-moaft-padding-xl py-moaft-padding-s">
+            <p role="alert">임시저장을 불러오지 못했어요.</p>
+            <TextButton
+              label="다시 시도"
+              onClick={() => {
+                setDraftLoadFailed(false);
+                setDraftLoadAttempt((attempt) => attempt + 1);
+              }}
+            />
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
@@ -1101,6 +1052,7 @@ export default function ProcessRecordEditPage() {
                   label="다음"
                   variant="primary"
                   fullWidth
+                  disabled={!isDraftReady}
                   onClick={handleNext}
                 />
               </div>
@@ -1352,6 +1304,7 @@ export default function ProcessRecordEditPage() {
               label="임시저장하고 나가기"
               size="M"
               fullWidth
+              disabled={!isDraftReady}
               onClick={handleSaveAndExit}
             />
 
@@ -1406,6 +1359,7 @@ export default function ProcessRecordEditPage() {
                 label="저장"
                 size="M"
                 fullWidth
+                disabled={!isDraftReady}
                 onClick={handleDraftSave}
               />
             </div>
