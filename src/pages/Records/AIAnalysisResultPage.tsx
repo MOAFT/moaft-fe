@@ -1,11 +1,3 @@
-
-
-
-
-
-
-
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
@@ -280,35 +272,50 @@ export default function AIAnalysisResultPage() {
   const savedReview = useRef<SavedReviewData | undefined>(undefined);
   const pendingReviewWrites = useRef(0);
 
-  const persistReview = useCallback(async (title: string) => {
-    const previous = savedReview.current;
-    if (pendingReviewWrites.current === 0 &&
+  const persistReview = useCallback(
+    async (title: string) => {
+      const previous = savedReview.current;
+      if (
+        pendingReviewWrites.current === 0 &&
         previous?.draftTitle === title &&
         previous.recordInfo === recordInfo &&
         previous.steps === steps &&
         previous.selectedStepId === selectedStepId &&
         previous.selectedCandidateIndex === selectedCandidateIndex &&
-        previous.selectedCandidateByStep === selectedCandidateByStep) {
-      return;
-    }
+        previous.selectedCandidateByStep === selectedCandidateByStep
+      ) {
+        return;
+      }
 
-    const reviewState = {
-      draftTitle: title,
+      const reviewState = {
+        draftTitle: title,
+        recordInfo,
+        steps,
+        selectedStepId,
+        selectedCandidateIndex,
+        selectedCandidateByStep,
+        stepOrder: steps.map((step) => step.id),
+      };
+      pendingReviewWrites.current += 1;
+      try {
+        await updateRecordDraft(draftId, (current) => ({
+          ...current,
+          reviewState,
+        }));
+        savedReview.current = reviewState;
+      } finally {
+        pendingReviewWrites.current -= 1;
+      }
+    },
+    [
+      draftId,
       recordInfo,
       steps,
       selectedStepId,
       selectedCandidateIndex,
       selectedCandidateByStep,
-      stepOrder: steps.map((step) => step.id),
-    };
-    pendingReviewWrites.current += 1;
-    try {
-      await updateRecordDraft(draftId, (current) => ({ ...current, reviewState }));
-      savedReview.current = reviewState;
-    } finally {
-      pendingReviewWrites.current -= 1;
-    }
-  }, [draftId, recordInfo, steps, selectedStepId, selectedCandidateIndex, selectedCandidateByStep]);
+    ],
+  );
 
   // [API 연결] 현재는 IndexedDB에서 후보·정렬·선택 상태를 복원합니다. 서버 draft API를 연결할 지점입니다.
   // 새로고침 후 임시저장된 P03 상태 복원
@@ -319,7 +326,8 @@ export default function AIAnalysisResultPage() {
       .then((saved) => {
         if (cancelled) return;
         const data = saved?.data.reviewState;
-        const restoredRecordInfo = data?.recordInfo ?? saved?.data.recordInfo ?? routeState?.recordInfo;
+        const restoredRecordInfo =
+          data?.recordInfo ?? saved?.data.recordInfo ?? routeState?.recordInfo;
         setRecordInfo(restoredRecordInfo);
 
         if (
@@ -339,7 +347,8 @@ export default function AIAnalysisResultPage() {
           .map((id) => savedSteps.find((step) => step.id === id))
           .filter((step): step is PreviewStep => Boolean(step));
 
-        const restoredSteps = orderedSteps.length > 0 ? orderedSteps : savedSteps;
+        const restoredSteps =
+          orderedSteps.length > 0 ? orderedSteps : savedSteps;
         const restoredTitle = data.draftTitle ?? "";
         savedReview.current = {
           ...data,
@@ -388,7 +397,13 @@ export default function AIAnalysisResultPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isDraftReady, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistReview]);
+  }, [
+    isDraftReady,
+    isExitDialogOpen,
+    isDraftSaveOpen,
+    draftTitle,
+    persistReview,
+  ]);
 
   // ===== 선택된 단계·후보 계산 =====
   // 현재 화면에 표시할 단계와 후보
@@ -633,7 +648,10 @@ export default function AIAnalysisResultPage() {
                   // 순서가 바뀌면 정렬 컨텍스트를 새 순서로 다시 구성
                   key={steps.map((step) => step.id).join("-")}
                   onDragStart={(event) => {
-                    setActiveStepId(String(event.operation.source.id));
+                    const source = event.operation.source;
+                    if (!source) return;
+
+                    setActiveStepId(String(source.id));
                   }}
                   onDragEnd={(event) => {
                     setActiveStepId(null);
@@ -1041,7 +1059,3 @@ export default function AIAnalysisResultPage() {
     </div>
   );
 }
-
-
-
-

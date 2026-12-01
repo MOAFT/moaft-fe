@@ -25,11 +25,9 @@ import StepListItem from "../../components/common/StepListItem";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type {
-  AiMaterial,
   ProcessRecordReviewState,
   ProcessStep,
   PromptCardData,
-  ReviewCandidate,
 } from "../../types/recordCreation";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
@@ -257,29 +255,42 @@ export default function ProcessRecordEditPage() {
   const [draftLoadFailed, setDraftLoadFailed] = useState(false);
   const [draftLoadAttempt, setDraftLoadAttempt] = useState(0);
   const [restoredDraft, setRestoredDraft] = useState<SavedEditDraft>();
-  const [storedRecordInfo, setStoredRecordInfo] = useState<ProcessRecordReviewState["recordInfo"]>();
+  const [storedRecordInfo, setStoredRecordInfo] =
+    useState<ProcessRecordReviewState["recordInfo"]>();
   const [pendingDestination, setPendingDestination] = useState<string>();
   const originalInput = routeState?.recordInfo ?? storedRecordInfo;
 
-  const persistEdit = useCallback(async (draftName: string) => {
-    const savedSteps = steps.map(({ image, ...step }) => ({
-      ...step,
-      ...(step.file ? {} : { image }),
-    }));
+  const persistEdit = useCallback(
+    async (draftName: string) => {
+      const savedSteps = steps.map(({ image, ...step }) => ({
+        ...step,
+        ...(step.file ? {} : { image }),
+      }));
 
-    // Keep the settings and review sections from the row read inside the transaction.
-    await updateRecordDraft(draftId, (current) => ({
-      ...current,
-      draftTitle: draftName.trim() || title.trim() || "무제",
-      recordInfo: originalInput ?? current.recordInfo,
+      // Keep the settings and review sections from the row read inside the transaction.
+      await updateRecordDraft(draftId, (current) => ({
+        ...current,
+        draftTitle: draftName.trim() || title.trim() || "무제",
+        recordInfo: originalInput ?? current.recordInfo,
+        title,
+        type,
+        category,
+        hashtags,
+        selectedStepId,
+        steps: savedSteps,
+      }));
+    },
+    [
+      draftId,
+      originalInput,
       title,
       type,
       category,
       hashtags,
       selectedStepId,
-      steps: savedSteps,
-    }));
-  }, [draftId, originalInput, title, type, category, hashtags, selectedStepId, steps]);
+      steps,
+    ],
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef(new Set<string>());
@@ -434,7 +445,8 @@ export default function ProcessRecordEditPage() {
   // [API 연결] 현재 IndexedDB 자동저장입니다. 서버 임시저장 API로 교체하고 파일은 업로드 ID를 저장합니다.
   // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장해요.
   useEffect(() => {
-    if (!isDraftReady || !draftId || isExitDialogOpen || isDraftSaveOpen) return;
+    if (!isDraftReady || !draftId || isExitDialogOpen || isDraftSaveOpen)
+      return;
 
     const timeoutId = window.setTimeout(async () => {
       setSaveStatus("saving");
@@ -452,7 +464,14 @@ export default function ProcessRecordEditPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isDraftReady, draftId, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistEdit]);
+  }, [
+    isDraftReady,
+    draftId,
+    isExitDialogOpen,
+    isDraftSaveOpen,
+    draftTitle,
+    persistEdit,
+  ]);
 
   // P-01에서 전달된 파일은 이 페이지에서 미리보기 URL을 새로 생성
   useEffect(() => {
@@ -708,10 +727,21 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleReset = () => {
-    setTitle(originalInput?.title ?? (originalInput ? "" : restoredDraft?.title ?? ""));
+    setTitle(
+      originalInput?.title ??
+        (originalInput ? "" : (restoredDraft?.title ?? "")),
+    );
     setType(originalInput?.type ?? restoredDraft?.type ?? "");
-    setCategory(originalInput ? originalInput.category ?? "" : restoredDraft?.category ?? "");
-    setHashtags(originalInput ? originalInput.hashtags ?? [] : restoredDraft?.hashtags ?? []);
+    setCategory(
+      originalInput
+        ? (originalInput.category ?? "")
+        : (restoredDraft?.category ?? ""),
+    );
+    setHashtags(
+      originalInput
+        ? (originalInput.hashtags ?? [])
+        : (restoredDraft?.hashtags ?? []),
+    );
     setHasAttemptedNext(false);
     setFileUploadError("");
     const restoredResult = restoredDraft?.steps.find((step) => step.isFinal);
@@ -723,7 +753,8 @@ export default function ProcessRecordEditPage() {
       promptCards: [],
       isFinal: true,
     };
-    const hasOriginalResult = originalInput &&
+    const hasOriginalResult =
+      originalInput &&
       (originalInput.finalResultFile ||
         originalInput.finalResultText !== undefined ||
         originalInput.finalResultUrl !== undefined);
@@ -740,7 +771,10 @@ export default function ProcessRecordEditPage() {
         finalResultUrl: originalInput.finalResultUrl,
       });
     }
-    setSteps([hasOriginalResult ? baselineResult : restoredResult ?? baselineResult, ...editableSteps]);
+    setSteps([
+      hasOriginalResult ? baselineResult : (restoredResult ?? baselineResult),
+      ...editableSteps,
+    ]);
     setSelectedStepId(editableSteps[0]?.id ?? "final");
   };
 
@@ -930,7 +964,10 @@ export default function ProcessRecordEditPage() {
                   <DragDropProvider
                     key={steps.map((step) => step.id).join("-")}
                     onDragStart={(event) => {
-                      setActiveStepId(String(event.operation.source.id));
+                      const source = event.operation.source;
+                      if (!source) return;
+
+                      setActiveStepId(String(source.id));
                     }}
                     onDragEnd={(event) => {
                       setActiveStepId(null);
