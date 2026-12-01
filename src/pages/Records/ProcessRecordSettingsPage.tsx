@@ -1,0 +1,812 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type {
+  ProcessRecordReviewState,
+  ProcessStep,
+  PromptCardData,
+} from "../../types/recordCreation";
+import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import Modal from "../../components/ui/Modal";
+import Header from "../../components/layout/Header";
+import Sidebar from "../../components/layout/Sidebar";
+import StepListItem from "../../components/common/StepListItem";
+import TagChip from "../../components/ui/TagChip";
+import ActionButton from "../../components/ui/ActionButton";
+import ToggleControl from "../../components/ui/ToggleControl";
+import TextButton from "../../components/ui/TextButton";
+import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
+import masterSymbol from "../../assets/icons/MasterSymbol.svg";
+import PromptCard from "../../components/common/PromptCard";
+import ResultFilePreview from "../../components/common/ResultFilePreview";
+import Badge from "../../components/ui/Badge";
+import SumBox from "../../components/common/SumBox";
+import PromptHeader from "../../components/common/PromptHeader";
+import iconStatus from "../../assets/icons/icon-status.svg";
+import iconCheck from "../../assets/icons/IconCheck.svg";
+import iconError from "../../assets/icons/IconError.svg";
+import iconClose from "../../assets/icons/IconClose.svg";
+
+type PreviewStep = ProcessStep & {
+  tool: string[];
+  image: string;
+  file?: File;
+  finalResultText?: string;
+  finalResultUrl?: string;
+  promptCards: PromptCardData[];
+  isFinal?: boolean;
+};
+
+type ProcessRecordSettingsState = ProcessRecordReviewState & {
+  draftId?: string;
+  draftTitle?: string;
+  title: string;
+  type: string;
+  category: string;
+  hashtags: string[];
+  steps: PreviewStep[];
+  isPublic?: boolean;
+  allowCopy?: boolean;
+};
+
+type SavedSettingsDraft = Partial<ProcessRecordSettingsState> & {
+  selectedStepId?: string;
+};
+
+type VisibilitySettings = {
+  isPublic: boolean;
+  allowCopy: boolean;
+};
+
+// ===== P05: 공개·복제 설정 및 최종 저장 화면 =====
+export default function ProcessRecordSettingsPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const routeState = location.state as ProcessRecordSettingsState | null;
+  const draftId =
+    routeState?.draftId ??
+    sessionStorage.getItem("moaft-active-record-draft-id") ??
+    "";
+
+  const [pageState, setPageState] = useState<ProcessRecordSettingsState | null>(
+    routeState,
+  );
+  const [isLoading, setIsLoading] = useState(!routeState && Boolean(draftId));
+  const [selectedStepId, setSelectedStepId] = useState(
+    () =>
+      routeState?.steps.find((step) => !step.isFinal)?.id ??
+      routeState?.steps[0]?.id ??
+      "",
+  );
+
+  // 기본값은 비공개, 프롬프트 복제 비허용이에요.
+  const [isPublic, setIsPublic] = useState(false);
+  const [allowCopy, setAllowCopy] = useState(false);
+  const [isSettingsReady, setIsSettingsReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
+  const [savedAtText, setSavedAtText] = useState("");
+  const [isSaveCompleteOpen, setIsSaveCompleteOpen] = useState(false);
+  const [isSaveErrorOpen, setIsSaveErrorOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const uploadAttempt = useRef<AbortController | null>(null);
+  const settingsAutosave = useRef<AbortController | null>(null);
+  const restoredSettings = useRef<VisibilitySettings | null>(null);
+  const [settingsLoadFailed, setSettingsLoadFailed] = useState(false);
+  const [settingsLoadAttempt, setSettingsLoadAttempt] = useState(0);
+  const [saveError, setSaveError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!draftId) return;
+
+    getRecordDraft<SavedSettingsDraft>(draftId)
+      .then((saved) => {
+        if (cancelled) return;
+        const data = saved?.data;
+
+        // Route state can outlive a newer save. P05 saves changed flags before going back.
+        const flags = {
+          isPublic: data?.isPublic ?? routeState?.isPublic ?? false,
+          allowCopy: data?.allowCopy ?? routeState?.allowCopy ?? false,
+        };
+        restoredSettings.current = flags;
+        setIsPublic(flags.isPublic);
+        setAllowCopy(flags.allowCopy);
+
+        if (routeState) {
+          setPageState(routeState);
+        } else if (
+          typeof data?.title === "string" &&
+          typeof data.type === "string" &&
+          typeof data.category === "string" &&
+          Array.isArray(data.hashtags) &&
+          Array.isArray(data.steps)
+        ) {
+          setPageState({ ...data, draftId } as ProcessRecordSettingsState);
+          setSelectedStepId(
+            data.steps.find((step) => step.id === data.selectedStepId)?.id ??
+              data.steps.find((step) => !step.isFinal)?.id ??
+              data.steps[0]?.id ??
+              "",
+          );
+        }
+        setIsSettingsReady(true);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("공개 설정을 불러오지 못했어요.", error);
+        setSettingsLoadFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId, routeState, settingsLoadAttempt]);
+
+  const persistSettings = useCallback(async (signal?: AbortSignal, completed = false) => {
+    await updateRecordDraft(draftId, (current) => ({
+      ...current,
+      // Recover from a route snapshot only if no edit has been persisted yet.
+      ...(pageState && typeof current.title !== "string" ? {
+        draftTitle: pageState.draftTitle ?? pageState.title,
+        recordInfo: pageState.recordInfo,
+        title: pageState.title,
+        type: pageState.type,
+        category: pageState.category,
+        hashtags: pageState.hashtags,
+        steps: pageState.steps.map(({ image, ...step }) => ({
+          ...step,
+          ...(step.file ? {} : { image }),
+        })),
+      } : {}),
+      selectedStepId,
+      isPublic,
+      allowCopy,
+      ...(completed ? { isCompleted: true } : {}),
+    }), signal);
+    restoredSettings.current = { isPublic, allowCopy };
+  }, [draftId, pageState, selectedStepId, isPublic, allowCopy]);
+
+  const settingsChanged = () =>
+    restoredSettings.current?.isPublic !== isPublic ||
+    restoredSettings.current?.allowCopy !== allowCopy;
+
+  // 공개·복제 설정이 바뀌면 마지막 입력 후 2초 뒤 자동 저장해요.
+  useEffect(() => {
+    if (!pageState || !draftId || !isSettingsReady || isUploading) return;
+    if (restoredSettings.current?.isPublic === isPublic &&
+        restoredSettings.current?.allowCopy === allowCopy) return;
+
+    const attempt = new AbortController();
+    settingsAutosave.current = attempt;
+    const timeoutId = window.setTimeout(async () => {
+      if (attempt.signal.aborted) return;
+      setSaveStatus("saving");
+
+      try {
+        await persistSettings(attempt.signal);
+        if (attempt.signal.aborted) return;
+        setSaveStatus("saved");
+        setSavedAtText("마지막 저장: 방금");
+      } catch (error) {
+        if (attempt.signal.aborted) return;
+        console.error("설정 자동저장에 실패했어요.", error);
+        setSaveStatus(null);
+        setSavedAtText("");
+      }
+    }, 2000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      attempt.abort();
+    };
+  }, [pageState, draftId, isSettingsReady, isUploading, isPublic, allowCopy, persistSettings]);
+
+  useEffect(() => () => uploadAttempt.current?.abort(), []);
+
+  const selectedStep = pageState?.steps.find(
+    (step) => step.id === selectedStepId,
+  );
+  const finalResultStep =
+    pageState?.steps.find((step) => step.isFinal) ?? pageState?.steps[0];
+  const selectedStepFile =
+    selectedStep?.file ??
+    (selectedStep?.isFinal
+      ? pageState?.recordInfo?.finalResultFile
+      : undefined);
+  const finalResultFile =
+    finalResultStep?.file ?? pageState?.recordInfo?.finalResultFile;
+  const recordDate = new Intl.DateTimeFormat("ko-KR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+
+  const handleBack = async () => {
+    if (isSettingsReady && settingsChanged()) {
+      settingsAutosave.current?.abort();
+      try {
+        await persistSettings();
+      } catch (error) {
+        console.error("공개 설정을 저장하지 못했어요.", error);
+        setSaveError("설정을 저장하지 못했어요. 다시 시도해 주세요.");
+        return;
+      }
+    }
+    navigate("/records/new/edit", { state: pageState });
+  };
+
+  const handleCancelUpload = () => {
+    uploadAttempt.current?.abort();
+    uploadAttempt.current = null;
+    setIsUploading(false);
+    setSaveStatus(null);
+    setSavedAtText("");
+  };
+
+  // 서버 기록 생성 API 연결 전에는 이 브라우저에서만 저장해요.
+  const handleUpload = async () => {
+    if (!pageState || !draftId || !isSettingsReady || uploadAttempt.current) return;
+
+    const attempt = new AbortController();
+    uploadAttempt.current = attempt;
+    settingsAutosave.current?.abort();
+    setIsUploading(true);
+    setSaveError("");
+    setSaveStatus("saving");
+
+    try {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 700));
+      if (attempt.signal.aborted) return;
+
+      await persistSettings(attempt.signal, true);
+      if (attempt.signal.aborted) return;
+
+      setSaveStatus("saved");
+      setSavedAtText("마지막 저장: 방금");
+      setIsSaveCompleteOpen(true);
+    } catch (error) {
+      if (attempt.signal.aborted) return;
+      console.error("기록 저장에 실패했어요.", error);
+      setSaveStatus(null);
+      setSavedAtText("");
+      setIsSaveErrorOpen(true);
+    } finally {
+      if (uploadAttempt.current === attempt) {
+        uploadAttempt.current = null;
+        setIsUploading(false);
+      }
+    }
+  };
+
+  const retrySettingsLoad = () => {
+    setSettingsLoadFailed(false);
+    setIsLoading(!pageState);
+    setSettingsLoadAttempt((attempt) => attempt + 1);
+  };
+
+  const loadError = settingsLoadFailed && (
+    <div className="flex items-center gap-moaft-gap-s">
+      <p role="alert">공개 설정을 불러오지 못했어요.</p>
+      <TextButton label="다시 시도" onClick={retrySettingsLoad} />
+    </div>
+  );
+
+  if (isLoading) {
+    return (
+      <main className="p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          기록 정보를 불러오는 중이에요.
+        </p>
+      </main>
+    );
+  }
+
+  if (!pageState) {
+    return (
+      <main className="p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          기록 정보를 불러오지 못했어요. 이전 화면으로 돌아가 다시 시도해주세요.
+        </p>
+        {loadError}
+      </main>
+    );
+  }
+
+  // ===== 화면 렌더링: 미리보기, 단계별 콘텐츠, 공개/복제 설정, 저장 상태 모달 =====
+  return (
+    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+      <Sidebar profileSrc={masterSymbol} />
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Header
+          type="record"
+          breadcrumbType="step3"
+          onBackClick={handleBack}
+        />
+        {loadError && <div className="px-moaft-padding-xl">{loadError}</div>}
+
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <aside
+            className="flex min-h-0 w-[400px] shrink-0 flex-col overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl"
+            onWheel={(event) => {
+              event.currentTarget.scrollBy({
+                top: event.deltaY,
+                behavior: "auto",
+              });
+              event.stopPropagation();
+            }}
+          >
+            <div className="flex-none">
+              <p className="typo-ko-caption-regular text-fg-neutral-description">
+                미리보기를 확인하세요
+              </p>
+
+              <div className="mt-moaft-gap-l flex gap-moaft-gap-xs">
+                <Badge label="Progress" leadingIcon={false} />
+                {pageState.type && (
+                  <Badge
+                    label={pageState.type}
+                    leadingIcon={false}
+                    type="subtle"
+                  />
+                )}
+              </div>
+
+              <h1 className="mt-moaft-gap-s typo-ko-title-2-semibold text-fg-neutral-title">
+                {pageState.title}
+              </h1>
+
+              <div className="mt-moaft-gap-l flex flex-wrap gap-moaft-gap-xs">
+                {pageState.hashtags.map((tag) => (
+                  <TagChip
+                    key={tag}
+                    label={tag}
+                    style="neutral"
+                    removeButton={false}
+                  />
+                ))}
+              </div>
+
+              <SumBox
+                category={pageState.category || "미설정"}
+                tools={[
+                  ...new Set(pageState.steps.flatMap((step) => step.tool)),
+                ].filter(Boolean)}
+                authorId="유저 아이디"
+                authorAvatar={masterSymbol}
+                authorFallbackSrc={masterSymbol}
+                date={new Intl.DateTimeFormat("sv-SE")
+                  .format(new Date())
+                  .split("-")
+                  .join(".")}
+                className="mt-moaft-gap-l"
+              />
+
+              <section className="mt-moaft-gap-xl">
+                <div className="mb-moaft-gap-l flex items-center justify-between">
+                  <h2 className="typo-ko-body-semibold text-fg-neutral-title">
+                    단계 확인
+                  </h2>
+                  <span className="typo-ko-caption-regular text-fg-neutral-description">
+                    {pageState.steps.length}개
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-moaft-gap-s">
+                  {pageState.steps.map((step, index) => (
+                    <StepListItem
+                      key={step.id}
+                      title={step.title}
+                      description={step.tool.join(", ") || "사용 도구"}
+                      active={selectedStepId === step.id}
+                      final={Boolean(step.isFinal)}
+                      stepNumber={index}
+                      badge={false}
+                      showCheckmark={false}
+                      handle={false}
+                      onClick={() => setSelectedStepId(step.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            </div>
+          </aside>
+
+          <main
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive px-moaft-padding-xxl py-moaft-padding-xl"
+            onWheel={(event) => {
+              event.currentTarget.scrollBy({
+                top: event.deltaY,
+                behavior: "auto",
+              });
+              event.stopPropagation();
+            }}
+          >
+            <div className="mb-[24px] min-h-[16px]">
+              {saveStatus && (
+                <AutoSaveIndicator
+                  status={saveStatus}
+                  savedAtText={savedAtText}
+                />
+              )}
+            </div>
+
+            <div className="rounded-moaft-m bg-surface-light p-moaft-padding-l">
+              {selectedStep ? (
+                <PromptHeader
+                  mode="view"
+                  titleValue={selectedStep.title}
+                  stepNumber={
+                    selectedStep.isFinal
+                      ? undefined
+                      : pageState.steps
+                          .filter((step) => !step.isFinal)
+                          .findIndex((step) => step.id === selectedStep.id) + 1
+                  }
+                  models={selectedStep.isFinal ? [] : ["chatGpt", "Claude"]}
+                />
+              ) : (
+                <p className="typo-ko-body-regular text-fg-neutral-description">
+                  확인할 단계가 없어요.
+                </p>
+              )}
+            </div>
+
+            {selectedStep && (
+              <div className="mt-[40px] grid grid-cols-[448px_420px] items-start gap-moaft-gap-l">
+                <section className="flex min-w-0 flex-col gap-moaft-gap-m">
+                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    단계별 결과물
+                  </h3>
+
+                  {selectedStep.finalResultText?.trim() ? (
+                    <div className="h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-moaft-m bg-surface-light p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
+                      {selectedStep.finalResultText}
+                    </div>
+                  ) : selectedStep.finalResultUrl?.trim() ? (
+                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light p-moaft-padding-l">
+                      <a
+                        href={selectedStep.finalResultUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-all typo-ko-body-medium text-fg-accent-strong underline"
+                      >
+                        {selectedStep.finalResultUrl}
+                      </a>
+                    </div>
+                  ) : selectedStepFile || selectedStep.image ? (
+                    <ResultFilePreview
+                      file={selectedStepFile}
+                      src={
+                        selectedStepFile
+                          ? undefined
+                          : selectedStep.image || undefined
+                      }
+                      alt={`${selectedStep.title} 결과물 미리보기`}
+                      className="h-[540px]"
+                    />
+                  ) : (
+                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light">
+                      <p className="typo-ko-body-regular text-fg-neutral-description">
+                        등록된 결과물이 없어요.
+                      </p>
+                    </div>
+                  )}
+                </section>
+
+                <section className="flex w-[420px] flex-col gap-moaft-gap-m">
+                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    프롬프트 및 설명
+                  </h3>
+
+                  {selectedStep.isFinal ? (
+                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
+                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                        최종 결과물은 기록 첫 단계에서 등록한 내용이에요.
+                      </p>
+                    </div>
+                  ) : selectedStep.promptCards.length > 0 ? (
+                    <div className="flex flex-col gap-moaft-gap-m">
+                      {selectedStep.promptCards.map((card) => (
+                        <PromptCard
+                          key={card.id}
+                          type={card.type}
+                          description={card.description}
+                          prompt={card.prompt}
+                          copyButton={false}
+                          className="w-full max-w-none"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
+                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                        이 단계에는 프롬프트나 설명이 없어요.
+                      </p>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+          </main>
+        </div>
+
+        <footer className="flex h-[100px] shrink-0 items-center justify-between border-t border-border-neutral-default bg-surface-light px-moaft-padding-xl">
+          <div className="flex items-center gap-[60px]">
+            <div className="flex items-center gap-moaft-gap-l">
+              <div>
+                <p className="typo-ko-body-medium text-fg-neutral-title">
+                  기록 공개
+                </p>
+                <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                  기록을 게시할 때 적용할 공개 설정이에요
+                </p>
+              </div>
+              <ToggleControl
+                checked={isPublic}
+                label={isPublic ? "공개" : "비공개"}
+                disabled={!isSettingsReady}
+                onChange={setIsPublic}
+              />
+            </div>
+
+            <div className="flex items-center gap-moaft-gap-l">
+              <div>
+                <p className="typo-ko-body-medium text-fg-neutral-title">
+                  복제 허용
+                </p>
+                <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                  기록을 게시할 때 적용할 프롬프트 복제 설정이에요
+                </p>
+              </div>
+              <ToggleControl
+                checked={allowCopy}
+                label={allowCopy ? "허용" : "비허용"}
+                disabled={!isSettingsReady}
+                onChange={setAllowCopy}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end gap-moaft-gap-xs">
+            {saveError && (
+              <p className="typo-ko-caption-regular text-fg-system-strong">
+                {saveError}
+              </p>
+            )}
+            <ActionButton label="이 브라우저에 저장하기" size="L" disabled={!isSettingsReady} onClick={handleUpload} />
+          </div>
+        </footer>
+
+        {isUploading && (
+          <Modal
+            labelledBy="upload-progress-title"
+            onClose={handleCancelUpload}
+            className="items-center"
+          >
+            <div
+              aria-hidden="true"
+              className="size-[200px]"
+              style={{
+                backgroundImage:
+                  "conic-gradient(#e9e9e9 25%, #fff 0 50%, #e9e9e9 0 75%, #fff 0)",
+                backgroundSize: "40px 40px",
+              }}
+            />
+
+            <div className="flex w-full flex-col items-center">
+              <p
+                id="upload-progress-title"
+                className="typo-ko-heading-2-semibold text-fg-neutral-title"
+              >
+                이 브라우저에 저장하는 중...
+              </p>
+              <TextButton
+                label="취소하기"
+                underline
+                onClick={handleCancelUpload}
+              />
+            </div>
+          </Modal>
+        )}
+
+        {isSaveCompleteOpen && (
+          <Modal
+            labelledBy="save-complete-title"
+            onClose={() => setIsSaveCompleteOpen(false)}
+            closeOnBackdrop
+          >
+            <div className="flex flex-col items-center gap-moaft-gap-m text-center">
+              <div className="flex size-10 items-center justify-center rounded-moaft-full bg-fill-primary-assistive typo-ko-heading-2-semibold text-fg-accent-strong">
+                <div className="flex size-10 items-center justify-center rounded-moaft-full bg-fill-primary-assistive">
+                  <img
+                    src={iconCheck}
+                    alt=""
+                    aria-hidden="true"
+                    className="size-5"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-moaft-gap-s">
+                <h2
+                  id="save-complete-title"
+                  className="typo-ko-heading-2-semibold text-fg-neutral-title"
+                >
+                  저장이 완료되었어요
+                </h2>
+                <p className="typo-ko-body-regular text-fg-neutral-description">
+                  이 브라우저에 기록을 저장했어요.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-moaft-gap-m rounded-moaft-m bg-fill-tertiary-assistive p-moaft-padding-l">
+              <div className="flex items-center gap-moaft-gap-m">
+                <div className="size-[60px] shrink-0 overflow-hidden rounded-moaft-s bg-surface-light">
+                  {finalResultFile || finalResultStep?.image ? (
+                    <ResultFilePreview
+                      file={finalResultFile}
+                      src={
+                        finalResultFile
+                          ? undefined
+                          : finalResultStep?.image || undefined
+                      }
+                      alt={`${pageState.title} 결과물`}
+                      className="h-full w-full"
+                    />
+                  ) : (
+                    <img
+                      src={masterSymbol}
+                      alt=""
+                      className="size-full object-contain p-moaft-padding-m"
+                    />
+                  )}
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-moaft-gap-xs">
+                  <p className="typo-ko-body-semibold text-fg-neutral-title">
+                    {pageState.title}
+                  </p>
+                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                    단계{" "}
+                    {pageState.steps.filter((step) => !step.isFinal).length}개
+                    · 결과물 {pageState.type || "파일"} · {recordDate}
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            <div className="flex items-center justify-end gap-moaft-gap-l">
+              <TextButton
+                label="계속 보기"
+                underline={false}
+                onClick={() => setIsSaveCompleteOpen(false)}
+              />
+            </div>
+          </Modal>
+        )}
+
+        {isSaveErrorOpen && (
+          <Modal
+            labelledBy="save-error-title"
+            onClose={() => setIsSaveErrorOpen(false)}
+            className="relative"
+          >
+            <button
+              type="button"
+              aria-label="모달 닫기"
+              onClick={() => setIsSaveErrorOpen(false)}
+              className="absolute right-moaft-padding-m top-moaft-padding-m flex size-11 items-center justify-center rounded-moaft-full text-fg-neutral-title"
+            >
+              <span aria-hidden="true" className="text-[28px] leading-none">
+                <img
+                  src={iconClose}
+                  alt=""
+                  aria-hidden="true"
+                  className="size-6"
+                />
+              </span>
+            </button>
+
+            <div className="flex flex-col items-center gap-moaft-gap-m text-center">
+              <div className="flex size-10 items-center justify-center rounded-moaft-full bg-[#fff1f2] typo-ko-heading-2-semibold text-fg-system-strong">
+                <div className="flex size-10 items-center justify-center rounded-moaft-full bg-[#fff1f2]">
+                  <img
+                    src={iconStatus}
+                    alt=""
+                    aria-hidden="true"
+                    className="size-6"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-moaft-gap-s">
+                <h2
+                  id="save-error-title"
+                  className="typo-ko-heading-2-semibold text-fg-neutral-title"
+                >
+                  기록을 저장하지 못했어요
+                </h2>
+                <p className="typo-ko-body-regular text-fg-neutral-description">
+                  이 브라우저에 기록을 저장하지 못했어요.
+                  <br />
+                  잠시 후 다시 시도해 주세요.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-moaft-gap-m rounded-moaft-m bg-[#ededf1] p-moaft-padding-l">
+              <div className="flex items-center gap-moaft-gap-m">
+                <div className="size-[60px] shrink-0 overflow-hidden rounded-moaft-s bg-surface-light">
+                  {finalResultFile || finalResultStep?.image ? (
+                    <ResultFilePreview
+                      file={finalResultFile}
+                      src={
+                        finalResultFile
+                          ? undefined
+                          : finalResultStep?.image || undefined
+                      }
+                      alt={`${pageState.title} 결과물`}
+                      className="h-full w-full"
+                    />
+                  ) : (
+                    <img
+                      src={masterSymbol}
+                      alt=""
+                      className="size-full object-contain p-moaft-padding-m"
+                    />
+                  )}
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-moaft-gap-xs">
+                  <p className="typo-ko-body-semibold text-fg-neutral-title">
+                    {pageState.title}
+                  </p>
+                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                    단계{" "}
+                    {pageState.steps.filter((step) => !step.isFinal).length}개
+                    · 결과물 {pageState.type || "파일"} · {recordDate}
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-border-neutral-default" />
+
+              <div className="flex items-center justify-between gap-moaft-gap-s">
+                <p className="flex items-center gap-moaft-gap-s typo-ko-label-2-regular text-fg-neutral-title">
+                  <img
+                    src={iconError}
+                    alt=""
+                    aria-hidden="true"
+                    className="size-6 shrink-0"
+                  />
+                  오류 코드 SAVE-0503
+                </p>
+                <TextButton
+                  label="문의하기"
+                  underline
+                  onClick={() =>
+                    window.alert("문의하기 기능은 준비 중이에요.")
+                  }
+                />
+              </div>
+            </div>
+
+            <ActionButton
+              label="확인"
+              size="M"
+              fullWidth
+              onClick={() => setIsSaveErrorOpen(false)}
+            />
+          </Modal>
+        )}
+      </div>
+    </div>
+  );
+}

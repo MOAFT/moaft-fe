@@ -168,7 +168,6 @@ export default function Landing() {
   });
   const feature01Y          = useTransform(f01Progress, [0.05, 0.95], [0, -420]);
   const f01HighlightScale   = useTransform(f01Progress, [0.08, 0.35], [0, 1]);
-  const f01HighlightOpacity = useTransform(f01Progress, [0.06, 0.15], [0, 1]);
   const f01TextColor        = useTransform(f01Progress, [0.08, 0.35], ['#5C45D0', '#ffffff']);
 
   // ③ Feature 02 sticky scroll
@@ -179,7 +178,6 @@ export default function Landing() {
   });
   const feature02Y          = useTransform(f02Progress, [0.05, 0.95], [0, -320]);
   const f02HighlightScale   = useTransform(f02Progress, [0.08, 0.35], [0, 1]);
-  const f02HighlightOpacity = useTransform(f02Progress, [0.06, 0.15], [0, 1]);
   const f02TextColor        = useTransform(f02Progress, [0.08, 0.35], ['#5C45D0', '#ffffff']);
 
   // ④ HOW section 4-phase scroll

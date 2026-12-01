@@ -21,7 +21,7 @@ type PromptCardProps = {
   className?: string; // 카드 최상위 요소에 추가할 CSS 클래스
   onDescriptionChange?: (value: string) => void; // 설명 변경 시 새 값을 전달
   onPromptChange?: (value: string) => void; // 프롬프트 변경 시 새 값을 전달
-  trailingAction?: boolean; // 편집 모드의 삭제 버튼 표시 여부. 기본값은 true
+  trailingAction?: boolean; // 편집 모드의 삭제 기능 사용 여부. 기본값은 true
   onDelete?: () => void; // 삭제 버튼 클릭 시 실행
 };
 
@@ -42,6 +42,8 @@ export default function PromptCard({
 }: PromptCardProps) {
   const [isCollapsed, setIsCollapsed] = useState(!expanded);
   const [isCopied, setIsCopied] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const promptTextRef = useRef<HTMLParagraphElement>(null);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,8 +101,15 @@ export default function PromptCard({
     };
   }, []);
 
+  useEffect(() => {
+    const element = promptTextRef.current;
+    setCanExpand(Boolean(element && element.scrollHeight > 60));
+  }, [prompt, mode, type]);
+
   return (
-    <article className={`flex w-full max-w-[440px] flex-col ${className}`}>
+    <article
+      className={`group flex w-full max-w-[440px] flex-col ${className}`}
+    >
       <div
         className={`flex w-full flex-col overflow-hidden rounded-moaft-m border bg-fill-tertiary-assistive ${borderClass} ${fieldLayoutClass} ${
           mode === "edit"
@@ -149,34 +158,37 @@ export default function PromptCard({
         {mode === "view" && !isDescriptionOnly && (
           <div className="relative flex w-full flex-col overflow-hidden rounded-[6px] bg-surface-light px-moaft-padding-l py-moaft-padding-m">
             <p
+              ref={promptTextRef}
               className={`whitespace-pre-wrap break-words typo-ko-label-2-regular text-fg-neutral-description ${
-                isCollapsed ? "h-[60px] overflow-hidden" : ""
+                isCollapsed ? "max-h-[60px] overflow-hidden" : ""
               }`}
             >
               {prompt}
             </p>
 
-            {isCollapsed && (
+            {isCollapsed && canExpand && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[80px] bg-gradient-to-b from-transparent to-[80%] to-surface-light"
               />
             )}
 
-            <div className="relative z-10 flex min-h-[44px] w-full items-end justify-end">
-              <TextButton
-                label={isCollapsed ? "전체보기" : "접기"}
-                underline={false}
-                trailingIcon={
-                  <img
-                    src={isCollapsed ? iconDown : iconUp}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                }
-                onClick={() => setIsCollapsed((current) => !current)}
-              />
-            </div>
+            {canExpand && (
+              <div className="relative z-10 flex min-h-[44px] w-full items-end justify-end">
+                <TextButton
+                  label={isCollapsed ? "전체보기" : "접기"}
+                  underline={false}
+                  trailingIcon={
+                    <img
+                      src={isCollapsed ? iconDown : iconUp}
+                      alt=""
+                      aria-hidden="true"
+                    />
+                  }
+                  onClick={() => setIsCollapsed((current) => !current)}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -193,7 +205,7 @@ export default function PromptCard({
       </div>
 
       {mode === "edit" && trailingAction && (
-        <div className="flex w-full justify-end">
+        <div className="flex w-full justify-end opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <TextButton
             label="삭제"
             underline={false}

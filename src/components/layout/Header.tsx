@@ -11,6 +11,7 @@ type HeaderProps = {
   breadcrumbType?: "step1" | "step2" | "step3"; // 기록 작성의 현재 단계
   onBackClick?: () => void; // 뒤로가기 버튼 클릭 시 실행할 함수
   onSaveClick?: () => void; // 임시저장 버튼 클릭 시 실행할 함수
+  saveDisabled?: boolean;
   onMoreClick?: () => void; // 세부 액션 버튼 클릭 시 실행할 함수
   className?: string; // 외부에서 전달할 추가 스타일
 };
@@ -21,6 +22,7 @@ export default function Header({
   breadcrumbType = "step1",
   onBackClick,
   onSaveClick,
+  saveDisabled,
   onMoreClick,
   className = "",
 }: HeaderProps) {
@@ -63,7 +65,8 @@ export default function Header({
           <button
             type="button"
             onClick={onSaveClick}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default"
+            disabled={saveDisabled}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default disabled:text-fg-primary-weak"
           >
             임시저장
           </button>

@@ -12,6 +12,7 @@ type PromptHeaderProps = {
   stepNumber?: number; // 읽기용 모드(mode="view")에서 표시할 단계 번호. view 모드에서는 전달해야 함
   models: string[]; // 사용한 모델 태그 목록
   checked?: boolean; // 기록 체크박스 선택 상태
+  checkboxLabel?: string;
   onCheckedChange?: (checked: boolean) => void; // 체크 상태 변경 시 호출
   className?: string; // 바깥 요소에 추가할 클래스
 };
@@ -22,6 +23,7 @@ export default function PromptHeader({
   badge = true,
   titleValue,
   placeholder = "이름을 추려내지 못했어요",
+  checkboxLabel = "이 후보를 기록할게요",
   stepNumber,
   models,
   checked,
@@ -75,7 +77,7 @@ export default function PromptHeader({
             <div className="[&_label]:gap-moaft-gap-xs">
               <CheckBox
                 checked={currentChecked}
-                label="이 베리에이션을 기록할게요"
+                label={checkboxLabel}
                 onChange={handleCheckedChange}
               />
             </div>

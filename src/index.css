@@ -5,3 +5,13 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 @import "./styles/typography.css";
+
+/*스크롤 바 없애기*/
+.step-list-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none; 
+}
+
+.step-list-scroll::-webkit-scrollbar {
+  display: none; 
+}

@@ -42,6 +42,7 @@ type SidebarProps = {
   profileSrc: string; // 하단 프로필 이미지 주소
   profileAlt?: string; // 프로필 이미지 대체 텍스트
   onProfileClick?: () => void; // 프로필 버튼 클릭 시 실행할 함수
+  onItemNavigate?: (href: string) => void;
   className?: string; // 외부에서 전달할 추가 스타일
 };
 
@@ -52,6 +53,7 @@ export default function Sidebar({
   profileSrc,
   profileAlt = "프로필 이미지",
   onProfileClick,
+  onItemNavigate,
   className = "",
 }: SidebarProps) {
   const { pathname } = useLocation();
@@ -90,13 +92,7 @@ export default function Sidebar({
           onClick={onBrandClick}
           className="flex h-10 w-10 shrink-0 items-center justify-center focus-visible:rounded-moaft-s focus-visible:outline-2 focus-visible:outline-border-primary-default"
         >
-          {brandIcon ?? (
-            <img
-              src={masterSymbol}
-              alt=""
-              className="h-10 w-10"
-            />
-          )}
+          {brandIcon ?? <img src={masterSymbol} alt="" className="h-10 w-10" />}
         </button>
 
         {/* 메뉴 목록 */}
@@ -107,8 +103,7 @@ export default function Sidebar({
           {menuItems.map((item) => {
             const selected =
               item.selected ??
-              (pathname === item.href ||
-                pathname.startsWith(`${item.href}/`));
+              (pathname === item.href || pathname.startsWith(`${item.href}/`));
 
             return (
               <SidebarItem
@@ -118,6 +113,7 @@ export default function Sidebar({
                 icon={item.icon}
                 selectedIcon={item.selectedIcon}
                 selected={selected}
+                onNavigate={onItemNavigate}
               />
             );
           })}
