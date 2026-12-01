@@ -49,7 +49,7 @@ function FaqAccordionItem({
   return (
     <div className="border-b border-border-neutral-default">
       <button
-        className="w-full flex gap-[16px] items-start py-[32px] text-left bg-transparent border-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg-neutral-title"
+        className="w-full flex gap-4 items-start py-8 text-left bg-transparent border-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg-neutral-title"
         aria-expanded={isOpen}
         onClick={onToggle}
       >
@@ -63,7 +63,7 @@ function FaqAccordionItem({
         <span className="typo-ko-heading-1-bold text-fg-neutral-title flex-1">
           {item.question}
         </span>
-        <span className="shrink-0 size-[32px] flex items-center justify-center">
+        <span className="shrink-0 size-8 flex items-center justify-center">
           <img src={isOpen ? chevronUp : chevronDown} alt="" width={24} height={24} />
         </span>
       </button>
@@ -82,14 +82,14 @@ function FaqAccordionItem({
             style={{ overflow: 'hidden' }}
           >
             {/* invisible number spacer to align answer with question */}
-            <div className="flex gap-[16px] pb-[32px]">
+            <div className="flex gap-4 pb-8">
               <span className="typo-eng-heading-1-bold shrink-0 opacity-0 select-none" aria-hidden>
                 {item.number}
               </span>
               <p className="typo-ko-body-regular text-fg-neutral-description whitespace-pre-line flex-1">
                 {item.answer}
               </p>
-              <span className="shrink-0 size-[32px]" aria-hidden />
+              <span className="shrink-0 size-8" aria-hidden />
             </div>
           </motion.div>
         )}
@@ -105,16 +105,16 @@ export default function FAQPage() {
     <div className="bg-surface-light flex flex-col items-start w-full min-h-screen">
       <LandingHeader activeTab="faq" />
 
-      <main className="w-full pt-[97px]">
-        <div className="px-5 md:px-[148px]">
-          <div className="pt-[60px] pb-[60px] flex flex-col gap-[20px]">
+      <main className="w-full pt-24.25">
+        <div className="px-5 md:px-37">
+          <div className="pt-15 pb-15 flex flex-col gap-5">
             <p className="typo-ko-display-2-bold text-fg-neutral-title">자주 묻는 질문</p>
             <p className="font-ko-brand font-moaft-regular text-moaft-20 leading-moaft-28 tracking-moaft-normal text-fg-neutral-description">
               시작하기 전에 궁금한 점을 확인하세요
             </p>
           </div>
 
-          <div className="w-full max-w-[871px] border-t border-border-neutral-default pb-[120px]">
+          <div className="w-full max-w-217.75 border-t border-border-neutral-default pb-30">
             {FAQ_ITEMS.map((item, idx) => (
               <FaqAccordionItem
                 key={item.number}
