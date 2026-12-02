@@ -12,7 +12,9 @@ import Sidebar from "../../components/layout/Sidebar";
 import StepListItem from "../../components/common/StepListItem";
 import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
+import IconButton from "../../components/ui/IconButton";
 import ToggleControl from "../../components/ui/ToggleControl";
+import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
@@ -84,8 +86,11 @@ export default function ProcessRecordSettingsPage() {
   const [isSettingsReady, setIsSettingsReady] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
+  const [isDraftSaveOpen, setIsDraftSaveOpen] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(routeState?.draftTitle ?? "");
   const [isSaveCompleteOpen, setIsSaveCompleteOpen] = useState(false);
   const [isSaveErrorOpen, setIsSaveErrorOpen] = useState(false);
+  const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const uploadAttempt = useRef<AbortController | null>(null);
   const settingsAutosave = useRef<AbortController | null>(null);
@@ -103,6 +108,13 @@ export default function ProcessRecordSettingsPage() {
       .then((saved) => {
         if (cancelled) return;
         const data = saved?.data;
+        setDraftTitle(
+          data?.draftTitle ??
+            routeState?.draftTitle ??
+            data?.title ??
+            routeState?.title ??
+            "",
+        );
 
         // Route state can outlive a newer save. P05 saves changed flags before going back.
         const flags = {
@@ -146,29 +158,47 @@ export default function ProcessRecordSettingsPage() {
     };
   }, [draftId, routeState, settingsLoadAttempt]);
 
-  const persistSettings = useCallback(async (signal?: AbortSignal, completed = false) => {
-    await updateRecordDraft(draftId, (current) => ({
-      ...current,
-      // Recover from a route snapshot only if no edit has been persisted yet.
-      ...(pageState && typeof current.title !== "string" ? {
-        draftTitle: pageState.draftTitle ?? pageState.title,
-        recordInfo: pageState.recordInfo,
-        title: pageState.title,
-        type: pageState.type,
-        category: pageState.category,
-        hashtags: pageState.hashtags,
-        steps: pageState.steps.map(({ image, ...step }) => ({
-          ...step,
-          ...(step.file ? {} : { image }),
-        })),
-      } : {}),
-      selectedStepId,
-      isPublic,
-      allowCopy,
-      ...(completed ? { isCompleted: true } : {}),
-    }), signal);
-    restoredSettings.current = { isPublic, allowCopy };
-  }, [draftId, pageState, selectedStepId, isPublic, allowCopy]);
+  const persistSettings = useCallback(
+    async (
+      signal?: AbortSignal,
+      completed = false,
+      includePageState = false,
+      draftTitleOverride?: string,
+    ) => {
+      await updateRecordDraft(
+        draftId,
+        (current) => ({
+          ...current,
+          // Recover from a route snapshot only if no edit has been persisted yet.
+          ...(pageState && (includePageState || typeof current.title !== "string")
+            ? {
+                draftTitle:
+                  draftTitleOverride?.trim() ||
+                  pageState.draftTitle?.trim() ||
+                  pageState.title ||
+                  "무제",
+                recordInfo: pageState.recordInfo,
+                title: pageState.title,
+                type: pageState.type,
+                category: pageState.category,
+                hashtags: pageState.hashtags,
+                steps: pageState.steps.map(({ image, ...step }) => ({
+                  ...step,
+                  ...(step.file ? {} : { image }),
+                })),
+              }
+            : {}),
+          selectedStepId,
+          isPublic,
+          allowCopy,
+          ...(completed ? { isCompleted: true } : {}),
+        }),
+        signal,
+      );
+      restoredSettings.current = { isPublic, allowCopy };
+    },
+    [draftId, pageState, selectedStepId, isPublic, allowCopy],
+  );
 
   const settingsChanged = () =>
     restoredSettings.current?.isPublic !== isPublic ||
@@ -177,8 +207,11 @@ export default function ProcessRecordSettingsPage() {
   // 공개·복제 설정이 바뀌면 마지막 입력 후 2초 뒤 자동 저장해요.
   useEffect(() => {
     if (!pageState || !draftId || !isSettingsReady || isUploading) return;
-    if (restoredSettings.current?.isPublic === isPublic &&
-        restoredSettings.current?.allowCopy === allowCopy) return;
+    if (
+      restoredSettings.current?.isPublic === isPublic &&
+      restoredSettings.current?.allowCopy === allowCopy
+    )
+      return;
 
     const attempt = new AbortController();
     settingsAutosave.current = attempt;
@@ -203,7 +236,15 @@ export default function ProcessRecordSettingsPage() {
       window.clearTimeout(timeoutId);
       attempt.abort();
     };
-  }, [pageState, draftId, isSettingsReady, isUploading, isPublic, allowCopy, persistSettings]);
+  }, [
+    pageState,
+    draftId,
+    isSettingsReady,
+    isUploading,
+    isPublic,
+    allowCopy,
+    persistSettings,
+  ]);
 
   useEffect(() => () => uploadAttempt.current?.abort(), []);
 
@@ -224,6 +265,17 @@ export default function ProcessRecordSettingsPage() {
     month: "long",
     day: "numeric",
   }).format(new Date());
+  const shareUrl = draftId ? `${window.location.origin}/records/${draftId}` : "";
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setIsLinkCopied(true);
+      window.setTimeout(() => setIsLinkCopied(false), 1500);
+    } catch {
+      setSaveError("공유 링크를 복사하지 못했어요.");
+    }
+  };
 
   const handleBack = async () => {
     if (isSettingsReady && settingsChanged()) {
@@ -239,6 +291,40 @@ export default function ProcessRecordSettingsPage() {
     navigate("/records/new/edit", { state: pageState });
   };
 
+  const handleOpenDraftSave = () => {
+    if (!isSettingsReady || isUploading) return;
+    settingsAutosave.current?.abort();
+    setDraftTitle(pageState?.draftTitle ?? "");
+    setSaveError("");
+    setIsDraftSaveOpen(true);
+  };
+
+  const handleCloseDraftSave = () => {
+    setIsDraftSaveOpen(false);
+    setSaveError("");
+  };
+
+  const handleDraftSave = async () => {
+    if (!pageState || !draftId || !isSettingsReady || isUploading) return;
+
+    settingsAutosave.current?.abort();
+    setSaveError("");
+    setSaveStatus("saving");
+
+    try {
+      // 수동 임시저장은 현재 화면의 기록 내용과 공개 설정을 함께 저장해요.
+      await persistSettings(undefined, false, true, draftTitle || "무제");
+      setSaveStatus("saved");
+      setSavedAtText("마지막 저장: 방금");
+      setIsDraftSaveOpen(false);
+    } catch (error) {
+      console.error("임시저장에 실패했어요.", error);
+      setSaveStatus(null);
+      setSavedAtText("");
+      setSaveError("임시저장에 실패했어요. 다시 시도해 주세요.");
+    }
+  };
+
   const handleCancelUpload = () => {
     uploadAttempt.current?.abort();
     uploadAttempt.current = null;
@@ -249,7 +335,8 @@ export default function ProcessRecordSettingsPage() {
 
   // 서버 기록 생성 API 연결 전에는 이 브라우저에서만 저장해요.
   const handleUpload = async () => {
-    if (!pageState || !draftId || !isSettingsReady || uploadAttempt.current) return;
+    if (!pageState || !draftId || !isSettingsReady || uploadAttempt.current)
+      return;
 
     const attempt = new AbortController();
     uploadAttempt.current = attempt;
@@ -326,6 +413,8 @@ export default function ProcessRecordSettingsPage() {
           type="record"
           breadcrumbType="step3"
           onBackClick={handleBack}
+          onSaveClick={handleOpenDraftSave}
+          saveDisabled={!isSettingsReady || isUploading}
         />
         {loadError && <div className="px-moaft-padding-xl">{loadError}</div>}
 
@@ -578,9 +667,69 @@ export default function ProcessRecordSettingsPage() {
                 {saveError}
               </p>
             )}
-            <ActionButton label="이 브라우저에 저장하기" size="L" disabled={!isSettingsReady} onClick={handleUpload} />
+            <ActionButton
+              label="업로드하기"
+              size="L"
+              disabled={!isSettingsReady}
+              onClick={handleUpload}
+            />
           </div>
         </footer>
+
+        {isDraftSaveOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="draft-save-title"
+              className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
+            >
+              <div className="mb-moaft-gap-l flex items-center justify-between">
+                <h2
+                  id="draft-save-title"
+                  className="typo-ko-label-1-medium text-fg-neutral-title"
+                >
+                  임시저장
+                </h2>
+                <IconButton
+                  icon={<img src={iconClose} alt="" aria-hidden="true" />}
+                  ariaLabel="닫기"
+                  onClick={handleCloseDraftSave}
+                  size="L"
+                />
+              </div>
+
+              <TextField
+                id="draft-title"
+                label="작업 제목"
+                placeholder="무제"
+                value={draftTitle}
+                onChange={setDraftTitle}
+                maxLength={40}
+                showCaption={false}
+              />
+
+              {saveError && (
+                <p
+                  role="alert"
+                  className="mt-moaft-gap-s typo-ko-caption-regular text-fg-system-strong"
+                >
+                  {saveError}
+                </p>
+              )}
+
+              <div className="mt-moaft-gap-l">
+                <ActionButton
+                  label="저장"
+                  size="M"
+                  fullWidth
+                  disabled={!isSettingsReady || isUploading || !draftId}
+                  onClick={handleDraftSave}
+                />
+              </div>
+            </section>
+          </div>
+        )}
 
         {isUploading && (
           <Modal
@@ -603,7 +752,7 @@ export default function ProcessRecordSettingsPage() {
                 id="upload-progress-title"
                 className="typo-ko-heading-2-semibold text-fg-neutral-title"
               >
-                이 브라우저에 저장하는 중...
+                업로드 중...
               </p>
               <TextButton
                 label="취소하기"
@@ -637,10 +786,12 @@ export default function ProcessRecordSettingsPage() {
                   id="save-complete-title"
                   className="typo-ko-heading-2-semibold text-fg-neutral-title"
                 >
-                  저장이 완료되었어요
+                  업로드가 완료되었어요
                 </h2>
                 <p className="typo-ko-body-regular text-fg-neutral-description">
-                  이 브라우저에 기록을 저장했어요.
+                  기록이 보관함에 저장되었어요.
+                  <br />
+                  공유 링크로 다른 사람에게 바로 공유할 수 있어요.
                 </p>
               </div>
             </div>
@@ -674,19 +825,47 @@ export default function ProcessRecordSettingsPage() {
                   </p>
                   <p className="typo-ko-label-2-regular text-fg-neutral-description">
                     단계{" "}
-                    {pageState.steps.filter((step) => !step.isFinal).length}개
-                    · 결과물 {pageState.type || "파일"} · {recordDate}
+                    {pageState.steps.filter((step) => !step.isFinal).length}개 ·
+                    결과물 {pageState.type || "파일"} · {recordDate}
                   </p>
                 </div>
               </div>
 
+              <div className="border-t border-border-neutral-default" />
+
+              <div className="flex items-center justify-between gap-moaft-gap-s">
+                <p className="min-w-0 truncate typo-ko-label-2-regular text-fg-neutral-title">
+                  {shareUrl.replace(/^https?:\/\//, "")}
+                </p>
+                <TextButton
+                  label={isLinkCopied ? "복사 완료" : "링크 복사"}
+                  underline
+                  onClick={handleCopyShareLink}
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-moaft-gap-l">
               <TextButton
                 label="계속 보기"
                 underline={false}
-                onClick={() => setIsSaveCompleteOpen(false)}
+                onClick={() => {
+                  setIsSaveCompleteOpen(false);
+                  navigate(`/records/${draftId}`, {
+                    state: {
+                      ...pageState,
+                      draftId,
+                      isPublic,
+                      allowCopy,
+                      from: "creation",
+                    },
+                  });
+                }}
+              />
+              <ActionButton
+                label="내 보관함으로 가기"
+                size="M"
+                onClick={() => navigate("/library?tab=created")}
               />
             </div>
           </Modal>
@@ -770,8 +949,8 @@ export default function ProcessRecordSettingsPage() {
                   </p>
                   <p className="typo-ko-label-2-regular text-fg-neutral-description">
                     단계{" "}
-                    {pageState.steps.filter((step) => !step.isFinal).length}개
-                    · 결과물 {pageState.type || "파일"} · {recordDate}
+                    {pageState.steps.filter((step) => !step.isFinal).length}개 ·
+                    결과물 {pageState.type || "파일"} · {recordDate}
                   </p>
                 </div>
               </div>
@@ -791,9 +970,7 @@ export default function ProcessRecordSettingsPage() {
                 <TextButton
                   label="문의하기"
                   underline
-                  onClick={() =>
-                    window.alert("문의하기 기능은 준비 중이에요.")
-                  }
+                  onClick={() => window.alert("문의하기 기능은 준비 중이에요.")}
                 />
               </div>
             </div>
