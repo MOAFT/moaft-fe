@@ -1140,7 +1140,7 @@ export default function ProcessRecordEditPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-[448px_420px] items-start gap-moaft-gap-l">
+                <div className="grid grid-cols-[428px_440px] items-start gap-moaft-gap-l">
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       단계별 결과물
@@ -1209,7 +1209,7 @@ export default function ProcessRecordEditPage() {
                               : "default"
                           }
                           onFilesSelect={handleResultFileSelect}
-                          className="h-full min-h-0"
+                          className="h-[240px] min-h-0"
                         />
                       )}
 

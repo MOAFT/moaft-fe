@@ -51,6 +51,16 @@ type SavedReviewDraft = Pick<SavedReviewData, "recordInfo"> & {
   reviewState?: SavedReviewData;
 };
 
+type SavedInputDraft = {
+  method?: RecordInfo["method"];
+  workSummary?: string;
+  aiMaterials?: RecordInfo["aiMaterials"];
+  resultInputMode?: "file" | "text" | "url";
+  resultText?: string;
+  resultUrl?: string;
+  resultFiles?: Array<{ file: File }>;
+};
+
 const INITIAL_STEP_ID = "step-2";
 
 // ===== P03: AI 분석 후보 확인 화면 =====
@@ -322,12 +332,48 @@ export default function AIAnalysisResultPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getRecordDraft<SavedReviewDraft>(draftId)
+    getRecordDraft<SavedReviewDraft & { inputState?: SavedInputDraft }>(draftId)
       .then((saved) => {
         if (cancelled) return;
+
         const data = saved?.data.reviewState;
+        const inputState = saved?.data.inputState;
+        const inputFile = inputState?.resultFiles?.[0]?.file;
+        const inputMode = inputState?.resultInputMode ?? "file";
+
+        const fileType = inputFile
+          ? inputFile.type.startsWith("image/")
+            ? "이미지"
+            : inputFile.type.startsWith("video/")
+              ? "영상"
+              : "파일"
+          : "";
+
+        const inputRecordInfo: RecordInfo | undefined = inputState
+          ? {
+              method: inputState.method,
+              workSummary: inputState.workSummary,
+              aiMaterials: inputState.aiMaterials,
+              type:
+                inputMode === "text"
+                  ? "텍스트"
+                  : inputMode === "url"
+                    ? "결과물 링크"
+                    : fileType,
+              finalResultFile: inputMode === "file" ? inputFile : undefined,
+              finalResultText:
+                inputMode === "text" ? inputState.resultText : undefined,
+              finalResultUrl:
+                inputMode === "url" ? inputState.resultUrl : undefined,
+            }
+          : undefined;
+
         const restoredRecordInfo =
-          data?.recordInfo ?? saved?.data.recordInfo ?? routeState?.recordInfo;
+          data?.recordInfo ??
+          saved?.data.recordInfo ??
+          routeState?.recordInfo ??
+          inputRecordInfo;
+
         setRecordInfo(restoredRecordInfo);
 
         if (
