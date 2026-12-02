@@ -160,8 +160,15 @@ export default function ResultFilePreview({
 
   const previewSrc = src || createdSrc;
 
+  const changeFileButtonPosition =
+    previewKind === "video"
+      ? "right-moaft-padding-m top-moaft-padding-m"
+      : "bottom-moaft-padding-m right-moaft-padding-m";
+
   const changeFileButton = onChangeFile ? (
-    <div className="absolute bottom-moaft-padding-m right-moaft-padding-m z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light">
+    <div
+      className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light`}
+    >
       <TextButton label="파일 변경" underline={false} onClick={onChangeFile} />
     </div>
   ) : null;
