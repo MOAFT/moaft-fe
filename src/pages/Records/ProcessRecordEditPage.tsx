@@ -1322,36 +1322,84 @@ export default function ProcessRecordEditPage() {
           <section
             role="dialog"
             aria-modal="true"
-            aria-label="작성 중인 내용을 임시저장할까요?"
-            className="w-full max-w-[568px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
+            aria-label={
+              pendingDestination
+                ? "작성 중인 내용을 임시저장할까요?"
+                : "기록 정리로 돌아가시겠어요?"
+            }
+            className={`w-full rounded-moaft-m bg-surface-light ${
+              pendingDestination
+                ? "max-w-[568px] p-moaft-padding-xl"
+                : "min-h-[204px] max-w-[400px] p-[24px]"
+            }`}
           >
-            <div className="mb-moaft-gap-s">
-              <SheetHeader
-                title="작성 중인 내용을 임시저장할까요?"
-                showDescription={false}
-                onClose={handleCloseExitDialog}
-              />
+            <div
+              className={
+                pendingDestination ? "mb-moaft-gap-s" : "mb-[24px]"
+              }
+            >
+              {pendingDestination ? (
+                <SheetHeader
+                  title="작성 중인 내용을 임시저장할까요?"
+                  showDescription={false}
+                  onClose={handleCloseExitDialog}
+                />
+              ) : (
+                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                  기록 정리로 돌아가시겠어요?
+                </h2>
+              )}
             </div>
 
-            <p className="mb-moaft-gap-l typo-ko-body-regular text-fg-neutral-description">
-              저장하지 않고 나가면 작성 중인 내용이 사라져요.
+            <p
+              className={`typo-ko-body-regular text-fg-neutral-description ${
+                pendingDestination ? "mb-moaft-gap-l" : "mb-[24px]"
+              }`}
+            >
+              {pendingDestination
+                ? "저장하지 않고 나가면 작성 중인 내용이 사라져요."
+                : "AI 분석 결과를 다시 확인할 수 있지만, 현재 내용은 편집"}
+              {!pendingDestination && <br />}
+              {!pendingDestination &&
+                "단계에서의 수정사항은 반영되지 않아요."}
             </p>
 
-            <ActionButton
-              label="임시저장하고 나가기"
-              size="M"
-              fullWidth
-              disabled={!isDraftReady}
-              onClick={handleSaveAndExit}
-            />
+            {pendingDestination ? (
+              <>
+                <ActionButton
+                  label="임시저장하고 나가기"
+                  size="M"
+                  fullWidth
+                  disabled={!isDraftReady}
+                  onClick={handleSaveAndExit}
+                />
 
-            <div className="mt-moaft-gap-m flex justify-center">
-              <TextButton
-                label="저장하지 않고 나가기"
-                underline
-                onClick={handleLeaveWithoutSaving}
-              />
-            </div>
+                <div className="mt-moaft-gap-m flex justify-center">
+                  <TextButton
+                    label="저장하지 않고 나가기"
+                    underline
+                    onClick={handleLeaveWithoutSaving}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="flex gap-moaft-gap-s">
+                <ActionButton
+                  label="취소"
+                  size="M"
+                  variant="tertiary"
+                  fullWidth
+                  onClick={handleCloseExitDialog}
+                />
+                <ActionButton
+                  label="실행하기"
+                  size="M"
+                  variant="primary"
+                  fullWidth
+                  onClick={handleLeaveWithoutSaving}
+                />
+              </div>
+            )}
           </section>
         </div>
       )}
