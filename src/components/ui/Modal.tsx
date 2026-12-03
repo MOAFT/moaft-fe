@@ -6,6 +6,7 @@ type ModalProps = {
   onClose: () => void;
   closeOnBackdrop?: boolean;
   className?: string;
+  dialogClassName?: string;
   children: ReactNode;
 };
 
@@ -14,6 +15,7 @@ export default function Modal({
   onClose,
   closeOnBackdrop = false,
   className = "",
+  dialogClassName = "",
   children,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -48,7 +50,7 @@ export default function Modal({
           onClose();
         }
       }}
-      className="m-auto w-[calc(100%_-_2rem)] max-w-[480px] rounded-moaft-l bg-surface-light p-0 backdrop:bg-black/60"
+      className={`m-auto w-[calc(100%_-_2rem)] max-w-[480px] rounded-moaft-l bg-surface-light p-0 backdrop:bg-black/60 ${dialogClassName}`}
     >
       <div className={`flex flex-col gap-moaft-gap-l p-moaft-padding-xl ${className}`}>
         {children}

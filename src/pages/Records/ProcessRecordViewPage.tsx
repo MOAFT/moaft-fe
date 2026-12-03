@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import Header from "../../components/layout/Header";
 import Sidebar from "../../components/layout/Sidebar";
 import StepListItem from "../../components/common/StepListItem";
 import SumBox from "../../components/common/SumBox";
@@ -43,6 +42,7 @@ type RecordViewState = ProcessRecordReviewState & {
   steps: ViewStep[];
   recordInfo?: RecordInfo;
   isPublic?: boolean;
+  allowCopy?: boolean;
 };
 
 type StoredRecordData = Partial<RecordViewState> & {
@@ -148,6 +148,7 @@ export default function ProcessRecordViewPage() {
             review?.selectedResultsByStep ?? data.selectedResultsByStep,
           stepOrder: review?.stepOrder ?? data.stepOrder,
           isPublic: settings?.isPublic ?? data.isPublic ?? true,
+          allowCopy: settings?.allowCopy ?? data.allowCopy ?? false,
         };
 
         setRecord(nextRecord);
@@ -517,7 +518,7 @@ export default function ProcessRecordViewPage() {
                             mode="view"
                             description={card.description}
                             prompt={card.prompt}
-                            copyButton
+                            copyButton={record.allowCopy === true}
                             className="!max-w-[420px] w-full"
                           />
                         ))}

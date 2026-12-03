@@ -60,12 +60,9 @@ export default function App() {
         />
         <Route
           path="/records/:recordId/edit"
-          element={<PlaceholderPage title="기록 수정" />}
+          element={<ProcessRecordEditPage />}
         />
-        <Route
-          path="/records/:recordId"
-          element={<ProcessRecordViewPage />}
-        />
+        <Route path="/records/:recordId" element={<ProcessRecordViewPage />} />
         <Route
           path="/share/:shareId"
           element={<PlaceholderPage title="외부 공유 기록 상세" />}

@@ -293,8 +293,6 @@ export default function ProcessRecordSettingsPage() {
 
   const handleOpenDraftSave = () => {
     if (!isSettingsReady || isUploading) return;
-    settingsAutosave.current?.abort();
-    setDraftTitle(pageState?.draftTitle ?? "");
     setSaveError("");
     setIsDraftSaveOpen(true);
   };
@@ -677,13 +675,13 @@ export default function ProcessRecordSettingsPage() {
         </footer>
 
         {isDraftSaveOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="draft-save-title"
-              className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-            >
+          <Modal
+            labelledBy="draft-save-title"
+            onClose={handleCloseDraftSave}
+            dialogClassName="!max-w-[498px] !rounded-moaft-m"
+            className="!gap-0 !p-0"
+          >
+            <div className="w-full rounded-moaft-m bg-surface-light p-moaft-padding-xl">
               <div className="mb-moaft-gap-l flex items-center justify-between">
                 <h2
                   id="draft-save-title"
@@ -727,8 +725,8 @@ export default function ProcessRecordSettingsPage() {
                   onClick={handleDraftSave}
                 />
               </div>
-            </section>
-          </div>
+            </div>
+          </Modal>
         )}
 
         {isUploading && (
