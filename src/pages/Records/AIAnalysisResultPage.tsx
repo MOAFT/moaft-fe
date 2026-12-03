@@ -13,7 +13,6 @@ import ResultFilePreview from "../../components/common/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import type {
   ProcessRecordReviewState,
   ProcessStep,
@@ -61,7 +60,7 @@ type SavedInputDraft = {
   resultFiles?: Array<{ file: File }>;
 };
 
-const INITIAL_STEP_ID = "step-2";
+const INITIAL_STEP_ID = "step-1";
 
 // ===== P03: AI 분석 후보 확인 화면 =====
 // 아래 단계와 후보 프롬프트는 화면 확인용 목업 데이터입니다.
@@ -539,6 +538,7 @@ export default function AIAnalysisResultPage() {
         processSteps,
         selectedResultsByStep,
         stepOrder: processSteps.map((step) => step.id),
+        returnTo: "/records/new/ai-review",
       },
     });
   };
@@ -649,9 +649,11 @@ export default function AIAnalysisResultPage() {
         <Header
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit()}
+          onBackClick={() => handleRequestExit("/records/new")}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftReady}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         {draftLoadFailed && (
@@ -736,7 +738,16 @@ export default function AIAnalysisResultPage() {
                     });
                   }}
                 >
-                  <div className="step-list-scroll flex min-h-0 flex-1 flex-col gap-moaft-gap-s overflow-y-auto">
+                  <div
+                    className="step-list-scroll flex min-h-0 flex-1 flex-col gap-moaft-gap-s overflow-y-auto overscroll-y-contain"
+                    onWheel={(event) => {
+                      event.currentTarget.scrollBy({
+                        top: event.deltaY,
+                        behavior: "auto",
+                      });
+                      event.stopPropagation();
+                    }}
+                  >
                     {steps.map((step, index) => (
                       <SortablePreviewStep
                         key={step.id}
@@ -807,15 +818,6 @@ export default function AIAnalysisResultPage() {
               });
             }}
           >
-            <div className="mb-[24px] min-h-[16px]">
-              {saveStatus && (
-                <AutoSaveIndicator
-                  status={saveStatus}
-                  savedAtText={savedAtText}
-                />
-              )}
-            </div>
-
             {/* 선택한 단계의 후보 탭 */}
             <div className="flex h-[46px] items-center gap-moaft-gap-s">
               {Array.from(
@@ -854,7 +856,7 @@ export default function AIAnalysisResultPage() {
               <div className="mt-moaft-gap-xl grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
                 <section className="flex h-[576px] min-w-0 flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    단계별 결과물
+                    {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                   </h3>
 
                   {finalResultFile ? (
@@ -889,13 +891,37 @@ export default function AIAnalysisResultPage() {
 
                 <section className="flex w-[420px] flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    프롬프트 및 설명
+                    AI 정리 자료
                   </h3>
-                  <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
-                    <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                      최종 결과물은 REC-P-01에서 등록한 내용을 보여줘요.
-                    </p>
-                  </div>
+
+                  {recordInfo?.aiMaterials?.length ? (
+                    <div className="flex flex-col gap-moaft-gap-m">
+                      {recordInfo.aiMaterials.map((material) => (
+                        <div
+                          key={material.id}
+                          className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
+                        >
+                          <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
+                            {material.type === "image"
+                              ? "파일"
+                              : material.type === "link"
+                                ? "링크"
+                                : "텍스트"}
+                          </p>
+
+                          <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
+                            {material.value}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
+                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                        최종 결과물은 REC-P-01에서 등록한 내용을 보여줘요.
+                      </p>
+                    </div>
+                  )}
                 </section>
               </div>
             ) : selectedCandidate ? (

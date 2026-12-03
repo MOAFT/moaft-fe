@@ -58,8 +58,7 @@ type StoredRecordData = Partial<RecordViewState> & {
 function getInitialStepId(steps: ViewStep[]) {
   const processSteps = steps.filter((step) => !step.isFinal);
 
-  // Figma P06의 기본 선택 상태는 2단계예요.
-  return processSteps[1]?.id ?? processSteps[0]?.id ?? steps[0]?.id ?? "";
+  return processSteps[0]?.id ?? steps[0]?.id ?? "";
 }
 
 function getDateLabel(updatedAt?: string) {
@@ -488,8 +487,8 @@ export default function ProcessRecordViewPage() {
 
                   <div className="mt-10 grid grid-cols-[448px_420px] gap-6">
                     <section className="min-w-0">
-                      <h3 className="mb-3 typo-ko-label-1-regular text-fg-neutral-description">
-                        단계별 결과물
+                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                        {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                       </h3>
                       <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
                         <ResultFilePreview

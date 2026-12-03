@@ -72,7 +72,9 @@ export default function PromptHeader({
           </div>
 
           <div className="flex shrink-0 flex-col items-end justify-end gap-moaft-gap-m">
-            {badge && <Badge label="확인 필요" type="solid" size="S" />}
+            {badge && isEmpty && (
+              <Badge label="확인 필요" type="solid" size="S" />
+            )}
 
             <div className="[&_label]:gap-moaft-gap-xs">
               <CheckBox

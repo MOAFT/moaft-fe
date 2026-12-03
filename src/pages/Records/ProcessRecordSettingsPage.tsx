@@ -16,7 +16,6 @@ import IconButton from "../../components/ui/IconButton";
 import ToggleControl from "../../components/ui/ToggleControl";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import PromptCard from "../../components/common/PromptCard";
 import ResultFilePreview from "../../components/common/ResultFilePreview";
@@ -27,6 +26,7 @@ import iconStatus from "../../assets/icons/icon-status.svg";
 import iconCheck from "../../assets/icons/IconCheck.svg";
 import iconError from "../../assets/icons/IconError.svg";
 import iconClose from "../../assets/icons/IconClose.svg";
+import iconLink from "../../assets/icons/IconLink.svg";
 
 type PreviewStep = ProcessStep & {
   tool: string[];
@@ -170,7 +170,8 @@ export default function ProcessRecordSettingsPage() {
         (current) => ({
           ...current,
           // Recover from a route snapshot only if no edit has been persisted yet.
-          ...(pageState && (includePageState || typeof current.title !== "string")
+          ...(pageState &&
+          (includePageState || typeof current.title !== "string")
             ? {
                 draftTitle:
                   draftTitleOverride?.trim() ||
@@ -265,7 +266,9 @@ export default function ProcessRecordSettingsPage() {
     month: "long",
     day: "numeric",
   }).format(new Date());
-  const shareUrl = draftId ? `${window.location.origin}/records/${draftId}` : "";
+  const shareUrl = draftId
+    ? `${window.location.origin}/records/${draftId}`
+    : "";
 
   const handleCopyShareLink = async () => {
     try {
@@ -411,6 +414,7 @@ export default function ProcessRecordSettingsPage() {
           type="record"
           breadcrumbType="step3"
           onBackClick={handleBack}
+          onStep2Click={handleBack}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isSettingsReady || isUploading}
         />
@@ -513,15 +517,6 @@ export default function ProcessRecordSettingsPage() {
               event.stopPropagation();
             }}
           >
-            <div className="mb-[24px] min-h-[16px]">
-              {saveStatus && (
-                <AutoSaveIndicator
-                  status={saveStatus}
-                  savedAtText={savedAtText}
-                />
-              )}
-            </div>
-
             <div className="rounded-moaft-m bg-surface-light p-moaft-padding-l">
               {selectedStep ? (
                 <PromptHeader
@@ -547,7 +542,7 @@ export default function ProcessRecordSettingsPage() {
               <div className="mt-[40px] grid grid-cols-[448px_420px] items-start gap-moaft-gap-l">
                 <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    단계별 결과물
+                    {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                   </h3>
 
                   {selectedStep.finalResultText?.trim() ? (
@@ -587,15 +582,38 @@ export default function ProcessRecordSettingsPage() {
 
                 <section className="flex w-[420px] flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    프롬프트 및 설명
+                    {selectedStep.isFinal ? "AI 정리 자료" : "프롬프트 및 설명"}
                   </h3>
 
                   {selectedStep.isFinal ? (
-                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
-                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                        최종 결과물은 기록 첫 단계에서 등록한 내용이에요.
-                      </p>
-                    </div>
+                    pageState.recordInfo?.aiMaterials?.length ? (
+                      <div className="flex flex-col gap-moaft-gap-m">
+                        {pageState.recordInfo.aiMaterials.map((material) => (
+                          <div
+                            key={material.id}
+                            className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
+                          >
+                            <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
+                              {material.type === "image"
+                                ? "파일"
+                                : material.type === "link"
+                                  ? "링크"
+                                  : "텍스트"}
+                            </p>
+
+                            <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
+                              {material.value}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
+                        <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                          최종 결과물은 기록 첫 단계에서 등록한 내용이에요.
+                        </p>
+                      </div>
+                    )
                   ) : selectedStep.promptCards.length > 0 ? (
                     <div className="flex flex-col gap-moaft-gap-m">
                       {selectedStep.promptCards.map((card) => (
@@ -788,8 +806,12 @@ export default function ProcessRecordSettingsPage() {
                 </h2>
                 <p className="typo-ko-body-regular text-fg-neutral-description">
                   기록이 보관함에 저장되었어요.
-                  <br />
-                  공유 링크로 다른 사람에게 바로 공유할 수 있어요.
+                  {isPublic && (
+                    <>
+                      <br />
+                      공유 링크로 다른 사람에게 바로 공유할 수 있어요.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -829,24 +851,44 @@ export default function ProcessRecordSettingsPage() {
                 </div>
               </div>
 
-              <div className="border-t border-border-neutral-default" />
+              {isPublic && (
+                <>
+                  <div className="border-t border-border-neutral-default" />
 
-              <div className="flex items-center justify-between gap-moaft-gap-s">
-                <p className="min-w-0 truncate typo-ko-label-2-regular text-fg-neutral-title">
-                  {shareUrl.replace(/^https?:\/\//, "")}
-                </p>
-                <TextButton
-                  label={isLinkCopied ? "복사 완료" : "링크 복사"}
-                  underline
-                  onClick={handleCopyShareLink}
-                />
-              </div>
+                  <div className="flex min-w-0 items-center gap-moaft-gap-s">
+                    <img
+                      src={iconLink}
+                      alt=""
+                      aria-hidden="true"
+                      className="size-6 shrink-0"
+                    />
+                    <p className="min-w-0 flex-1 truncate typo-ko-label-2-regular text-fg-neutral-title">
+                      {shareUrl.replace(/^https?:\/\//, "")}
+                    </p>
+                    <div className="shrink-0 whitespace-nowrap">
+                      <TextButton
+                        label={isLinkCopied ? "복사 완료" : "링크 복사"}
+                        underline
+                        onClick={handleCopyShareLink}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-moaft-gap-l">
               <TextButton
-                label="계속 보기"
+                label="새 기록 시작하기"
                 underline={false}
+                onClick={() => {
+                  setIsSaveCompleteOpen(false);
+                  navigate("/records/new");
+                }}
+              />
+              <ActionButton
+                label="기록 보러가기"
+                size="M"
                 onClick={() => {
                   setIsSaveCompleteOpen(false);
                   navigate(`/records/${draftId}`, {
@@ -859,11 +901,6 @@ export default function ProcessRecordSettingsPage() {
                     },
                   });
                 }}
-              />
-              <ActionButton
-                label="내 보관함으로 가기"
-                size="M"
-                onClick={() => navigate("/library?tab=created")}
               />
             </div>
           </Modal>
@@ -908,10 +945,10 @@ export default function ProcessRecordSettingsPage() {
                   id="save-error-title"
                   className="typo-ko-heading-2-semibold text-fg-neutral-title"
                 >
-                  기록을 저장하지 못했어요
+                  기록을 업로드하지 못했어요
                 </h2>
                 <p className="typo-ko-body-regular text-fg-neutral-description">
-                  이 브라우저에 기록을 저장하지 못했어요.
+                  네트워크 연결이 불안정해서 저장이 중단되었어요.
                   <br />
                   잠시 후 다시 시도해 주세요.
                 </p>
@@ -973,12 +1010,24 @@ export default function ProcessRecordSettingsPage() {
               </div>
             </div>
 
-            <ActionButton
-              label="확인"
-              size="M"
-              fullWidth
-              onClick={() => setIsSaveErrorOpen(false)}
-            />
+            <div className="flex w-full gap-moaft-gap-m">
+              <ActionButton
+                label="나중에 하기"
+                variant="tertiary"
+                size="M"
+                fullWidth
+                onClick={() => setIsSaveErrorOpen(false)}
+              />
+              <ActionButton
+                label="다시 저장하기"
+                size="M"
+                fullWidth
+                onClick={() => {
+                  setIsSaveErrorOpen(false);
+                  void handleUpload();
+                }}
+              />
+            </div>
           </Modal>
         )}
       </div>

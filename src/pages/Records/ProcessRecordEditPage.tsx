@@ -16,7 +16,6 @@ import IconButton from "../../components/ui/IconButton";
 import iconCheck from "../../assets/icons/IconCheck.svg";
 import Combobox from "../../components/ui/Combobox";
 import Select from "../../components/ui/Select";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
@@ -34,6 +33,8 @@ import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconClose from "../../assets/icons/IconClose.svg";
 import iconText from "../../assets/icons/IconText.svg";
+import iconEdit from "../../assets/icons/IconEdit.svg";
+import iconPlus from "../../assets/icons/IconPlus.svg";
 
 type EditableStep = ProcessStep & {
   tool: string[];
@@ -170,7 +171,10 @@ export default function ProcessRecordEditPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = location.state as
-    | (ProcessRecordReviewState & { draftId?: string })
+    | (ProcessRecordReviewState & {
+        draftId?: string;
+        returnTo?: string;
+      })
     | null;
 
   const draftId =
@@ -620,11 +624,12 @@ export default function ProcessRecordEditPage() {
   const navigateAfterExit = () => {
     if (pendingDestination) {
       navigate(pendingDestination);
-    } else {
-      navigate("/records/new/ai-review", {
-        state: { ...(routeState ?? {}), draftId },
-      });
+      return;
     }
+
+    navigate(routeState?.returnTo ?? "/records/new", {
+      state: { ...(routeState ?? {}), draftId },
+    });
   };
 
   const handleLeaveWithoutSaving = () => {
@@ -842,6 +847,11 @@ export default function ProcessRecordEditPage() {
           breadcrumbType="step2"
           onBackClick={() => handleRequestExit()}
           onSaveClick={handleOpenDraftSave}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
+          onStep1Click={() =>
+            handleRequestExit(routeState?.returnTo ?? "/records/new")
+          }
           saveDisabled={!isDraftReady}
         />
 
@@ -942,10 +952,16 @@ export default function ProcessRecordEditPage() {
                       <button
                         type="button"
                         onClick={handleOpenHashtagModal}
-                        className="flex size-8 items-center justify-center rounded-moaft-full bg-fill-tertiary-assistive typo-ko-body-semibold text-fg-neutral-title"
+                        className="flex size-8 items-center justify-center rounded-moaft-full bg-fill-tertiary-default typo-ko-body-semibold text-fg-neutral-inverse"
                         aria-label="해시태그 추가"
                       >
-                        +
+                        <img
+                          src={iconPlus}
+                          alt=""
+                          aria-hidden="true"
+                          className="size-5"
+                          style={{ filter: "brightness(0) invert(1)" }}
+                        />
                       </button>
                     )}
                   </div>
@@ -1089,7 +1105,7 @@ export default function ProcessRecordEditPage() {
                   label="다음"
                   variant="primary"
                   fullWidth
-                  disabled={!isDraftReady}
+                  disabled={!isDraftReady || (hasAttemptedNext && !isFormValid)}
                   onClick={handleNext}
                 />
               </div>
@@ -1105,15 +1121,6 @@ export default function ProcessRecordEditPage() {
               });
             }}
           >
-            <div className="mb-[24px] min-h-[16px]">
-              {saveStatus && (
-                <AutoSaveIndicator
-                  status={saveStatus}
-                  savedAtText={savedAtText}
-                />
-              )}
-            </div>
-
             {selectedStep ? (
               <>
                 {!selectedStep.isFinal && (
@@ -1143,7 +1150,7 @@ export default function ProcessRecordEditPage() {
                 <div className="grid grid-cols-[428px_440px] items-start gap-moaft-gap-l">
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                      단계별 결과물
+                      {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                     </h3>
 
                     <div className="relative h-[540px] w-full">
@@ -1209,7 +1216,7 @@ export default function ProcessRecordEditPage() {
                               : "default"
                           }
                           onFilesSelect={handleResultFileSelect}
-                          className="h-[240px] min-h-0"
+                          className="h-[200px] min-h-0"
                         />
                       )}
 
@@ -1229,78 +1236,113 @@ export default function ProcessRecordEditPage() {
 
                   <section className="flex w-[420px] flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                      프롬프트 및 설명
+                      {selectedStep.isFinal
+                        ? "AI 정리 자료"
+                        : "프롬프트 및 설명"}
                     </h3>
 
-                    <div className="flex flex-col gap-moaft-gap-m">
-                      {selectedStep.promptCards.map((card) => (
-                        <PromptCard
-                          key={card.id}
-                          type={card.type}
-                          mode="edit"
-                          description={card.description}
-                          prompt={card.prompt}
-                          copyButton={false}
-                          onDescriptionChange={(value) =>
-                            handlePromptCardChange(
-                              card.id,
-                              "description",
-                              value,
-                            )
-                          }
-                          onPromptChange={(value) =>
-                            handlePromptCardChange(card.id, "prompt", value)
-                          }
-                          onDelete={() => handleDeletePromptCard(card.id)}
-                          className="w-full max-w-none"
-                        />
-                      ))}
-                    </div>
+                    {selectedStep.isFinal ? (
+                      <div className="flex flex-col gap-moaft-gap-m">
+                        {originalInput?.aiMaterials?.map((material) => (
+                          <div
+                            key={material.id}
+                            className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
+                          >
+                            <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
+                              {material.type === "image"
+                                ? "파일"
+                                : material.type === "link"
+                                  ? "링크"
+                                  : "텍스트"}
+                            </p>
 
-                    <div className="relative">
-                      <ActionButton
-                        label="추가하기"
-                        variant="tertiary"
-                        fullWidth
-                        onClick={() =>
-                          setIsPromptMenuOpen((current) => !current)
-                        }
-                      />
-
-                      {isPromptMenuOpen && (
-                        <div
-                          role="menu"
-                          className="absolute bottom-full right-0 z-20 mb-moaft-gap-xs w-full"
-                        >
-                          <Menu className="!w-full">
-                            <MenuItem
-                              label="프롬프트 추가"
-                              leadingIcon={
-                                <img src={iconText} alt="" aria-hidden="true" />
+                            <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
+                              {material.value}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex flex-col gap-moaft-gap-m">
+                          {selectedStep.promptCards.map((card) => (
+                            <PromptCard
+                              key={card.id}
+                              type={card.type}
+                              mode="edit"
+                              description={card.description}
+                              prompt={card.prompt}
+                              copyButton={false}
+                              onDescriptionChange={(value) =>
+                                handlePromptCardChange(
+                                  card.id,
+                                  "description",
+                                  value,
+                                )
                               }
-                              showArrow={false}
-                              onClick={() => handleAddPromptCard("prompt")}
+                              onPromptChange={(value) =>
+                                handlePromptCardChange(card.id, "prompt", value)
+                              }
+                              onDelete={() => handleDeletePromptCard(card.id)}
+                              className="w-full max-w-none"
                             />
-
-                            <MenuItem
-                              label="설명 추가"
-                              leadingIcon={
-                                <img src={iconText} alt="" aria-hidden="true" />
-                              }
-                              showArrow={false}
-                              onClick={() =>
-                                handleAddPromptCard("description-only")
-                              }
-                            />
-                          </Menu>
+                          ))}
                         </div>
-                      )}
-                    </div>
 
-                    {hasPromptError && (
-                      <p className="typo-ko-caption-regular text-fg-system-strong">
-                        {hasPromptError}
-                      </p>
+                        <div className="relative">
+                          <ActionButton
+                            label="추가하기"
+                            variant="tertiary"
+                            fullWidth
+                            onClick={() =>
+                              setIsPromptMenuOpen((current) => !current)
+                            }
+                          />
+
+                          {isPromptMenuOpen && (
+                            <div
+                              role="menu"
+                              className="absolute bottom-full right-0 z-20 mb-moaft-gap-xs w-full"
+                            >
+                              <Menu className="!w-full">
+                                <MenuItem
+                                  label="프롬프트 추가"
+                                  leadingIcon={
+                                    <img
+                                      src={iconText}
+                                      alt=""
+                                      aria-hidden="true"
+                                    />
+                                  }
+                                  showArrow={false}
+                                  onClick={() => handleAddPromptCard("prompt")}
+                                />
+
+                                <MenuItem
+                                  label="설명 추가"
+                                  leadingIcon={
+                                    <img
+                                      src={iconEdit}
+                                      alt=""
+                                      aria-hidden="true"
+                                    />
+                                  }
+                                  showArrow={false}
+                                  onClick={() =>
+                                    handleAddPromptCard("description-only")
+                                  }
+                                />
+                              </Menu>
+                            </div>
+                          )}
+                        </div>
+
+                        {hasPromptError && (
+                          <p className="typo-ko-caption-regular text-fg-system-strong">
+                            {hasPromptError}
+                          </p>
+                        )}
+                      </>
                     )}
                   </section>
                 </div>
@@ -1334,9 +1376,7 @@ export default function ProcessRecordEditPage() {
             }`}
           >
             <div
-              className={
-                pendingDestination ? "mb-moaft-gap-s" : "mb-[24px]"
-              }
+              className={pendingDestination ? "mb-moaft-gap-s" : "mb-[24px]"}
             >
               {pendingDestination ? (
                 <SheetHeader
@@ -1360,8 +1400,7 @@ export default function ProcessRecordEditPage() {
                 ? "저장하지 않고 나가면 작성 중인 내용이 사라져요."
                 : "AI 분석 결과를 다시 확인할 수 있지만, 현재 내용은 편집"}
               {!pendingDestination && <br />}
-              {!pendingDestination &&
-                "단계에서의 수정사항은 반영되지 않아요."}
+              {!pendingDestination && "단계에서의 수정사항은 반영되지 않아요."}
             </p>
 
             {pendingDestination ? (

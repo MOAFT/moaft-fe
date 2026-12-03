@@ -1,10 +1,10 @@
-
-
-
-
-
-
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
@@ -19,7 +19,6 @@ import UploadZone from "../../components/common/UploadZone";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
@@ -58,6 +57,64 @@ const getRecordTypeFromFile = (file: File) => {
   if (file.type.startsWith("video/")) return "영상";
   return "파일";
 };
+
+// 동영상의 첫 프레임을 썸네일로 만들고, 추출에 실패하면 기본 파일 아이콘을 사용합니다.
+const createVideoThumbnail = (file: File): Promise<string> =>
+  new Promise((resolve) => {
+    const sourceUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    let finished = false;
+
+    const finish = (previewSrc = iconFile) => {
+      if (finished) return;
+      finished = true;
+
+      video.onloadeddata = null;
+      video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(sourceUrl);
+      resolve(previewSrc);
+    };
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+
+    video.onloadeddata = () => {
+      if (!video.videoWidth || !video.videoHeight) {
+        finish();
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      const context = canvas.getContext("2d");
+      if (!context) {
+        finish();
+        return;
+      }
+
+      try {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            finish(blob ? URL.createObjectURL(blob) : iconFile);
+          },
+          "image/jpeg",
+          0.85,
+        );
+      } catch {
+        finish();
+      }
+    };
+
+    video.onerror = () => finish();
+    video.src = sourceUrl;
+    video.load();
+  });
 
 const isValidResultUrl = (value: string) => {
   try {
@@ -138,6 +195,7 @@ export default function ProcessRecordInputPage() {
   const resultFileInputRef = useRef<HTMLInputElement>(null);
   const addMenuRef = useRef<HTMLDivElement>(null);
   const resultPreviewUrlsRef = useRef<Set<string>>(new Set());
+  const resultThumbnailRequestRef = useRef<string | null>(null);
 
   // 결과물 미리보기 URL을 페이지 종료 시 정리
   useEffect(() => {
@@ -155,7 +213,7 @@ export default function ProcessRecordInputPage() {
     let cancelled = false;
 
     getRecordDraft<{ inputState?: SavedInputDraft }>(draftId)
-      .then((saved) => {
+      .then(async (saved) => {
         const data = saved?.data.inputState;
         if (cancelled || !data) return;
 
@@ -167,19 +225,33 @@ export default function ProcessRecordInputPage() {
         setResultText(data.resultText ?? "");
         setResultUrl(data.resultUrl ?? "");
 
-        const restoredResultFiles = (data.resultFiles ?? []).map(
-          ({ id, file }) => {
-            const previewSrc = file.type.startsWith("image/")
-              ? URL.createObjectURL(file)
-              : iconFile;
+        const restoredResultFiles = await Promise.all(
+          (data.resultFiles ?? []).map(async ({ id, file }) => {
+            let previewSrc = iconFile;
+
+            if (file.type.startsWith("image/")) {
+              previewSrc = URL.createObjectURL(file);
+            } else if (file.type.startsWith("video/")) {
+              previewSrc = await createVideoThumbnail(file);
+            }
 
             if (previewSrc !== iconFile) {
               resultPreviewUrlsRef.current.add(previewSrc);
             }
 
             return { id, file, previewSrc };
-          },
+          }),
         );
+
+        if (cancelled) {
+          restoredResultFiles.forEach(({ previewSrc }) => {
+            if (previewSrc !== iconFile) {
+              URL.revokeObjectURL(previewSrc);
+              resultPreviewUrlsRef.current.delete(previewSrc);
+            }
+          });
+          return;
+        }
 
         setResultFiles(restoredResultFiles);
       })
@@ -197,20 +269,32 @@ export default function ProcessRecordInputPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
-  const persistInput = useCallback((title: string) =>
-    updateRecordDraft(draftId, (current) => ({
-      ...current,
-      inputState: {
-        draftTitle: title,
-        method,
-        workSummary,
-        aiMaterials,
-        resultInputMode,
-        resultText,
-        resultUrl,
-        resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
-      },
-    })), [draftId, method, workSummary, aiMaterials, resultInputMode, resultText, resultUrl, resultFiles]);
+  const persistInput = useCallback(
+    (title: string) =>
+      updateRecordDraft(draftId, (current) => ({
+        ...current,
+        inputState: {
+          draftTitle: title,
+          method,
+          workSummary,
+          aiMaterials,
+          resultInputMode,
+          resultText,
+          resultUrl,
+          resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
+        },
+      })),
+    [
+      draftId,
+      method,
+      workSummary,
+      aiMaterials,
+      resultInputMode,
+      resultText,
+      resultUrl,
+      resultFiles,
+    ],
+  );
 
   // [API 연결] 현재는 브라우저 IndexedDB에 저장합니다. 서버 연결 시 PUT/PATCH /drafts/{draftId}와 30일 보존 정책을 연결합니다.
   // 입력이 멈춘 뒤 2초 후 임시저장해요.
@@ -233,12 +317,18 @@ export default function ProcessRecordInputPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isDraftLoaded, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistInput]);
+  }, [
+    isDraftLoaded,
+    isExitDialogOpen,
+    isDraftSaveOpen,
+    draftTitle,
+    persistInput,
+  ]);
 
   // ===== 결과물·AI 자료 파일 관리 =====
   // [API 연결] 선택한 File은 현재 브라우저에만 보관됩니다. 실제 저장 시 파일 업로드 API 또는 presigned URL로 전송하고 반환된 파일 ID를 임시저장 데이터에 보관합니다.
   // 결과물 파일 업로드 및 미리보기 생성
-  const handleResultFilesSelect = (files: File[]) => {
+  const handleResultFilesSelect = async (files: File[]) => {
     const file = files[0];
     if (!file) return;
 
@@ -249,21 +339,39 @@ export default function ProcessRecordInputPage() {
       resultPreviewUrlsRef.current.delete(previousFile.previewSrc);
     }
 
-    const previewSrc = file.type.startsWith("image/")
-      ? URL.createObjectURL(file)
-      : iconFile;
+    const id = crypto.randomUUID();
+    resultThumbnailRequestRef.current = id;
+
+    let previewSrc = iconFile;
+    if (file.type.startsWith("image/")) {
+      previewSrc = URL.createObjectURL(file);
+    }
 
     if (previewSrc !== iconFile) {
       resultPreviewUrlsRef.current.add(previewSrc);
     }
 
-    setResultFiles([
-      {
-        id: crypto.randomUUID(),
-        file,
-        previewSrc,
-      },
-    ]);
+    setResultFiles([{ id, file, previewSrc }]);
+
+    if (file.type.startsWith("video/")) {
+      const videoThumbnail = await createVideoThumbnail(file);
+
+      if (resultThumbnailRequestRef.current !== id) {
+        if (videoThumbnail !== iconFile) {
+          URL.revokeObjectURL(videoThumbnail);
+        }
+        return;
+      }
+
+      if (videoThumbnail !== iconFile) {
+        resultPreviewUrlsRef.current.add(videoThumbnail);
+        setResultFiles((current) =>
+          current.map((item) =>
+            item.id === id ? { ...item, previewSrc: videoThumbnail } : item,
+          ),
+        );
+      }
+    }
   };
 
   // 결과물 파일 유형 표시
@@ -275,6 +383,10 @@ export default function ProcessRecordInputPage() {
   // 결과물 파일 삭제 및 미리보기 URL 정리
   const handleRemoveResultFile = (id: string) => {
     const removedFile = resultFiles.find((item) => item.id === id);
+
+    if (resultThumbnailRequestRef.current === id) {
+      resultThumbnailRequestRef.current = null;
+    }
 
     if (removedFile && removedFile.previewSrc !== iconFile) {
       URL.revokeObjectURL(removedFile.previewSrc);
@@ -324,13 +436,9 @@ export default function ProcessRecordInputPage() {
       : "";
 
   const finalResultInputError =
-    hasAttemptedStart &&
-    resultInputMode === "file" &&
-    resultFiles.length === 0
+    hasAttemptedStart && resultInputMode === "file" && resultFiles.length === 0
       ? "최종 결과물 파일을 업로드해주세요."
-      : hasAttemptedStart &&
-          resultInputMode === "text" &&
-          !resultText.trim()
+      : hasAttemptedStart && resultInputMode === "text" && !resultText.trim()
         ? "최종 결과물 내용을 입력해주세요."
         : "";
 
@@ -633,9 +741,11 @@ export default function ProcessRecordInputPage() {
           className="shrink-0"
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit()}
+          onBackClick={() => handleRequestExit("/home")}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftLoaded}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         {draftLoadFailed && (
@@ -662,15 +772,6 @@ export default function ProcessRecordInputPage() {
             }}
           >
             <div className="mx-auto flex w-full max-w-[920px] flex-col gap-moaft-gap-xl px-8">
-              <div className="min-h-[16px]">
-                {saveStatus && (
-                  <AutoSaveIndicator
-                    status={saveStatus}
-                    savedAtText={savedAtText}
-                  />
-                )}
-              </div>
-
               {/* 결과물 입력 */}
               <section className="flex flex-col gap-moaft-gap-l">
                 <div className="flex flex-wrap items-center gap-moaft-gap-s">
@@ -717,12 +818,6 @@ export default function ProcessRecordInputPage() {
                           onRemove={() => handleRemoveResultFile(id)}
                         />
                       ))}
-
-                      <TextButton
-                        label="파일 변경"
-                        underline={false}
-                        onClick={() => resultFileInputRef.current?.click()}
-                      />
                     </div>
                   ))}
 
@@ -941,7 +1036,7 @@ export default function ProcessRecordInputPage() {
                 <ActionButton
                   label="시작하기"
                   variant="primary"
-                  size="S"
+                  size="L"
                   disabled={!isDraftLoaded}
                   onClick={handleStart}
                 />
@@ -1211,11 +1306,3 @@ export default function ProcessRecordInputPage() {
     </div>
   );
 }
-
-
-
-
-
-
-
-

@@ -1,5 +1,5 @@
-
 import IconButton from "../ui/IconButton";
+import AutoSaveIndicator from "../ui/AutoSaveIndicator";
 import Breadcrumb from "./Breadcrumb";
 
 import iconBack from "../../assets/icons/IconBack.svg";
@@ -12,6 +12,10 @@ type HeaderProps = {
   onBackClick?: () => void; // 뒤로가기 버튼 클릭 시 실행할 함수
   onSaveClick?: () => void; // 임시저장 버튼 클릭 시 실행할 함수
   saveDisabled?: boolean;
+  saveStatus?: "saving" | "saved" | null;
+  savedAtText?: string;
+  onStep2Click?: () => void;
+  onStep1Click?: () => void;
   onMoreClick?: () => void; // 세부 액션 버튼 클릭 시 실행할 함수
   className?: string; // 외부에서 전달할 추가 스타일
 };
@@ -23,6 +27,10 @@ export default function Header({
   onBackClick,
   onSaveClick,
   saveDisabled,
+  saveStatus,
+  savedAtText = "",
+  onStep2Click,
+  onStep1Click,
   onMoreClick,
   className = "",
 }: HeaderProps) {
@@ -55,21 +63,30 @@ export default function Header({
             step1Label="기록 정리"
             step2Label="내용 편집"
             step3Label="설정 및 미리보기"
+            onStep2Click={onStep2Click}
           />
         </div>
       )}
 
       {/* 오른쪽 액션 영역 */}
-      <div className="flex min-w-0 flex-1 items-center justify-end">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-m">
         {isRecord ? (
-          <button
-            type="button"
-            onClick={onSaveClick}
-            disabled={saveDisabled}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default disabled:text-fg-primary-weak"
-          >
-            임시저장
-          </button>
+          <>
+            {saveStatus && (
+              <AutoSaveIndicator
+                status={saveStatus}
+                savedAtText={savedAtText}
+              />
+            )}
+            <button
+              type="button"
+              onClick={onSaveClick}
+              disabled={saveDisabled}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default disabled:text-fg-primary-weak"
+            >
+              임시저장
+            </button>
+          </>
         ) : (
           <IconButton
             icon={<img src={iconMeatball} alt="" />}
