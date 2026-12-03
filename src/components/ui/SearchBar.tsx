@@ -8,6 +8,7 @@ type SearchBarProps = {
   placeholder?: string; // 검색어가 비어 있을 때 표시할 안내 문구. 기본값: "프롬프트 검색"
   disabled?: boolean; // true이면 검색창과 지우기 버튼을 비활성화
   onChange: (value: string) => void; // 검색어가 바뀔 때 새 값을 전달. 지우기 버튼을 누르면 빈 문자열 전달
+  className?: string; // 컨테이너 추가 클래스 (너비 등 오버라이드)
 };
 
 export default function SearchBar({
@@ -15,6 +16,7 @@ export default function SearchBar({
   placeholder = "프롬프트 검색",
   disabled = false,
   onChange,
+  className = "",
 }: SearchBarProps) {
   const filled = value.length > 0;
   const containerStateClass = disabled
@@ -22,7 +24,7 @@ export default function SearchBar({
     : "border-border-neutral-default hover:not-focus-within:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)] focus-within:border-border-primary-default";
   return (
     <div
-      className={`flex h-[52px] w-[360px] items-center gap-moaft-gap-s rounded-moaft-l border bg-surface-light px-moaft-padding-m ${containerStateClass}`}
+      className={`flex h-[52px] w-[360px] items-center gap-moaft-gap-s rounded-moaft-l border bg-surface-light px-moaft-padding-m ${containerStateClass} ${className}`}
     >
       <img
         src={searchIcon}

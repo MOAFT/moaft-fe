@@ -8,6 +8,7 @@ import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
+import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
 import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
         <Route path="/records/new" element={<ProcessRecordInputPage />} />
+        <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
         <Route
           path="/records/new/ai-review"
           element={<AIAnalysisResultPage />}
