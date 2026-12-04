@@ -1316,9 +1316,9 @@ export default function ProcessRecordEditPage() {
                           {isPromptMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute bottom-full right-0 z-20 mb-moaft-gap-xs w-full"
+                              className="absolute bottom-full left-1/2 z-20 mb-moaft-gap-xs -translate-x-1/2"
                             >
-                              <Menu className="!w-full">
+                              <Menu className="!w-[208px]">
                                 <MenuItem
                                   label="프롬프트 추가"
                                   leadingIcon={
