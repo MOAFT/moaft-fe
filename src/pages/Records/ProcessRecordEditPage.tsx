@@ -58,8 +58,8 @@ type SavedEditDraft = {
   reviewState?: Pick<ProcessRecordReviewState, "recordInfo">;
 };
 
-// ===== P04: 제작 과정 전체 편집 화면 =====
-// 유형별 카테고리 선택지: 현재는 기획 기준을 정적 목록으로 관리합니다.
+// 기록 내용 편집 화면: 제목, 분류, 해시태그, 단계별 결과물과 설명을 정리
+// 유형별 카테고리 선택지: 현재는 기획 기준을 정적 목록으로 관리
 const categoryOptionsByType: Record<string, string[]> = {
   이미지: [
     "일러스트",
@@ -202,7 +202,7 @@ export default function ProcessRecordEditPage() {
     .map((id) => initialSteps.find((step) => step.id === id))
     .filter((step): step is EditableStep => Boolean(step));
 
-  // 전달된 AI 단계가 없으면 직접 입력할 빈 작업 단계 하나를 준비
+  // 이전 화면에서 분석 단계가 전달되지 않은 경우 새 작업 단계 하나를 준비
   const editableSteps: EditableStep[] =
     orderedSteps.length > 0
       ? orderedSteps
@@ -216,6 +216,7 @@ export default function ProcessRecordEditPage() {
           },
         ];
 
+  // 편집할 단계와 제목·유형·카테고리·해시태그
   const [steps, setSteps] = useState<EditableStep[]>(() => [
     {
       id: "final",
@@ -242,12 +243,14 @@ export default function ProcessRecordEditPage() {
   const [hashtags, setHashtags] = useState(
     routeState?.recordInfo?.hashtags ?? [],
   );
+  // 해시태그 추천 창과 단계 추가 메뉴
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
   const [hashtagSearch, setHashtagSearch] = useState("");
   const [draftHashtags, setDraftHashtags] = useState<string[]>([]);
   const [isPromptMenuOpen, setIsPromptMenuOpen] = useState(false);
   const [fileUploadError, setFileUploadError] = useState("");
   const [activeStepId, setActiveStepId] = useState<string | null>(null);
+  // 임시저장 상태와 화면 이탈 확인 창
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [isDraftSaveOpen, setIsDraftSaveOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -264,6 +267,7 @@ export default function ProcessRecordEditPage() {
   const [pendingDestination, setPendingDestination] = useState<string>();
   const originalInput = routeState?.recordInfo ?? storedRecordInfo;
 
+  // 기록 내용 저장: 자동저장, 임시저장, 다음 화면 이동에서 함께 사용
   const persistEdit = useCallback(
     async (draftName: string) => {
       const savedSteps = steps.map(({ image, ...step }) => ({
@@ -271,7 +275,7 @@ export default function ProcessRecordEditPage() {
         ...(step.file ? {} : { image }),
       }));
 
-      // Keep the settings and review sections from the row read inside the transaction.
+      // 같은 저장 자료에 공개 설정과 분석 확인 내용이 있어 기존 값을 유지
       await updateRecordDraft(draftId, (current) => ({
         ...current,
         draftTitle: draftName.trim() || title.trim() || "무제",
@@ -299,8 +303,7 @@ export default function ProcessRecordEditPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef(new Set<string>());
 
-  // 해시태그 추천 목업 목록입니다.
-  // [API 연결] 서버 검색/추천을 붙일 경우 이 배열과 filteredHashtags 계산을 교체합니다.
+  // 화면 확인용 해시태그 추천 목록. 서버 추천 기능을 연결하면 이 목록을 검색 결과로 바꿈
   const hashtagSuggestions = [
     "브랜드매거진",
     "브랜드",
@@ -400,7 +403,7 @@ export default function ProcessRecordEditPage() {
         const data = saved?.data;
         setStoredRecordInfo(data?.recordInfo ?? data?.reviewState?.recordInfo);
 
-        // P01/P03도 같은 draftId를 사용할 수 있으므로 P04 저장 데이터인지 확인해요.
+        // 입력·분석 화면과 저장 ID를 공유하므로, 편집 화면 데이터가 실제로 저장됐는지 확인
         if (
           !data ||
           typeof data.title !== "string" ||
@@ -446,8 +449,8 @@ export default function ProcessRecordEditPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
-  // [API 연결] 현재 IndexedDB 자동저장입니다. 서버 임시저장 API로 교체하고 파일은 업로드 ID를 저장합니다.
-  // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장해요.
+  // 편집 내용 자동저장: 지금은 브라우저 저장소에 기록. 서버 연결 시 편집값과 업로드한 파일 ID를 보냄
+  // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장
   useEffect(() => {
     if (!isDraftReady || !draftId || isExitDialogOpen || isDraftSaveOpen)
       return;
@@ -477,7 +480,7 @@ export default function ProcessRecordEditPage() {
     persistEdit,
   ]);
 
-  // P-01에서 전달된 파일은 이 페이지에서 미리보기 URL을 새로 생성
+  // 입력 화면에서 받은 결과물 파일의 미리보기 주소를 이 화면에서 관리
   useEffect(() => {
     if (!initialResultFile) return;
 
@@ -510,8 +513,8 @@ export default function ProcessRecordEditPage() {
     );
   };
 
-  // 결과물 파일은 현재 object URL로 미리보기하고 IndexedDB에 File을 보관합니다.
-  // [API 연결] 실제 파일 업로드 API/presigned URL 연결 후 서버 파일 ID를 단계에 저장합니다.
+  // 결과물은 브라우저 임시 미리보기 주소로 표시하고 파일 자체는 브라우저 저장소에 보관
+  // 파일 업로드 기능 연결 후에는 업로드된 파일 ID를 해당 단계에 저장
   const handleResultFileSelect = (files: File[]) => {
     const file = files[0];
 
@@ -627,9 +630,15 @@ export default function ProcessRecordEditPage() {
       return;
     }
 
-    navigate(routeState?.returnTo ?? "/records/new", {
-      state: { ...(routeState ?? {}), draftId },
-    });
+    navigate(
+      routeState?.returnTo === "/records/new"
+        ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+        : (routeState?.returnTo ??
+            `/records/new?draftId=${encodeURIComponent(draftId)}`),
+      {
+        state: { ...(routeState ?? {}), draftId },
+      },
+    );
   };
 
   const handleLeaveWithoutSaving = () => {
@@ -647,7 +656,7 @@ export default function ProcessRecordEditPage() {
     setShouldLeaveAfterSave(false);
   };
 
-  // [API 연결] 현재 IndexedDB 임시저장입니다. 서버 drafts endpoint 연결 지점입니다.
+  // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
   const handleDraftSave = async () => {
     if (!isDraftReady) return;
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
@@ -783,8 +792,8 @@ export default function ProcessRecordEditPage() {
     setSelectedStepId(editableSteps[0]?.id ?? "final");
   };
 
-  // 필수 입력을 검증하고 P05에 필요한 편집 데이터와 draftId를 전달합니다.
-  // [API 연결] 현재는 로컬 임시저장 후 화면 이동합니다. 최종 기록 생성은 P05에서 처리합니다.
+  // 필수 입력을 확인한 뒤 공개·복제 설정 화면에 편집 내용과 저장 ID를 전달
+  // 현재는 브라우저 저장소에 먼저 기록하며, 최종 기록 생성 기능은 설정 화면에서 처리
   const handleNext = async () => {
     if (!isDraftReady) return;
     setHasAttemptedNext(true);
@@ -850,7 +859,12 @@ export default function ProcessRecordEditPage() {
           saveStatus={saveStatus}
           savedAtText={savedAtText}
           onStep1Click={() =>
-            handleRequestExit(routeState?.returnTo ?? "/records/new")
+            handleRequestExit(
+              routeState?.returnTo === "/records/new"
+                ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+                : (routeState?.returnTo ??
+                    `/records/new?draftId=${encodeURIComponent(draftId)}`),
+            )
           }
           saveDisabled={!isDraftReady}
         />

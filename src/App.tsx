@@ -8,7 +8,7 @@ import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
-import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
+import AIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";

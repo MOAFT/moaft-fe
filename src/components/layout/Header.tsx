@@ -64,6 +64,7 @@ export default function Header({
             step2Label="내용 편집"
             step3Label="설정 및 미리보기"
             onStep2Click={onStep2Click}
+            onStep1Click={onStep1Click}
           />
         </div>
       )}

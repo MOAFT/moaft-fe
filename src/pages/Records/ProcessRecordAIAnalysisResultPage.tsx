@@ -21,6 +21,7 @@ import type {
   PromptCardData,
 } from "../../types/recordCreation";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
@@ -62,8 +63,8 @@ type SavedInputDraft = {
 
 const INITIAL_STEP_ID = "step-1";
 
-// ===== P03: AI 분석 후보 확인 화면 =====
-// 아래 단계와 후보 프롬프트는 화면 확인용 목업 데이터입니다.
+// 분석 결과 확인 화면: 분석에서 정리된 단계와 후보 결과를 검토
+// 아래 데이터는 서버 분석 연결 전 화면을 확인하기 위한 예시
 const previewSteps: PreviewStep[] = [
   {
     id: "final",
@@ -96,8 +97,7 @@ const createPromptCards = (
   },
 ];
 
-// [API 연결] 분석 API 응답으로 단계별 후보 결과를 채우면 이 목업 객체를 제거합니다.
-// API 연결 전까지 화면 확인에 사용하는 임시 후보 데이터
+// 서버 분석 기능을 연결하면 아래 예시 후보 대신 서버가 돌려준 후보를 사용
 const reviewCandidatesByStep: Record<string, ReviewCandidate[]> = {
   "step-1": [
     {
@@ -197,6 +197,7 @@ type SortablePreviewStepProps = {
   candidateCount: number;
   active: boolean;
   checked: boolean;
+  thumbnailSrc?: string;
   onSelect: () => void;
 };
 
@@ -206,6 +207,7 @@ function SortablePreviewStep({
   candidateCount,
   active,
   checked,
+  thumbnailSrc,
   onSelect,
 }: SortablePreviewStepProps) {
   const isFinal = Boolean(step.isFinal);
@@ -231,6 +233,7 @@ function SortablePreviewStep({
       showCheckmark={!isFinal}
       checked={checked}
       handle={!isFinal}
+      thumbnailSrc={isFinal ? thumbnailSrc : undefined}
       onClick={onSelect}
     />
   );
@@ -243,6 +246,7 @@ export default function AIAnalysisResultPage() {
     | (ProcessRecordReviewState & { draftId?: string })
     | null;
 
+  // 앞 화면에서 전달한 최종 결과물과 임시저장 ID
   const [recordInfo, setRecordInfo] = useState(routeState?.recordInfo);
   const [draftId] = useState(
     () =>
@@ -254,11 +258,52 @@ export default function AIAnalysisResultPage() {
   useEffect(() => {
     sessionStorage.setItem("moaft-active-record-draft-id", draftId);
   }, [draftId]);
+  // 이미지·동영상 미리보기 주소를 만들고 화면을 떠날 때 정리
   const finalResultFile = recordInfo?.finalResultFile;
   const finalResultText = recordInfo?.finalResultText;
   const finalResultUrl = recordInfo?.finalResultUrl;
+  const [finalResultThumbnailSrc, setFinalResultThumbnailSrc] = useState("");
 
-  // 화면 상태
+  useEffect(() => {
+    let cancelled = false;
+    let thumbnailUrl = "";
+
+    const loadThumbnail = async () => {
+      if (!finalResultFile) {
+        setFinalResultThumbnailSrc("");
+        return;
+      }
+
+      let previewSrc = aiResultPlaceholder;
+
+      if (finalResultFile.type.startsWith("image/")) {
+        previewSrc = URL.createObjectURL(finalResultFile);
+        thumbnailUrl = previewSrc;
+      } else if (finalResultFile.type.startsWith("video/")) {
+        previewSrc = await createVideoThumbnail(finalResultFile, aiResultPlaceholder);
+
+        if (previewSrc !== aiResultPlaceholder) {
+          thumbnailUrl = previewSrc;
+        }
+      }
+
+      if (cancelled) {
+        if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl);
+        return;
+      }
+
+      setFinalResultThumbnailSrc(previewSrc);
+    };
+
+    void loadThumbnail();
+
+    return () => {
+      cancelled = true;
+      if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl);
+    };
+  }, [finalResultFile]);
+
+  // 단계 순서, 후보 선택, 모달과 저장 상태
   const [steps, setSteps] = useState<PreviewStep[]>(() => [...previewSteps]);
   const [selectedStepId, setSelectedStepId] = useState(INITIAL_STEP_ID);
   const [selectedCandidateIndex, setSelectedCandidateIndex] = useState(0);
@@ -281,6 +326,7 @@ export default function AIAnalysisResultPage() {
   const savedReview = useRef<SavedReviewData | undefined>(undefined);
   const pendingReviewWrites = useRef(0);
 
+  // 분석 검토 내용 저장: 선택한 후보와 단계 순서를 임시저장 데이터에 반영
   const persistReview = useCallback(
     async (title: string) => {
       const previous = savedReview.current;
@@ -326,8 +372,8 @@ export default function AIAnalysisResultPage() {
     ],
   );
 
-  // [API 연결] 현재는 IndexedDB에서 후보·정렬·선택 상태를 복원합니다. 서버 draft API를 연결할 지점입니다.
-  // 새로고침 후 임시저장된 P03 상태 복원
+  // 분석 검토 내용 복원: 지금은 브라우저 내부 저장소에서 후보 선택과 순서를 읽음
+  // 서버 임시저장 기능을 연결하면 이 지점에서 저장 ID로 검토 내용을 불러옴
   useEffect(() => {
     let cancelled = false;
 
@@ -421,7 +467,8 @@ export default function AIAnalysisResultPage() {
     };
   }, [draftId, draftLoadAttempt, routeState]);
 
-  // [API 연결] 현재는 IndexedDB 자동저장입니다. 서버 임시저장 API와 2초 debounce 정책을 연결합니다.
+  // 분석 검토 내용 자동저장: 입력이 멈춘 뒤 2초 후 브라우저 저장소에 기록
+  // 서버 임시저장 기능 연결 시 같은 저장 시점을 서버 요청으로 바꿈
   // 마지막 입력 후 2초 뒤 후보 선택과 단계 순서를 자동 저장
   useEffect(() => {
     if (!isDraftReady || isExitDialogOpen || isDraftSaveOpen) return;
@@ -511,9 +558,8 @@ export default function AIAnalysisResultPage() {
     setIsImagePreviewOpen(false);
   };
 
-  // 다음 화면(P04)으로 이동하기 전에 선택 결과와 정렬 순서를 저장합니다.
-  // [API 연결] 현재 저장은 IndexedDB입니다. 서버 draft 저장 API 연결 지점입니다.
-  // P03 내용을 먼저 저장한 뒤 편집 화면으로 이동
+  // 기록 내용 편집 화면으로 이동하기 전에 후보 선택과 단계 순서를 저장
+  // 현재는 브라우저 저장소에 기록하며, 서버 임시저장 기능 연결 시 이 부분을 교체
   const handleNext = async () => {
     if (!draftId || !isDraftReady) return;
 
@@ -591,8 +637,7 @@ export default function AIAnalysisResultPage() {
     setShouldLeaveAfterSave(false);
   };
 
-  // [API 연결] 현재 IndexedDB 저장을 서버 임시저장 생성/갱신 endpoint로 교체합니다.
-  // 임시저장 API가 연결되면 실제 저장 로직으로 교체
+  // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
   const handleDraftSave = async () => {
     if (!isDraftReady) return;
     const title = draftTitle.trim() || "무제";
@@ -649,7 +694,11 @@ export default function AIAnalysisResultPage() {
         <Header
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit("/records/new")}
+          onBackClick={() =>
+            handleRequestExit(
+              `/records/new?draftId=${encodeURIComponent(draftId)}`,
+            )
+          }
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftReady}
           saveStatus={saveStatus}
@@ -758,6 +807,9 @@ export default function AIAnalysisResultPage() {
                         }
                         active={selectedStepId === step.id}
                         checked={selectedCandidateByStep[step.id] !== undefined}
+                        thumbnailSrc={
+                          step.isFinal ? finalResultThumbnailSrc : undefined
+                        }
                         onSelect={() => handleStepSelect(step.id)}
                       />
                     ))}
@@ -918,7 +970,7 @@ export default function AIAnalysisResultPage() {
                   ) : (
                     <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
                       <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                        최종 결과물은 REC-P-01에서 등록한 내용을 보여줘요.
+                        최종 결과물은 처음 입력한 내용을 보여줘요.
                       </p>
                     </div>
                   )}
