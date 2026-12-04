@@ -12,6 +12,7 @@ import AIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultP
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
+import ShareRecordPage from "./pages/Records/ShareRecordPage";
 import SignUpPage from "./pages/auth/SignUpPage";
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -65,7 +66,7 @@ export default function App() {
         <Route path="/records/:recordId" element={<ProcessRecordViewPage />} />
         <Route
           path="/share/:shareId"
-          element={<PlaceholderPage title="외부 공유 기록 상세" />}
+          element={<ShareRecordPage />}
         />
 
         <Route
