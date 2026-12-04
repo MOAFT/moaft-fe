@@ -1,0 +1,441 @@
+import { useState } from "react";
+import type { Ref } from "react";
+import { useNavigate } from "react-router-dom";
+import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+
+import Header from "../../components/layout/Header";
+import Sidebar from "../../components/layout/Sidebar";
+import ActionButton from "../../components/ui/ActionButton";
+import HashtagModal from "../../components/common/HashtagModal";
+import Select from "../../components/ui/Select";
+import Combobox from "../../components/ui/Combobox";
+import TagChip from "../../components/ui/TagChip";
+import TextArea from "../../components/ui/TextArea";
+import TextField from "../../components/ui/TextField";
+import StepListItem from "../../components/common/StepListItem";
+import UploadZone from "../../components/common/UploadZone";
+
+import masterSymbol from "../../assets/icons/MasterSymbol.svg";
+import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import iconPlus from "../../assets/icons/IconPlus.svg";
+
+const categoryOptionsByType: Record<string, string[]> = {
+  이미지: ["일러스트", "3D 이미지", "사진·실사", "그래픽·포스터", "캐릭터", "UI·디자인", "기타"],
+  영상: ["숏폼·릴스", "애니메이션", "모션그래픽", "광고 영상", "튜토리얼 영상", "기타"],
+  텍스트: ["글쓰기", "개발·코딩", "교육·학습", "기획·아이디어", "업무·문서", "리서치·분석", "마케팅·카피", "기타"],
+  "결과물 링크": ["웹사이트", "서비스", "문서", "기타"],
+  파일: ["문서", "프레젠테이션", "스프레드시트", "디자인 원본", "압축 파일", "기타"],
+};
+
+const toolOptions = [
+  { label: "ChatGPT", value: "ChatGPT" },
+  { label: "Claude", value: "Claude" },
+  { label: "Midjourney", value: "Midjourney" },
+  { label: "Stable Diffusion", value: "Stable Diffusion" },
+  { label: "DALL·E", value: "DALL·E" },
+  { label: "알 수 없음", value: "알 수 없음" },
+];
+
+const hashtagSuggestions = [
+  "브랜드매거진", "브랜드", "브랜딩", "포스터", "레이아웃", "일러스트",
+  "디자인", "AI", "이미지", "캐릭터", "UI", "광고", "마케팅", "컨텐츠",
+];
+
+type Variation = {
+  id: string;
+  title: string;
+  tools: string[];
+  imageSrc: string;
+  prompt: string;
+};
+
+// [API 연결] AI 분석 결과로 교체합니다.
+const INITIAL_VARIATIONS: Variation[] = [
+  { id: "v-1", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
+  { id: "v-2", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
+  { id: "v-3", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
+];
+
+type SortableVariationProps = {
+  variation: Variation;
+  index: number;
+  active: boolean;
+  onSelect: () => void;
+  onDelete: () => void;
+};
+
+function SortableVariation({
+  variation,
+  index,
+  active,
+  onSelect,
+  onDelete,
+}: SortableVariationProps) {
+  const sortable = useSortable({ id: variation.id, index });
+
+  return (
+    <StepListItem
+      sortableItemRef={sortable.ref as Ref<HTMLDivElement>}
+      sortableHandleRef={sortable.handleRef as Ref<HTMLButtonElement>}
+      className={sortable.isDragging ? "opacity-40" : ""}
+      title={variation.title || "베리에이션 이름"}
+      status={variation.title.trim() ? "filled" : "empty"}
+      description={variation.tools.join(", ") || "사용 도구"}
+      active={active}
+      showNumber={false}
+      badge={false}
+      showCheckmark={false}
+      handle
+      thumbnailSrc={variation.imageSrc || aiResultPlaceholder}
+      onClick={onSelect}
+      type="edit"
+      trailingAction
+      onDelete={onDelete}
+    />
+  );
+}
+
+export default function VariationRecordEditPage() {
+  const navigate = useNavigate();
+
+  const [variations, setVariations] = useState<Variation[]>(INITIAL_VARIATIONS);
+  const [selectedVariationId, setSelectedVariationId] = useState(INITIAL_VARIATIONS[0].id);
+  const [title, setTitle] = useState("");
+  const [type] = useState("이미지");
+  const [category, setCategory] = useState("");
+  const [hashtags, setHashtags] = useState<string[]>([]);
+  const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
+  const [activeVariationId, setActiveVariationId] = useState<string | null>(null);
+
+  const selectedVariation =
+    variations.find((v) => v.id === selectedVariationId) ?? variations[0];
+  const activeVariation =
+    variations.find((v) => v.id === activeVariationId) ?? null;
+
+  const updateVariation = (id: string, updates: Partial<Variation>) => {
+    setVariations((prev) =>
+      prev.map((v) => (v.id === id ? { ...v, ...updates } : v)),
+    );
+  };
+
+  const handleAddVariation = () => {
+    if (variations.length >= 10) return;
+    const newVariation: Variation = {
+      id: crypto.randomUUID(),
+      title: "",
+      tools: [],
+      imageSrc: "",
+      prompt: "",
+    };
+    setVariations((prev) => [...prev, newVariation]);
+    setSelectedVariationId(newVariation.id);
+  };
+
+  const handleDeleteVariation = (id: string) => {
+    const idx = variations.findIndex((v) => v.id === id);
+    const nextVariations = variations.filter((v) => v.id !== id);
+    setVariations(nextVariations);
+    if (selectedVariationId === id) {
+      setSelectedVariationId(nextVariations[Math.max(0, idx - 1)]?.id ?? "");
+    }
+  };
+
+  const handleReset = () => {
+    setVariations(INITIAL_VARIATIONS);
+    setSelectedVariationId(INITIAL_VARIATIONS[0].id);
+    setTitle("");
+    setCategory("");
+    setHashtags([]);
+  };
+
+  const handleNext = () => {
+    navigate("/records/variation/new/settings");
+  };
+
+  return (
+    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+      <Sidebar profileSrc={masterSymbol} />
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Header
+          type="record"
+          title="생성 모음 기록하기"
+          breadcrumbType="step2"
+          onBackClick={() => navigate(-1)}
+        />
+
+        <div className="flex min-h-0 flex-1">
+          {/* 왼쪽 사이드 패널 */}
+          <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
+            <div
+              className="min-h-0 flex-1 overflow-y-auto px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
+            >
+              <div className="flex flex-col gap-moaft-gap-s">
+                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                  전체 편집
+                </h2>
+                <p className="typo-ko-body-regular text-fg-neutral-weak">
+                  베리에이션별 작업 내용을 확인하고 정리하세요
+                </p>
+              </div>
+
+              <section className="mt-[40px] flex flex-col gap-[24px]">
+                <TextField
+                  id="variation-title"
+                  label="작업 제목"
+                  value={title}
+                  onChange={setTitle}
+                  maxLength={40}
+                  showCaption
+                />
+
+                <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-moaft-gap-s">
+                  <Select
+                    label="유형"
+                    placeholder="유형 선택"
+                    options={type ? [{ label: type, value: type }] : []}
+                    value={type || null}
+                    onChange={() => {}}
+                    disabled
+                    showCaption={false}
+                  />
+                  <Select
+                    label="세부 카테고리"
+                    placeholder="세부 카테고리 선택"
+                    options={(categoryOptionsByType[type] ?? []).map((opt) => ({
+                      label: opt,
+                      value: opt,
+                    }))}
+                    value={category || null}
+                    onChange={setCategory}
+                  />
+                </div>
+
+                <section className="flex flex-col gap-moaft-gap-s">
+                  <div className="flex items-center justify-between">
+                    <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
+                      해시태그
+                    </h3>
+                    <span className="typo-ko-caption-regular text-fg-neutral-caption">
+                      {hashtags.length}/5
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-moaft-gap-xs">
+                    {hashtags.map((tag) => (
+                      <TagChip
+                        key={tag}
+                        label={tag}
+                        style="neutral"
+                        removeButton
+                        onRemove={() =>
+                          setHashtags((h) => h.filter((t) => t !== tag))
+                        }
+                      />
+                    ))}
+                    {hashtags.length < 5 && (
+                      <button
+                        type="button"
+                        onClick={() => setIsHashtagModalOpen(true)}
+                        className="flex size-8 items-center justify-center rounded-moaft-full bg-fill-tertiary-assistive typo-ko-body-semibold text-fg-neutral-title"
+                        aria-label="해시태그 추가"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                </section>
+              </section>
+
+              <section className="mt-[40px] flex flex-col gap-moaft-gap-m">
+                <div className="flex items-center justify-between">
+                  <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
+                    결과물 {variations.length}개
+                  </h3>
+                </div>
+
+                <DragDropProvider
+                  key={variations.map((v) => v.id).join("-")}
+                  onDragStart={(event) => {
+                    const source = event.operation.source;
+                    if (!source) return;
+                    setActiveVariationId(String(source.id));
+                  }}
+                  onDragEnd={(event) => {
+                    setActiveVariationId(null);
+                    if (event.canceled) return;
+                    const { source } = event.operation;
+                    if (!isSortable(source)) return;
+                    const { initialIndex, index } = source;
+                    if (initialIndex === index) return;
+                    setVariations((currentVariations) => {
+                      const moved = currentVariations[initialIndex];
+                      if (!moved) return currentVariations;
+                      const remaining = currentVariations.filter(
+                        (_, i) => i !== initialIndex,
+                      );
+                      return [
+                        ...remaining.slice(0, index),
+                        moved,
+                        ...remaining.slice(index),
+                      ];
+                    });
+                  }}
+                >
+                  <div className="flex flex-col gap-moaft-gap-s">
+                    {variations.map((variation, index) => (
+                      <SortableVariation
+                        key={variation.id}
+                        variation={variation}
+                        index={index}
+                        active={selectedVariationId === variation.id}
+                        onSelect={() => setSelectedVariationId(variation.id)}
+                        onDelete={() => handleDeleteVariation(variation.id)}
+                      />
+                    ))}
+                  </div>
+
+                  <DragOverlay dropAnimation={{ duration: 180, easing: "ease-out" }}>
+                    {activeVariation ? (
+                      <StepListItem
+                        className="w-[352px] shadow-lg"
+                        title={activeVariation.title || "베리에이션 이름"}
+                        description={activeVariation.tools.join(", ") || "사용 도구"}
+                        active={selectedVariationId === activeVariation.id}
+                        showNumber={false}
+                        badge={false}
+                        showCheckmark={false}
+                        handle={false}
+                        type="edit"
+                        trailingAction={false}
+                      />
+                    ) : null}
+                  </DragOverlay>
+                </DragDropProvider>
+
+                <ActionButton
+                  label="추가하기"
+                  variant="tertiary"
+                  size="S"
+                  fullWidth
+                  disabled={variations.length >= 10}
+                  onClick={handleAddVariation}
+                  trailingIcon={
+                    <img src={iconPlus} alt="" aria-hidden="true" className="size-5" />
+                  }
+                />
+              </section>
+            </div>
+
+            <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
+              <ActionButton
+                label="초기화"
+                variant="tertiary"
+                fullWidth
+                onClick={handleReset}
+              />
+              <ActionButton
+                label="다음"
+                variant="primary"
+                fullWidth
+                onClick={handleNext}
+              />
+            </div>
+          </aside>
+
+          {/* 오른쪽 콘텐츠 영역 */}
+          <main
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
+          >
+            {selectedVariation && (
+              <div className="flex flex-col gap-moaft-gap-xl">
+                <div className="flex items-start gap-moaft-gap-m">
+                  <div className="w-[280px] shrink-0">
+                    <Combobox
+                      label="사용 도구"
+                      options={toolOptions}
+                      value={selectedVariation.tools}
+                      onChange={(value) =>
+                        updateVariation(selectedVariation.id, { tools: value })
+                      }
+                      selection="multiple"
+                      placeholder="도구를 선택하세요"
+                      freeEntry
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <TextField
+                      id="variation-name"
+                      label="베리에이션 이름"
+                      value={selectedVariation.title}
+                      onChange={(value) =>
+                        updateVariation(selectedVariation.id, { title: value })
+                      }
+                      maxLength={40}
+                      showCaption
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
+                  <section className="flex h-[576px] min-w-0 flex-col gap-moaft-gap-s">
+                    <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
+                      결과물
+                    </h3>
+                    <div className="min-h-px flex-1 overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
+                      {selectedVariation.imageSrc ? (
+                        <img
+                          src={selectedVariation.imageSrc}
+                          alt={`${selectedVariation.title || "베리에이션"} 결과물`}
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        <UploadZone
+                          title="결과물 이미지를 업로드하세요"
+                          description="JPG, PNG, GIF, WebP 파일을 지원해요"
+                          accept="image/*"
+                          onFilesSelect={(files) => {
+                            const file = files[0];
+                            if (!file) return;
+                            const url = URL.createObjectURL(file);
+                            updateVariation(selectedVariation.id, { imageSrc: url });
+                          }}
+                        />
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="flex w-[420px] flex-col gap-moaft-gap-s">
+                    <TextArea
+                      id="variation-prompt"
+                      label="프롬프트"
+                      value={selectedVariation.prompt}
+                      onChange={(value) =>
+                        updateVariation(selectedVariation.id, { prompt: value })
+                      }
+                      placeholder="프롬프트를 입력하세요"
+                      showCaption
+                    />
+                  </section>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+
+      <HashtagModal
+        open={isHashtagModalOpen}
+        confirmedHashtags={hashtags}
+        suggestions={hashtagSuggestions}
+        onConfirm={(tags) => {
+          setHashtags(tags);
+          setIsHashtagModalOpen(false);
+        }}
+        onClose={() => setIsHashtagModalOpen(false)}
+      />
+    </div>
+  );
+}

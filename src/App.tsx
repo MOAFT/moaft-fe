@@ -10,7 +10,9 @@ import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
 import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
+import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
+import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
 import SignUpPage from "./pages/auth/SignUpPage";
@@ -55,7 +57,15 @@ export default function App() {
           path="/records/new/ai-review"
           element={<AIAnalysisResultPage />}
         />
+        <Route
+          path="/records/variation/new/ai-review"
+          element={<VariationRecordAiReviewPage />}
+        />
         <Route path="/records/new/edit" element={<ProcessRecordEditPage />} />
+        <Route
+          path="/records/variation/new/edit"
+          element={<VariationRecordEditPage />}
+        />
         <Route
           path="/records/new/settings"
           element={<ProcessRecordSettingsPage />}

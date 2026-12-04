@@ -165,7 +165,7 @@ export default function VariationRecordInputPage() {
       setAnalysisStatus("processing");
       return;
     }
-    navigate("/records/new/ai-review");
+    navigate("/records/variation/new/ai-review");
   };
 
   const handleDirectEdit = () => {
@@ -220,7 +220,7 @@ export default function VariationRecordInputPage() {
   useEffect(() => {
     if (analysisStatus !== "completed") return;
     const timeoutId = window.setTimeout(() => {
-      navigate("/records/new/ai-review");
+      navigate("/records/variation/new/ai-review");
     }, 1000);
     return () => window.clearTimeout(timeoutId);
   }, [analysisStatus, navigate]);
