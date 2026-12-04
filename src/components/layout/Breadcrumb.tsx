@@ -10,6 +10,8 @@ type BreadcrumbProps = {
   step1To?: string; // 첫 번째 단계 이동 경로
   step2To?: string; // 두 번째 단계 이동 경로
   step3To?: string; // 세 번째 단계 이동 경로
+  onStep1Click?: () => void; // 첫 번째 단계 클릭 시 실행할 함수
+  onStep2Click?: () => void; // 두 번째 단계 클릭 시 실행할 함수
   className?: string; // 외부에서 전달할 추가 스타일
 };
 
@@ -21,12 +23,29 @@ export default function Breadcrumb({
   step1To,
   step2To,
   step3To,
+  onStep1Click,
+  onStep2Click,
   className = "",
 }: BreadcrumbProps) {
   const steps = [
-    { type: "step1", label: step1Label, to: step1To },
-    { type: "step2", label: step2Label, to: step2To },
-    { type: "step3", label: step3Label, to: step3To },
+    {
+      type: "step1" as const,
+      label: step1Label,
+      to: step1To,
+      onClick: onStep1Click,
+    },
+    {
+      type: "step2" as const,
+      label: step2Label,
+      to: step2To,
+      onClick: onStep2Click,
+    },
+    {
+      type: "step3" as const,
+      label: step3Label,
+      to: step3To,
+      onClick: undefined,
+    },
   ];
 
   return (
@@ -56,6 +75,14 @@ export default function Breadcrumb({
               >
                 {step.label}
               </Link>
+            ) : step.onClick && !isCurrent ? (
+              <button
+                type="button"
+                onClick={step.onClick}
+                className={`${classNames} cursor-pointer border-0 bg-transparent p-0`}
+              >
+                {step.label}
+              </button>
             ) : (
               <span
                 aria-current={isCurrent ? "step" : undefined}
