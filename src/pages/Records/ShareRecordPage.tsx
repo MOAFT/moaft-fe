@@ -65,7 +65,7 @@ function toSharedRecord(data?: StoredShareDraft): SharedRecord | null {
       ? settings.steps
       : review?.steps) ?? [];
 
-  const isPublic = settings.isPublic ?? data.isPublic ?? true;
+  const isPublic = settings.isPublic ?? data.isPublic ?? false;
 
   if (!Array.isArray(steps) || !isPublic) return null;
 
@@ -185,6 +185,28 @@ export default function SharedRecordPage() {
     };
   }, [shareId]);
 
+  // 같은 브라우저에서 공개 설정이 비공개로 바뀌면 열린 공유 화면도 숨김
+  useEffect(() => {
+    if (!shareId || typeof BroadcastChannel === "undefined") return;
+
+    const channel = new BroadcastChannel("moaft-record-visibility");
+
+    channel.onmessage = (
+      event: MessageEvent<{ draftId?: string; isPublic?: boolean }>,
+    ) => {
+      if (event.data?.draftId !== shareId || event.data.isPublic !== false) {
+        return;
+      }
+
+      setRecord(null);
+      setUpdatedAt("");
+      setSelectedStepId("");
+      setIsLoading(false);
+    };
+
+    return () => channel.close();
+  }, [shareId]);
+
   // 화면에 필요한 단계와 결과물 계산
   const processSteps = record?.steps.filter((step) => !step.isFinal) ?? [];
   const tools = Array.from(
@@ -253,6 +275,7 @@ export default function SharedRecordPage() {
                       label={tag.startsWith("#") ? tag : `#${tag}`}
                       style="neutral"
                       removeButton={false}
+                      className="!h-auto min-h-8 !max-w-full !shrink !whitespace-normal [&>span]:min-w-0 [&>span]:whitespace-normal [&>span]:break-words"
                     />
                   ))}
                 </div>

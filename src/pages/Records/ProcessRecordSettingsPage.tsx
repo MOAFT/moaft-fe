@@ -86,6 +86,7 @@ export default function ProcessRecordSettingsPage() {
   // 공개 여부와 프롬프트 복제 허용 여부
   const [isPublic, setIsPublic] = useState(false);
   const [allowCopy, setAllowCopy] = useState(false);
+  const [isVisibilitySaving, setIsVisibilitySaving] = useState(false);
   const [isSettingsReady, setIsSettingsReady] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
@@ -210,14 +211,50 @@ export default function ProcessRecordSettingsPage() {
     restoredSettings.current?.isPublic !== isPublic ||
     restoredSettings.current?.allowCopy !== allowCopy;
 
-  // 공개·복제 설정이 바뀌면 마지막 입력 후 2초 뒤 자동 저장
+  // 공개 여부는 화면을 나가도 저장이 취소되지 않도록 즉시 저장
+  const handlePublicChange = async (nextIsPublic: boolean) => {
+    if (!draftId || !isSettingsReady || isVisibilitySaving) return;
+
+    const previousIsPublic = restoredSettings.current?.isPublic ?? isPublic;
+
+    settingsAutosave.current?.abort();
+    setIsPublic(nextIsPublic);
+    setIsVisibilitySaving(true);
+    setSaveError("");
+    setSaveStatus("saving");
+
+    try {
+      await updateRecordDraft(draftId, (current) => ({
+        ...current,
+        isPublic: nextIsPublic,
+        allowCopy,
+      }));
+
+      if (!nextIsPublic && typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("moaft-record-visibility");
+        channel.postMessage({ draftId, isPublic: false });
+        channel.close();
+      }
+      
+      settingsAutosave.current?.abort();
+      restoredSettings.current = { isPublic: nextIsPublic, allowCopy };
+      setSaveStatus("saved");
+      setSavedAtText("마지막 저장: 방금");
+    } catch (error) {
+      console.error("공개 설정을 저장하지 못했어요.", error);
+      setIsPublic(previousIsPublic);
+      setSaveStatus(null);
+      setSavedAtText("");
+      setSaveError("공개 설정을 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setIsVisibilitySaving(false);
+    }
+  };
+
+  // 복제 허용 설정은 마지막 입력 후 2초 뒤 자동 저장
   useEffect(() => {
     if (!pageState || !draftId || !isSettingsReady || isUploading) return;
-    if (
-      restoredSettings.current?.isPublic === isPublic &&
-      restoredSettings.current?.allowCopy === allowCopy
-    )
-      return;
+    if (restoredSettings.current?.allowCopy === allowCopy) return;
 
     const attempt = new AbortController();
     settingsAutosave.current = attempt;
@@ -702,8 +739,8 @@ export default function ProcessRecordSettingsPage() {
               <ToggleControl
                 checked={isPublic}
                 label={isPublic ? "공개" : "비공개"}
-                disabled={!isSettingsReady}
-                onChange={setIsPublic}
+                disabled={!isSettingsReady || isVisibilitySaving}
+                onChange={handlePublicChange}
               />
             </div>
 
