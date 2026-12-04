@@ -14,6 +14,7 @@ import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReview
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
+import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
 import SignUpPage from "./pages/auth/SignUpPage";
 
@@ -69,6 +70,10 @@ export default function App() {
         <Route
           path="/records/new/settings"
           element={<ProcessRecordSettingsPage />}
+        />
+        <Route
+          path="/records/variation/new/settings"
+          element={<VariationRecordSettingsPage />}
         />
         <Route
           path="/records/:recordId/edit"
