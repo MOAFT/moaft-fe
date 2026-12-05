@@ -1,10 +1,10 @@
-
-
-
-
-
-
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
@@ -19,8 +19,8 @@ import UploadZone from "../../components/common/UploadZone";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconText from "../../assets/icons/IconText.svg";
@@ -31,8 +31,11 @@ import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
 import iconClose from "../../assets/icons/IconClose.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
 
-// ===== P01: 최종 결과물·AI 자료 입력 화면 =====
-// URL과 sessionStorage에서 동일한 임시저장 ID를 공유합니다.
+// 작업 내용 입력 화면: 결과물, AI 분석 자료, 작업 방식을 입력
+const MAX_UPLOAD_FILE_SIZE = 50 * 1024 * 1024;
+const UPLOAD_FILE_SIZE_ERROR = "파일은 50MB 미만으로 업로드해주세요.";
+const AI_MATERIAL_SIZE_ERROR = "AI 자료 파일은 합계 50MB 미만으로 업로드해주세요.";
+// 화면 이동과 새로고침 뒤에도 같은 임시저장을 찾도록 주소와 브라우저 임시 영역에 ID를 보관
 const DRAFT_ID_KEY = "moaft-active-record-draft-id";
 
 type ResultFile = {
@@ -59,6 +62,7 @@ const getRecordTypeFromFile = (file: File) => {
   return "파일";
 };
 
+// 결과물 주소가 브라우저에서 열 수 있는 웹 주소인지 확인
 const isValidResultUrl = (value: string) => {
   try {
     const url = new URL(value.trim());
@@ -73,7 +77,7 @@ const analysisMessages = [
   "사용한 도구를 정리하는 중",
   "작업 단계를 정리하는 중",
 ];
-// [API 연결] 아래 완료/실패 값과 타이머 목업을 실제 AI 분석 API의 응답 상태로 교체합니다.
+// 서버 AI 분석이 연결되면 이 임시 완료 결과와 대기 시간을 실제 분석 응답으로 교체
 const MOCK_ANALYSIS_RESULT: "completed" | "failed" = "completed";
 
 export default function ProcessRecordInputPage() {
@@ -95,11 +99,11 @@ export default function ProcessRecordInputPage() {
     sessionStorage.setItem(DRAFT_ID_KEY, draftId);
   }, [draftId, searchParams, setSearchParams]);
 
-  // 정리 방식 및 입력 내용
+  // 작업 방식과 기본 입력 내용
   const [method, setMethod] = useState<"ai" | "manual" | null>(null);
   const [workSummary, setWorkSummary] = useState("");
 
-  // AI 자료 추가 메뉴 및 입력 상태
+  // AI 분석에 사용할 파일·텍스트·링크
   const [aiMaterials, setAiMaterials] = useState<AiMaterial[]>([]);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [materialInputType, setMaterialInputType] = useState<
@@ -107,6 +111,8 @@ export default function ProcessRecordInputPage() {
   >(null);
   const [materialValue, setMaterialValue] = useState("");
   const [resultFiles, setResultFiles] = useState<ResultFile[]>([]);
+  const [resultFileError, setResultFileError] = useState("");
+  const [aiMaterialFileError, setAiMaterialFileError] = useState("");
   const [resultInputMode, setResultInputMode] = useState<
     "file" | "text" | "url"
   >("file");
@@ -114,7 +120,7 @@ export default function ProcessRecordInputPage() {
   const [resultUrl, setResultUrl] = useState("");
   const [hasAttemptedStart, setHasAttemptedStart] = useState(false);
 
-  // 임시저장 모달 상태
+  // 임시저장 창과 저장 상태 표시
   const [isDraftSaveOpen, setIsDraftSaveOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
@@ -123,7 +129,7 @@ export default function ProcessRecordInputPage() {
   const [draftLoadFailed, setDraftLoadFailed] = useState(false);
   const [draftLoadAttempt, setDraftLoadAttempt] = useState(0);
 
-  // 이탈 확인 모달 상태와 이동할 목적지
+  // 작성 중 화면을 벗어날 때 확인 창에 필요한 상태
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [shouldLeaveAfterSave, setShouldLeaveAfterSave] = useState(false);
   const [pendingDestination, setPendingDestination] = useState<string | null>(
@@ -133,29 +139,32 @@ export default function ProcessRecordInputPage() {
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>("idle");
   const [analysisMessageIndex, setAnalysisMessageIndex] = useState(0);
 
-  // DOM 참조
+  // 파일 입력, 메뉴, 임시 미리보기 주소를 관리하는 참조
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultFileInputRef = useRef<HTMLInputElement>(null);
   const addMenuRef = useRef<HTMLDivElement>(null);
   const resultPreviewUrlsRef = useRef<Set<string>>(new Set());
+  const resultThumbnailRequestRef = useRef<string | null>(null);
+  const userChangedResultFileRef = useRef(false);
 
-  // 결과물 미리보기 URL을 페이지 종료 시 정리
+  // 브라우저가 만든 결과물 미리보기 주소는 더 이상 쓰지 않을 때 해제
   useEffect(() => {
     const previewUrls = resultPreviewUrlsRef.current;
 
     return () => {
+      resultThumbnailRequestRef.current = null;
       previewUrls.forEach((url) => URL.revokeObjectURL(url));
       previewUrls.clear();
     };
   }, []);
 
-  // [API 연결] 현재는 브라우저 IndexedDB에서 복원합니다. 서버 임시저장 API 연결 시 GET /drafts/{draftId}로 대체하거나 동기화합니다.
-  // 새로고침 후 임시저장된 입력값과 파일 복원
+  // 임시저장 복원: 지금은 브라우저 내부 저장소에서 입력값과 파일을 읽음
+  // 서버 임시저장 기능을 연결할 때 이 부분에서 저장 ID로 데이터를 불러옴
   useEffect(() => {
     let cancelled = false;
 
     getRecordDraft<{ inputState?: SavedInputDraft }>(draftId)
-      .then((saved) => {
+      .then(async (saved) => {
         const data = saved?.data.inputState;
         if (cancelled || !data) return;
 
@@ -167,19 +176,43 @@ export default function ProcessRecordInputPage() {
         setResultText(data.resultText ?? "");
         setResultUrl(data.resultUrl ?? "");
 
-        const restoredResultFiles = (data.resultFiles ?? []).map(
-          ({ id, file }) => {
-            const previewSrc = file.type.startsWith("image/")
-              ? URL.createObjectURL(file)
-              : iconFile;
+        const restoredResultFiles = await Promise.all(
+          (data.resultFiles ?? []).map(async ({ id, file }) => {
+            let previewSrc = iconFile;
+
+            if (file.type.startsWith("image/")) {
+              previewSrc = URL.createObjectURL(file);
+            } else if (file.type.startsWith("video/")) {
+              previewSrc = await createVideoThumbnail(file, iconFile);
+            }
 
             if (previewSrc !== iconFile) {
               resultPreviewUrlsRef.current.add(previewSrc);
             }
 
             return { id, file, previewSrc };
-          },
+          }),
         );
+
+        if (cancelled) {
+          restoredResultFiles.forEach(({ previewSrc }) => {
+            if (previewSrc !== iconFile) {
+              URL.revokeObjectURL(previewSrc);
+              resultPreviewUrlsRef.current.delete(previewSrc);
+            }
+          });
+          return;
+        }
+
+        if (userChangedResultFileRef.current) {
+          restoredResultFiles.forEach(({ previewSrc }) => {
+            if (previewSrc !== iconFile) {
+              URL.revokeObjectURL(previewSrc);
+              resultPreviewUrlsRef.current.delete(previewSrc);
+            }
+          });
+          return;
+        }
 
         setResultFiles(restoredResultFiles);
       })
@@ -197,23 +230,35 @@ export default function ProcessRecordInputPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
-  const persistInput = useCallback((title: string) =>
-    updateRecordDraft(draftId, (current) => ({
-      ...current,
-      inputState: {
-        draftTitle: title,
-        method,
-        workSummary,
-        aiMaterials,
-        resultInputMode,
-        resultText,
-        resultUrl,
-        resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
-      },
-    })), [draftId, method, workSummary, aiMaterials, resultInputMode, resultText, resultUrl, resultFiles]);
+  const persistInput = useCallback(
+    (title: string) =>
+      updateRecordDraft(draftId, (current) => ({
+        ...current,
+        inputState: {
+          draftTitle: title,
+          method,
+          workSummary,
+          aiMaterials,
+          resultInputMode,
+          resultText,
+          resultUrl,
+          resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
+        },
+      })),
+    [
+      draftId,
+      method,
+      workSummary,
+      aiMaterials,
+      resultInputMode,
+      resultText,
+      resultUrl,
+      resultFiles,
+    ],
+  );
 
-  // [API 연결] 현재는 브라우저 IndexedDB에 저장합니다. 서버 연결 시 PUT/PATCH /drafts/{draftId}와 30일 보존 정책을 연결합니다.
-  // 입력이 멈춘 뒤 2초 후 임시저장해요.
+  // 입력 자동저장: 지금은 브라우저 저장소에 기록. 서버 연결 시 같은 입력값을 임시저장 API에 보냄
+  // 입력이 멈춘 뒤 2초 후 임시저장
   useEffect(() => {
     if (!isDraftLoaded || isExitDialogOpen || isDraftSaveOpen) return;
 
@@ -233,14 +278,33 @@ export default function ProcessRecordInputPage() {
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isDraftLoaded, isExitDialogOpen, isDraftSaveOpen, draftTitle, persistInput]);
+  }, [
+    isDraftLoaded,
+    isExitDialogOpen,
+    isDraftSaveOpen,
+    draftTitle,
+    persistInput,
+  ]);
+
+  const aiMaterialFilesSize = aiMaterials.reduce(
+    (total, material) => total + (material.file?.size ?? 0),
+    0,
+  );
 
   // ===== 결과물·AI 자료 파일 관리 =====
-  // [API 연결] 선택한 File은 현재 브라우저에만 보관됩니다. 실제 저장 시 파일 업로드 API 또는 presigned URL로 전송하고 반환된 파일 ID를 임시저장 데이터에 보관합니다.
+  // 파일 선택 시 미리보기 주소를 만들고 브라우저 상태에 보관. 서버 업로드 연결 후에는 업로드한 파일 ID를 임시저장에 보관
   // 결과물 파일 업로드 및 미리보기 생성
-  const handleResultFilesSelect = (files: File[]) => {
+  const handleResultFilesSelect = async (files: File[]) => {
     const file = files[0];
     if (!file) return;
+
+    if (file.size >= MAX_UPLOAD_FILE_SIZE) {
+      setResultFileError(UPLOAD_FILE_SIZE_ERROR);
+      return;
+    }
+
+    setResultFileError("");
+    userChangedResultFileRef.current = true;
 
     const previousFile = resultFiles[0];
 
@@ -249,21 +313,39 @@ export default function ProcessRecordInputPage() {
       resultPreviewUrlsRef.current.delete(previousFile.previewSrc);
     }
 
-    const previewSrc = file.type.startsWith("image/")
-      ? URL.createObjectURL(file)
-      : iconFile;
+    const id = crypto.randomUUID();
+    resultThumbnailRequestRef.current = id;
+
+    let previewSrc = iconFile;
+    if (file.type.startsWith("image/")) {
+      previewSrc = URL.createObjectURL(file);
+    }
 
     if (previewSrc !== iconFile) {
       resultPreviewUrlsRef.current.add(previewSrc);
     }
 
-    setResultFiles([
-      {
-        id: crypto.randomUUID(),
-        file,
-        previewSrc,
-      },
-    ]);
+    setResultFiles([{ id, file, previewSrc }]);
+
+    if (file.type.startsWith("video/")) {
+      const videoThumbnail = await createVideoThumbnail(file, iconFile);
+
+      if (resultThumbnailRequestRef.current !== id) {
+        if (videoThumbnail !== iconFile) {
+          URL.revokeObjectURL(videoThumbnail);
+        }
+        return;
+      }
+
+      if (videoThumbnail !== iconFile) {
+        resultPreviewUrlsRef.current.add(videoThumbnail);
+        setResultFiles((current) =>
+          current.map((item) =>
+            item.id === id ? { ...item, previewSrc: videoThumbnail } : item,
+          ),
+        );
+      }
+    }
   };
 
   // 결과물 파일 유형 표시
@@ -274,7 +356,14 @@ export default function ProcessRecordInputPage() {
 
   // 결과물 파일 삭제 및 미리보기 URL 정리
   const handleRemoveResultFile = (id: string) => {
+    userChangedResultFileRef.current = true;
+    setResultFileError("");
+
     const removedFile = resultFiles.find((item) => item.id === id);
+
+    if (resultThumbnailRequestRef.current === id) {
+      resultThumbnailRequestRef.current = null;
+    }
 
     if (removedFile && removedFile.previewSrc !== iconFile) {
       URL.revokeObjectURL(removedFile.previewSrc);
@@ -292,6 +381,7 @@ export default function ProcessRecordInputPage() {
 
   // AI 자료 삭제
   const handleRemoveMaterial = (id: string) => {
+    setAiMaterialFileError("");
     setAiMaterials((current) =>
       current.filter((material) => material.id !== id),
     );
@@ -316,6 +406,7 @@ export default function ProcessRecordInputPage() {
   };
 
   // ===== 필수 입력 검사와 AI/직접 작성 분기 =====
+  // 최종 결과물 입력값 검사와 다음 화면에 넘길 기록 정보 구성
   const resultUrlError =
     hasAttemptedStart &&
     resultInputMode === "url" &&
@@ -324,18 +415,22 @@ export default function ProcessRecordInputPage() {
       : "";
 
   const finalResultInputError =
-    hasAttemptedStart &&
-    resultInputMode === "file" &&
-    resultFiles.length === 0
-      ? "최종 결과물 파일을 업로드해주세요."
-      : hasAttemptedStart &&
-          resultInputMode === "text" &&
-          !resultText.trim()
-        ? "최종 결과물 내용을 입력해주세요."
-        : "";
+    resultFileError ||
+    (resultInputMode === "file" &&
+    resultFiles.some(({ file }) => file.size >= MAX_UPLOAD_FILE_SIZE)
+      ? UPLOAD_FILE_SIZE_ERROR
+      : hasAttemptedStart && resultInputMode === "file" && resultFiles.length === 0
+        ? "최종 결과물 파일을 업로드해주세요."
+        : hasAttemptedStart && resultInputMode === "text" && !resultText.trim()
+          ? "최종 결과물 내용을 입력해주세요."
+          : "");
 
   const isFinalResultInputValid = () => {
-    if (resultInputMode === "file") return resultFiles.length > 0;
+    if (resultInputMode === "file")
+      return (
+        resultFiles.length > 0 &&
+        resultFiles[0].file.size < MAX_UPLOAD_FILE_SIZE
+      );
     if (resultInputMode === "text") return Boolean(resultText.trim());
     return isValidResultUrl(resultUrl);
   };
@@ -382,13 +477,18 @@ export default function ProcessRecordInputPage() {
     }
   };
 
-  // AI 자료가 있으면 분석 상태로, 없으면 제작 과정 편집으로 분기합니다.
-  // [API 연결] AI 분기에서는 processing 상태 변경을 실제 분석 요청/응답 처리로 교체합니다.
+  // AI 자료가 있으면 분석 상태로, 없으면 제작 과정 편집으로 분기함
+  // AI 방식 선택 시 분석 대기·완료 상태를 보여줌. 서버 분석을 연결하면 요청 결과로 상태를 갱신
   const handleStart = async () => {
     if (!isDraftLoaded) return;
     setHasAttemptedStart(true);
 
     if (!isFinalResultInputValid()) return;
+
+    if (method === "ai" && aiMaterialFilesSize >= MAX_UPLOAD_FILE_SIZE) {
+      setAiMaterialFileError(AI_MATERIAL_SIZE_ERROR);
+      return;
+    }
 
     if (!method || !(await saveInputBeforeContinuing())) return;
 
@@ -416,6 +516,11 @@ export default function ProcessRecordInputPage() {
 
     if (!isFinalResultInputValid()) return;
 
+    if (method === "ai" && aiMaterialFilesSize >= MAX_UPLOAD_FILE_SIZE) {
+      setAiMaterialFileError(AI_MATERIAL_SIZE_ERROR);
+      return;
+    }
+
     if (!method || !(await saveInputBeforeContinuing())) return;
 
     const recordInfo: RecordInfo = {
@@ -436,13 +541,28 @@ export default function ProcessRecordInputPage() {
     });
   };
 
-  // [API 연결] AI 자료 파일도 현재 브라우저 상태에만 추가됩니다. 실제 분석 API에 파일을 전달하는 업로드 처리를 연결합니다.
+  // 선택한 AI 자료를 입력 목록에 추가. 서버 분석을 연결하면 선택 파일도 분석 요청에 포함
   // 파일 자료 추가
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
+    const currentFileTotal = aiMaterials.reduce(
+      (total, material) => total + (material.file?.size ?? 0),
+      0,
+    );
+
+    if (
+      file.size >= MAX_UPLOAD_FILE_SIZE ||
+      currentFileTotal + file.size >= MAX_UPLOAD_FILE_SIZE
+    ) {
+      setAiMaterialFileError(AI_MATERIAL_SIZE_ERROR);
+      event.target.value = "";
+      return;
+    }
+
+    setAiMaterialFileError("");
     setAiMaterials((current) => [
       ...current,
       {
@@ -474,7 +594,8 @@ export default function ProcessRecordInputPage() {
     setIsExitDialogOpen(true);
   };
 
-  // 이동 목적지로 이동. 목적지가 없으면 이전 페이지로 이동
+  // 화면 이탈 처리: 선택한 주소로 이동하거나 이전 페이지로 돌아감
+  // 이동 목적지가 없으면 이전 페이지로 이동
   const navigateAfterExit = () => {
     if (pendingDestination !== null) {
       navigate(pendingDestination);
@@ -504,7 +625,7 @@ export default function ProcessRecordInputPage() {
     setIsDraftSaveOpen(true);
   };
 
-  // [API 연결] 현재는 IndexedDB 저장입니다. 서버 임시저장 endpoint와 연결할 지점입니다.
+  // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
   // 임시저장 처리
   const handleDraftSave = async () => {
     if (!isDraftLoaded) return;
@@ -576,7 +697,7 @@ export default function ProcessRecordInputPage() {
     return () => window.clearInterval(timerId);
   }, [analysisStatus]);
 
-  // [API 연결] 이 타이머는 분석 완료/실패를 흉내 냅니다. 실제 분석 API의 pending/success/error 응답으로 상태를 갱신합니다.
+  // 화면에 분석 진행 문구를 보여주는 임시 타이머. 서버 연결 후 실제 진행·완료·실패 응답을 사용
   useEffect(() => {
     if (analysisStatus !== "processing") return;
 
@@ -633,9 +754,11 @@ export default function ProcessRecordInputPage() {
           className="shrink-0"
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit()}
+          onBackClick={() => handleRequestExit("/home")}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftLoaded}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         {draftLoadFailed && (
@@ -662,15 +785,6 @@ export default function ProcessRecordInputPage() {
             }}
           >
             <div className="mx-auto flex w-full max-w-[920px] flex-col gap-moaft-gap-xl px-8">
-              <div className="min-h-[16px]">
-                {saveStatus && (
-                  <AutoSaveIndicator
-                    status={saveStatus}
-                    savedAtText={savedAtText}
-                  />
-                )}
-              </div>
-
               {/* 결과물 입력 */}
               <section className="flex flex-col gap-moaft-gap-l">
                 <div className="flex flex-wrap items-center gap-moaft-gap-s">
@@ -717,12 +831,6 @@ export default function ProcessRecordInputPage() {
                           onRemove={() => handleRemoveResultFile(id)}
                         />
                       ))}
-
-                      <TextButton
-                        label="파일 변경"
-                        underline={false}
-                        onClick={() => resultFileInputRef.current?.click()}
-                      />
                     </div>
                   ))}
 
@@ -889,6 +997,15 @@ export default function ProcessRecordInputPage() {
                         aria-label="AI 사용 기록 파일 업로드"
                       />
 
+                      {aiMaterialFileError && (
+                        <p
+                          role="alert"
+                          className="mt-moaft-gap-xs typo-ko-caption-regular text-fg-system-strong"
+                        >
+                          {aiMaterialFileError}
+                        </p>
+                      )}
+
                       {/* 추가한 AI 자료 목록 */}
                       {aiMaterials.length > 0 && (
                         <ul className="flex flex-col">
@@ -941,7 +1058,7 @@ export default function ProcessRecordInputPage() {
                 <ActionButton
                   label="시작하기"
                   variant="primary"
-                  size="S"
+                  size="L"
                   disabled={!isDraftLoaded}
                   onClick={handleStart}
                 />
@@ -1211,11 +1328,3 @@ export default function ProcessRecordInputPage() {
     </div>
   );
 }
-
-
-
-
-
-
-
-

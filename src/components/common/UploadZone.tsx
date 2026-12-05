@@ -122,7 +122,7 @@ export default function UploadZone({
       onDragOver={(event) => event.preventDefault()}
       onDrop={handleDrop}
       className={`
-        flex min-h-[240px] w-full flex-col
+        flex min-h-[200px] w-full flex-col
         items-center justify-center
         rounded-moaft-m p-moaft-padding-xxl
         ${stateClasses[currentState]}

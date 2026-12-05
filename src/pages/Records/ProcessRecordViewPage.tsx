@@ -22,7 +22,9 @@ import { getRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconBack from "../../assets/icons/IconBack.svg";
-import iconMeatball from "../../assets/icons/IconMeatball.svg";
+import iconBookmark from "../../assets/icons/IconBookmark.svg";
+import iconShare from "../../assets/icons/IconShare.svg";
+import iconMenu from "../../assets/icons/IconMenu.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 
 type ViewStep = ProcessStep & {
@@ -55,13 +57,14 @@ type StoredRecordData = Partial<RecordViewState> & {
   settingsState?: Partial<RecordViewState>;
 };
 
+// 공개 기록을 열었을 때 단계 목록의 첫 선택 항목을 정함
 function getInitialStepId(steps: ViewStep[]) {
   const processSteps = steps.filter((step) => !step.isFinal);
 
-  // Figma P06의 기본 선택 상태는 2단계예요.
-  return processSteps[1]?.id ?? processSteps[0]?.id ?? steps[0]?.id ?? "";
+  return processSteps[0]?.id ?? steps[0]?.id ?? "";
 }
 
+// 저장 시각을 화면에 표시할 날짜 문구로 바꿈
 function getDateLabel(updatedAt?: string) {
   if (!updatedAt)
     return new Date().toISOString().slice(0, 10).replaceAll("-", ".");
@@ -98,6 +101,9 @@ export default function ProcessRecordViewPage() {
   const [isLoading, setIsLoading] = useState(!record);
   const [loadError, setLoadError] = useState("");
 
+  // 주소로 받은 기록 ID와 화면 이동 중 전달받은 기록 정보
+  // 기록 상세 정보 불러오기: 현재는 브라우저 저장소에서 읽음
+  // 서버 기록 조회 기능 연결 후에는 이곳에서 주소의 기록 ID로 내용을 요청
   useEffect(() => {
     if (record) {
       setIsLoading(false);
@@ -169,6 +175,7 @@ export default function ProcessRecordViewPage() {
     };
   }, [record, recordId]);
 
+  // 최종 결과물과 제작 단계 미리보기 데이터
   const processSteps = useMemo(
     () => record?.steps.filter((step) => !step.isFinal) ?? [],
     [record?.steps],
@@ -191,6 +198,7 @@ export default function ProcessRecordViewPage() {
     return () => URL.revokeObjectURL(objectUrl);
   }, [finalFile, finalStep?.image]);
 
+  // 선택된 단계와 기록에 포함된 사용 도구 목록
   const selectedStep = processSteps.find((step) => step.id === selectedStepId);
 
   const tools = useMemo(
@@ -201,6 +209,7 @@ export default function ProcessRecordViewPage() {
     [record?.steps],
   );
 
+  // 이전 화면 이동과 공개 링크 복사
   const handleBack = () => {
     if (routeState?.from === "creation") {
       navigate("/library");
@@ -278,36 +287,73 @@ export default function ProcessRecordViewPage() {
             )}
           </div>
 
-          <div className="relative shrink-0">
-            <IconButton
-              icon={<img src={iconMeatball} alt="" />}
-              variant="fill"
-              ariaLabel="기록 메뉴"
-              onClick={() => setIsMoreMenuOpen((open) => !open)}
-              size="L"
-            />
+          {/* 북마크 수는 디자인 예시 값이며, 서버 연결 후 실제 수로 교체합니다. */}
+          <div className="flex shrink-0 items-center gap-moaft-gap-m">
+            <div
+              aria-label="북마크 23개"
+              className="flex items-center gap-moaft-gap-xs typo-ko-label-2-medium text-fg-neutral-title"
+            >
+              <img
+                src={iconBookmark}
+                alt=""
+                aria-hidden="true"
+                className="-mr-3 h-6 w-11 shrink-0"
+              />
+              <span>23</span>
+            </div>
 
-            {isMoreMenuOpen && (
-              <div className="absolute right-0 top-12 z-50 w-48 rounded-moaft-m border border-border-neutral-weak bg-surface-light p-moaft-padding-s shadow-lg">
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
-                >
-                  공유 링크 복사
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoreMenuOpen(false);
-                    navigate(`/records/${recordId}/edit`, { state: record });
-                  }}
-                  className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
-                >
-                  기록 수정
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              aria-label="공유 링크 복사"
+              onClick={handleCopyLink}
+              className="ml-[5px] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+            >
+              <img
+                src={iconShare}
+                alt=""
+                aria-hidden="true"
+                className="h-6 w-11 shrink-0"
+              />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="기록 메뉴"
+                aria-expanded={isMoreMenuOpen}
+                onClick={() => setIsMoreMenuOpen((open) => !open)}
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+              >
+                <img
+                  src={iconMenu}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-6 w-[34px] shrink-0"
+                />
+              </button>
+
+              {isMoreMenuOpen && (
+                <div className="absolute right-0 top-12 z-50 w-48 rounded-moaft-m border border-border-neutral-weak bg-surface-light p-moaft-padding-s shadow-lg">
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
+                  >
+                    공유 링크 복사
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      navigate(`/records/${recordId}/edit`, { state: record });
+                    }}
+                    className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
+                  >
+                    기록 수정
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -488,8 +534,8 @@ export default function ProcessRecordViewPage() {
 
                   <div className="mt-10 grid grid-cols-[448px_420px] gap-6">
                     <section className="min-w-0">
-                      <h3 className="mb-3 typo-ko-label-1-regular text-fg-neutral-description">
-                        단계별 결과물
+                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                        {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                       </h3>
                       <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
                         <ResultFilePreview
