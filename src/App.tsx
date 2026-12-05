@@ -8,9 +8,13 @@ import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
-import AIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultPage";
+import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
+import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
+import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
+import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
+import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
 import ShareRecordPage from "./pages/Records/ShareRecordPage";
 import SignUpPage from "./pages/auth/SignUpPage";
@@ -50,14 +54,27 @@ export default function App() {
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
         <Route path="/records/new" element={<ProcessRecordInputPage />} />
+        <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
         <Route
           path="/records/new/ai-review"
           element={<AIAnalysisResultPage />}
         />
+        <Route
+          path="/records/variation/new/ai-review"
+          element={<VariationRecordAiReviewPage />}
+        />
         <Route path="/records/new/edit" element={<ProcessRecordEditPage />} />
+        <Route
+          path="/records/variation/new/edit"
+          element={<VariationRecordEditPage />}
+        />
         <Route
           path="/records/new/settings"
           element={<ProcessRecordSettingsPage />}
+        />
+        <Route
+          path="/records/variation/new/settings"
+          element={<VariationRecordSettingsPage />}
         />
         <Route
           path="/records/:recordId/edit"

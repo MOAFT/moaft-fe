@@ -21,6 +21,7 @@ type ComboboxProps = {
   showCaption?: boolean;
   disabled?: boolean;
   className?: string;
+  freeEntry?: boolean; // 매칭 결과 없을 때 입력값을 직접 옵션으로 등록 가능
 } & (
   | {
       selection?: "single";
@@ -45,6 +46,7 @@ export default function Combobox(props: ComboboxProps) {
     showCaption = true,
     disabled = false,
     className = "",
+    freeEntry = false,
   } = props;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -261,31 +263,60 @@ export default function Combobox(props: ComboboxProps) {
               }
             }}
           >
-            <SelectMenu
-              className="w-full!"
-              state={
-                filteredOptions.length ? "default" : "empty"
-              }
-            >
-              {filteredOptions.map((option) => (
-                <SelectOption
-                  key={option.value}
-                  label={option.label}
+            {(() => {
+              const trimmedSearch = inputValue.trim();
+              const showFreeEntry =
+                freeEntry &&
+                trimmedSearch.length > 0 &&
+                filteredOptions.length === 0 &&
+                !(multiple && selectedValues.includes(trimmedSearch));
+
+              return (
+                <SelectMenu
+                  className="w-full!"
                   state={
-                    option.disabled
-                      ? "disabled"
-                      : (
-                          multiple
-                            ? selectedValues.includes(option.value)
-                            : inputValue === option.label
-                        )
-                        ? "selected"
-                        : "default"
+                    filteredOptions.length || showFreeEntry ? "default" : "empty"
                   }
-                  onClick={() => handleSelect(option)}
-                />
-              ))}
-            </SelectMenu>
+                >
+                  {filteredOptions.map((option) => (
+                    <SelectOption
+                      key={option.value}
+                      label={option.label}
+                      state={
+                        option.disabled
+                          ? "disabled"
+                          : (
+                              multiple
+                                ? selectedValues.includes(option.value)
+                                : inputValue === option.label
+                            )
+                          ? "selected"
+                          : "default"
+                      }
+                      onClick={() => handleSelect(option)}
+                    />
+                  ))}
+                  {showFreeEntry && (
+                    <SelectOption
+                      label={trimmedSearch}
+                      state="default"
+                      onClick={() => {
+                        if (props.selection === "multiple") {
+                          props.onChange([...props.value, trimmedSearch]);
+                          setSearch("");
+                          inputRef.current?.focus();
+                          setIsOpen(true);
+                        } else {
+                          props.onChange(trimmedSearch);
+                          inputRef.current?.focus();
+                          setIsOpen(false);
+                        }
+                      }}
+                    />
+                  )}
+                </SelectMenu>
+              );
+            })()}
           </div>
         )}
       </div>
