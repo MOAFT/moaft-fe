@@ -9,7 +9,7 @@ import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
-import AIAnalysisResultPage from "./pages/Records/AIAnalysisResultPage";
+import ProcessRecordAIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultPage";
 import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
@@ -57,7 +57,7 @@ export default function App() {
         <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
         <Route
           path="/records/new/ai-review"
-          element={<AIAnalysisResultPage />}
+          element={<ProcessRecordAIAnalysisResultPage />}
         />
         <Route
           path="/records/variation/new/ai-review"
