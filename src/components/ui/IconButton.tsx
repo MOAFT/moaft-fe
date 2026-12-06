@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 type IconButtonProps = {
@@ -36,7 +35,7 @@ export default function IconButton({
   const variantClass =
     variant === "fill"
       ? "bg-gray-700 enabled:hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]"
-      : "bg-transparent enabled:hover:bg-fill-state-hover";
+      : "bg-transparent enabled:hover:bg-fill-state-hover enabled:hover:rounded-moaft-s";
 
   return (
     <button
