@@ -217,7 +217,7 @@ export default function VariationRecordEditPage() {
 
   if (loadState !== "ready") {
     return (
-      <main className="flex flex-col items-start gap-moaft-gap-s p-moaft-padding-xl">
+      <main className="flex min-h-dvh flex-col items-start gap-moaft-gap-s bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           {loadState === "loading"
             ? "편집할 내용을 불러오는 중이에요."

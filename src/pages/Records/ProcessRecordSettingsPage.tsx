@@ -462,7 +462,7 @@ export default function ProcessRecordSettingsPage() {
 
   if (isLoading) {
     return (
-      <main className="p-moaft-padding-xl">
+      <main className="min-h-dvh bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           기록 정보를 불러오는 중이에요.
         </p>
@@ -472,7 +472,7 @@ export default function ProcessRecordSettingsPage() {
 
   if (!pageState) {
     return (
-      <main className="p-moaft-padding-xl">
+      <main className="min-h-dvh bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           기록 정보를 불러오지 못했어요. 이전 화면으로 돌아가 다시 시도해주세요.
         </p>
@@ -598,7 +598,7 @@ export default function ProcessRecordSettingsPage() {
           </aside>
 
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,

@@ -139,7 +139,7 @@ export default function VariationRecordAiReviewPage() {
 
   if (loadState !== "ready" || !selectedStep) {
     return (
-      <main className="flex flex-col items-start gap-moaft-gap-s p-moaft-padding-xl">
+      <main className="flex min-h-dvh flex-col items-start gap-moaft-gap-s bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           {loadState === "loading"
             ? "분석 결과를 불러오는 중이에요."

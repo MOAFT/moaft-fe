@@ -248,7 +248,7 @@ export default function ProcessRecordViewPage() {
 
   if (isLoading) {
     return (
-      <main className="p-moaft-padding-xl">
+      <main className="min-h-dvh bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           기록을 불러오는 중이에요.
         </p>
@@ -258,7 +258,7 @@ export default function ProcessRecordViewPage() {
 
   if (!record || loadError) {
     return (
-      <main className="p-moaft-padding-xl">
+      <main className="min-h-dvh bg-surface-subtle p-moaft-padding-xl">
         <p className="typo-ko-body-regular text-fg-neutral-description">
           {loadError || "기록 정보를 불러오지 못했어요."}
         </p>
@@ -405,7 +405,7 @@ export default function ProcessRecordViewPage() {
                 behavior: "auto",
               });
             }}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto"
           >
             <div className="w-full px-moaft-padding-xxl py-[60px]">
               {showFinalResult ? (
