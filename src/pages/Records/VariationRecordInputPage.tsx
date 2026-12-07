@@ -365,7 +365,7 @@ export default function VariationRecordInputPage() {
 
         {analysisStatus === "idle" && (
         <main
-          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain py-moaft-padding-xl"
+          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain py-moaft-padding-xxl"
           onWheel={(event) => {
             event.currentTarget.scrollBy({ top: event.deltaY, behavior: "auto" });
           }}

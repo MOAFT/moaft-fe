@@ -1102,7 +1102,7 @@ export default function ProcessRecordEditPage() {
           </aside>
 
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,

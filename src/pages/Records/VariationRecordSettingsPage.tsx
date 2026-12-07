@@ -149,7 +149,7 @@ export default function VariationRecordSettingsPage() {
 
           {/* 오른쪽 콘텐츠 영역 */}
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <div className="grid grid-cols-2 gap-moaft-gap-l">

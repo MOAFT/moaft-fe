@@ -232,7 +232,7 @@ export default function VariationRecordAiReviewPage() {
 
           {/* 오른쪽 콘텐츠 영역 */}
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <div className="flex flex-col gap-moaft-gap-xl">

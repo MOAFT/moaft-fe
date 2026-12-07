@@ -795,7 +795,7 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xl"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,

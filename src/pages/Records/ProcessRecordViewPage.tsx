@@ -407,7 +407,7 @@ export default function ProcessRecordViewPage() {
             }}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto"
           >
-            <div className="w-full px-moaft-padding-xxl py-[60px]">
+            <div className="w-full px-moaft-padding-xxl py-moaft-padding-xxl">
               {showFinalResult ? (
                 <>
                   <div className="flex min-h-[60px] items-center justify-between rounded-moaft-m bg-surface-light px-moaft-padding-l">

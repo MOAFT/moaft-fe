@@ -157,7 +157,7 @@ export default function VariationRecordViewPage() {
             />
           </aside>
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-[60px]">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl">
             <div className="grid grid-cols-2 gap-moaft-gap-l">
               <VariationCompareItem
                 variation={leftVariation}
