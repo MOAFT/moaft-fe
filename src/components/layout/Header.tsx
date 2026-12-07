@@ -73,7 +73,7 @@ export default function Header({
       )}
 
       {/* 오른쪽 액션 영역 */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-m">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-l">
         {isRecord ? (
           <>
             {saveStatus && (
