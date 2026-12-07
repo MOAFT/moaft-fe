@@ -23,6 +23,7 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 import Badge from "../../components/ui/Badge";
 import SumBox from "../../components/record/SumBox";
 import PromptHeader from "../../components/record/PromptHeader";
+import { ROUTES } from "../../routes";
 
 type PreviewStep = ProcessStep & {
   tool: string[];
@@ -365,7 +366,7 @@ export default function ProcessRecordSettingsPage() {
         return;
       }
     }
-    navigate("/records/process/new/edit", { state: pageState });
+    navigate(ROUTES.process.edit, { state: pageState });
   };
 
   const handleOpenDraftSave = () => {
@@ -802,11 +803,11 @@ export default function ProcessRecordSettingsPage() {
             onCopyLink={handleCopyShareLink}
             onStartNew={() => {
               setIsSaveCompleteOpen(false);
-              navigate("/records/process/new");
+              navigate(ROUTES.process.input);
             }}
             onViewRecord={() => {
               setIsSaveCompleteOpen(false);
-              navigate(`/records/${draftId}`, {
+              navigate(ROUTES.record.detail(draftId), {
                 state: {
                   ...pageState,
                   draftId,

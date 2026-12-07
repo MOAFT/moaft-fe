@@ -33,6 +33,7 @@ import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png"
 import iconText from "../../assets/icons/IconText.svg";
 import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
+import { ROUTES } from "../../routes";
 
 type EditableStep = ProcessStep & {
   tool: string[];
@@ -615,10 +616,10 @@ export default function ProcessRecordEditPage() {
     }
 
     navigate(
-      routeState?.returnTo === "/records/process/new"
-        ? `/records/process/new?draftId=${encodeURIComponent(draftId)}`
+      routeState?.returnTo === ROUTES.process.input
+        ? ROUTES.process.inputWithDraft(draftId)
         : (routeState?.returnTo ??
-            `/records/process/new?draftId=${encodeURIComponent(draftId)}`),
+            ROUTES.process.inputWithDraft(draftId)),
       {
         state: { ...(routeState ?? {}), draftId },
       },
@@ -814,7 +815,7 @@ export default function ProcessRecordEditPage() {
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
 
-    navigate("/records/process/new/settings", {
+    navigate(ROUTES.process.settings, {
       state: {
         ...(routeState ?? {}),
         draftId,
@@ -843,10 +844,10 @@ export default function ProcessRecordEditPage() {
           onStep1Click={() =>
             handleRequestExit(
               "backToOrganize",
-              routeState?.returnTo === "/records/process/new"
-                ? `/records/process/new?draftId=${encodeURIComponent(draftId)}`
+              routeState?.returnTo === ROUTES.process.input
+                ? ROUTES.process.inputWithDraft(draftId)
                 : (routeState?.returnTo ??
-                    `/records/process/new?draftId=${encodeURIComponent(draftId)}`),
+                    ROUTES.process.inputWithDraft(draftId)),
             )
           }
           saveDisabled={!isDraftReady}

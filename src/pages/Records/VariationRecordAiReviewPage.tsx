@@ -9,6 +9,7 @@ import ActionButton from "../../components/ui/ActionButton";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconFlash from "../../assets/icons/IconFlash.svg";
+import { ROUTES } from "../../routes";
 
 type VariationStep = {
   id: string;
@@ -93,7 +94,7 @@ export default function VariationRecordAiReviewPage() {
   };
 
   const handleNext = () => {
-    navigate("/records/variation/new/edit");
+    navigate(ROUTES.variation.edit);
   };
 
   const handleRetryAnalysis = () => {

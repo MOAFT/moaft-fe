@@ -19,6 +19,7 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
+import { ROUTES } from "../../routes";
 
 const categoryOptionsByType: Record<string, string[]> = {
   이미지: ["일러스트", "3D 이미지", "사진·실사", "그래픽·포스터", "캐릭터", "UI·디자인", "기타"],
@@ -157,7 +158,7 @@ export default function VariationRecordEditPage() {
   };
 
   const handleNext = () => {
-    navigate("/records/variation/new/settings");
+    navigate(ROUTES.variation.settings);
   };
 
   return (
@@ -466,7 +467,7 @@ export default function VariationRecordEditPage() {
           title="기록 정리로 돌아가시겠어요?"
           description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
           primaryLabel="실행하기"
-          onPrimaryClick={() => navigate("/records/variation/new/ai-review")}
+          onPrimaryClick={() => navigate(ROUTES.variation.aiReview)}
           onClose={() => setIsBackToOrganizeOpen(false)}
         />
       )}

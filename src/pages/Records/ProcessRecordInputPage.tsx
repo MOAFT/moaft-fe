@@ -30,6 +30,7 @@ import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
 import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
+import { ROUTES } from "../../routes";
 
 // 작업 내용 입력 화면: 결과물, AI 분석 자료, 작업 방식을 입력
 const MAX_UPLOAD_FILE_SIZE = 50 * 1024 * 1024;
@@ -501,7 +502,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/process/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: { recordInfo, draftId },
     });
   };
@@ -526,7 +527,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/process/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: {
         recordInfo,
         draftId,
@@ -716,7 +717,7 @@ export default function ProcessRecordInputPage() {
     };
 
     const timeoutId = window.setTimeout(() => {
-      navigate("/records/process/new/ai-review", {
+      navigate(ROUTES.process.aiReview, {
         state: { recordInfo, draftId },
       });
     }, 1000);

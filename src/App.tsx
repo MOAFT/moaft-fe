@@ -18,6 +18,7 @@ import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettings
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
 import ShareRecordPage from "./pages/Records/ShareRecordPage";
 import SignUpPage from "./pages/auth/SignUpPage";
+import { ROUTES } from "./routes";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -53,34 +54,34 @@ export default function App() {
         <Route path="/library" element={<LibraryPlaceholder />} />
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
-        <Route path="/records/process/new" element={<ProcessRecordInputPage />} />
-        <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
+        <Route path={ROUTES.process.input} element={<ProcessRecordInputPage />} />
+        <Route path={ROUTES.variation.input} element={<VariationRecordInputPage />} />
         <Route
-          path="/records/process/new/ai-review"
+          path={ROUTES.process.aiReview}
           element={<ProcessRecordAIAnalysisResultPage />}
         />
         <Route
-          path="/records/variation/new/ai-review"
+          path={ROUTES.variation.aiReview}
           element={<VariationRecordAiReviewPage />}
         />
-        <Route path="/records/process/new/edit" element={<ProcessRecordEditPage />} />
+        <Route path={ROUTES.process.edit} element={<ProcessRecordEditPage />} />
         <Route
-          path="/records/variation/new/edit"
+          path={ROUTES.variation.edit}
           element={<VariationRecordEditPage />}
         />
         <Route
-          path="/records/process/new/settings"
+          path={ROUTES.process.settings}
           element={<ProcessRecordSettingsPage />}
         />
         <Route
-          path="/records/variation/new/settings"
+          path={ROUTES.variation.settings}
           element={<VariationRecordSettingsPage />}
         />
         <Route
-          path="/records/:recordId/edit"
+          path={ROUTES.record.editPattern}
           element={<ProcessRecordEditPage />}
         />
-        <Route path="/records/:recordId" element={<ProcessRecordViewPage />} />
+        <Route path={ROUTES.record.detailPattern} element={<ProcessRecordViewPage />} />
         <Route
           path="/share/:shareId"
           element={<ShareRecordPage />}

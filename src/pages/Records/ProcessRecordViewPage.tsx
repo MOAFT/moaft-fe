@@ -26,6 +26,7 @@ import iconBookmark from "../../assets/icons/IconBookmark.svg";
 import iconShare from "../../assets/icons/IconShare.svg";
 import iconMenu from "../../assets/icons/IconMenu.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import { ROUTES } from "../../routes";
 
 type ViewStep = ProcessStep & {
   image?: string;
@@ -345,7 +346,7 @@ export default function ProcessRecordViewPage() {
                     type="button"
                     onClick={() => {
                       setIsMoreMenuOpen(false);
-                      navigate(`/records/${recordId}/edit`, { state: record });
+                      navigate(ROUTES.record.edit(recordId), { state: record });
                     }}
                     className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
                   >

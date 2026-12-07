@@ -26,6 +26,7 @@ import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import { ROUTES } from "../../routes";
 
 type PreviewStep = {
   id: string;
@@ -576,14 +577,14 @@ export default function AIAnalysisResultPage() {
       return;
     }
 
-    navigate("/records/process/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: {
         recordInfo,
         draftId,
         processSteps,
         selectedResultsByStep,
         stepOrder: processSteps.map((step) => step.id),
-        returnTo: "/records/process/new/ai-review",
+        returnTo: ROUTES.process.aiReview,
       },
     });
   };
@@ -690,7 +691,7 @@ export default function AIAnalysisResultPage() {
           breadcrumbType="step1"
           onBackClick={() =>
             handleRequestExit(
-              `/records/process/new?draftId=${encodeURIComponent(draftId)}`,
+              ROUTES.process.inputWithDraft(draftId),
             )
           }
           onSaveClick={handleOpenDraftSave}

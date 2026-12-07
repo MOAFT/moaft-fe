@@ -25,6 +25,7 @@ import iconFile from "../../assets/icons/IconFile.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconSearch from "../../assets/icons/IconSearch.svg";
+import { ROUTES } from "../../routes";
 
 const MAX_FILES = 10;
 const PREVIEW_LIMIT = 6;
@@ -163,11 +164,11 @@ export default function VariationRecordInputPage() {
       setAnalysisStatus("processing");
       return;
     }
-    navigate("/records/variation/new/ai-review");
+    navigate(ROUTES.variation.aiReview);
   };
 
   const handleDirectEdit = () => {
-    navigate("/records/variation/new/edit");
+    navigate(ROUTES.variation.edit);
   };
 
   useEffect(() => {
@@ -218,7 +219,7 @@ export default function VariationRecordInputPage() {
   useEffect(() => {
     if (analysisStatus !== "completed") return;
     const timeoutId = window.setTimeout(() => {
-      navigate("/records/variation/new/ai-review");
+      navigate(ROUTES.variation.aiReview);
     }, 1000);
     return () => window.clearTimeout(timeoutId);
   }, [analysisStatus, navigate]);
