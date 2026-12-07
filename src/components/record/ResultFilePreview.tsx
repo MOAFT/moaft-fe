@@ -208,11 +208,12 @@ export default function ResultFilePreview({
     </>
   ) : null;
 
+  // 결과물 영역의 공통 틀: 파일 종류와 상관없이 흰 배경으로 통일
+  const rootClassName = `group relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`;
+
   if (!file) {
     return (
-      <div
-        className={`group relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}
-      >
+      <div className={rootClassName}>
         {src ? (
           onImageClick ? (
             <button
@@ -227,7 +228,7 @@ export default function ResultFilePreview({
             <img src={src} alt={alt} className="size-full object-contain" />
           )
         ) : (
-          <div className="flex size-full items-center justify-center bg-surface-light">
+          <div className="flex size-full items-center justify-center">
             <p className="typo-ko-body-regular text-fg-neutral-description">
               미리볼 파일이 없어요.
             </p>
@@ -241,9 +242,7 @@ export default function ResultFilePreview({
   }
 
   return (
-    <div
-      className={`group relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}
-    >
+    <div className={rootClassName}>
       {previewKind === "image" &&
         previewSrc &&
         (onImageClick ? (
