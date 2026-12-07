@@ -416,7 +416,6 @@ export default function ProcessRecordViewPage() {
                     </h2>
                     <TextButton
                       label="최종 결과물 닫기"
-                      underline={false}
                       onClick={() => setShowFinalResult(false)}
                     />
                   </div>

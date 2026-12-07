@@ -177,7 +177,6 @@ export default function PromptCard({
               <div className="relative z-10 flex min-h-[44px] w-full items-end justify-end">
                 <TextButton
                   label={isCollapsed ? "전체보기" : "접기"}
-                  underline={false}
                   trailingIcon={
                     <img
                       src={isCollapsed ? iconDown : iconUp}
@@ -208,7 +207,6 @@ export default function PromptCard({
         <div className="flex w-full justify-end opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <TextButton
             label="삭제"
-            underline={false}
             trailingIcon={<img src={iconTrash} alt="" aria-hidden="true" />}
             onClick={onDelete}
           />

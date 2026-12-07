@@ -27,7 +27,7 @@ export default function UploadProgressModal({ onCancel }: UploadProgressModalPro
         <p id={titleId} className="typo-ko-heading-2-semibold text-fg-neutral-title">
           업로드 중...
         </p>
-        <TextButton label="취소하기" underline onClick={onCancel} />
+        <TextButton label="취소하기" onClick={onCancel} />
       </div>
     </Modal>
   );

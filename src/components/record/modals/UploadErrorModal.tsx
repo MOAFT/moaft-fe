@@ -61,7 +61,7 @@ export default function UploadErrorModal({
             <img src={iconError} alt="" aria-hidden="true" className="size-6 shrink-0" />
             오류 코드 {errorCode}
           </p>
-          <TextButton label="문의하기" underline onClick={onInquiry} />
+          <TextButton label="문의하기" onClick={onInquiry} />
         </div>
       </UploadSummaryCard>
 

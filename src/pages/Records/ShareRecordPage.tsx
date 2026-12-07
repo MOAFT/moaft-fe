@@ -371,7 +371,6 @@ export default function SharedRecordPage() {
 
                     <TextButton
                       label="최종 결과물 닫기"
-                      underline={false}
                       onClick={() =>
                         setSelectedStepId(processSteps[0]?.id ?? "")
                       }

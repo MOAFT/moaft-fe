@@ -65,7 +65,6 @@ export default function UploadCompleteModal({
             <div className="shrink-0 whitespace-nowrap">
               <TextButton
                 label={isLinkCopied ? "복사 완료" : "링크 복사"}
-                underline
                 onClick={onCopyLink}
               />
             </div>
@@ -74,7 +73,7 @@ export default function UploadCompleteModal({
       </UploadSummaryCard>
 
       <div className="flex items-center justify-end gap-moaft-gap-l">
-        <TextButton label="새 기록 시작하기" underline={false} onClick={onStartNew} />
+        <TextButton label="새 기록 시작하기" onClick={onStartNew} />
         <ActionButton label="기록 보러가기" size="M" onClick={onViewRecord} />
       </div>
     </Modal>

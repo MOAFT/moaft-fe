@@ -475,7 +475,6 @@ export default function VariationRecordInputPage() {
                               }}
                             />
                           }
-                          underline={false}
                           onClick={() => setShowAllFiles((v) => !v)}
                         />
                       </div>
