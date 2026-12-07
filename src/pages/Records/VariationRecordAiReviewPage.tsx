@@ -83,6 +83,12 @@ export default function VariationRecordAiReviewPage() {
     loadState === "ready" && Boolean(draftId),
   );
 
+  // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 내용을 저장
+  const leaveToHome = async () => {
+    if (draftId) await saveNow();
+    navigate(ROUTES.home);
+  };
+
   const steps = analysis;
   const selectedStep = steps.find((s) => s.id === selectedStepId) ?? steps[0];
   const checkedCount = checkedStepIds.size;
@@ -157,7 +163,7 @@ export default function VariationRecordAiReviewPage() {
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step1"
-          onBackClick={() => navigate(-1)}
+          onBackClick={() => void leaveToHome()}
           onSaveClick={() => void saveNow()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}

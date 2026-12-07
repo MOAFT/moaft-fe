@@ -828,7 +828,7 @@ export default function ProcessRecordEditPage() {
         <Header
           type="record"
           breadcrumbType="step2"
-          onBackClick={() => handleRequestExit("exit")}
+          onBackClick={() => handleRequestExit("exit", ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}

@@ -773,7 +773,7 @@ export default function ProcessRecordInputPage() {
           className="shrink-0"
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit("/home")}
+          onBackClick={() => handleRequestExit(ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftLoaded}
           saveStatus={saveStatus}

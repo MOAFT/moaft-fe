@@ -171,6 +171,12 @@ export default function VariationRecordEditPage() {
     loadState === "ready" && Boolean(draftId),
   );
 
+  // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 내용을 저장
+  const leaveToHome = async () => {
+    if (draftId) await saveNow();
+    navigate(ROUTES.home);
+  };
+
   const selectedVariation =
     variations.find((v) => v.id === selectedVariationId) ?? variations[0];
   const activeVariation =
@@ -240,7 +246,7 @@ export default function VariationRecordEditPage() {
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step2"
-          onBackClick={() => navigate(-1)}
+          onBackClick={() => void leaveToHome()}
           onStep1Click={() => setIsBackToOrganizeOpen(true)}
           onSaveClick={() => void saveNow()}
           saveStatus={saveStatus}

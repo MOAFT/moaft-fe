@@ -356,7 +356,8 @@ export default function ProcessRecordSettingsPage() {
     }
   };
 
-  const handleBack = async () => {
+  // 바뀐 설정을 저장한 뒤 이동. 저장에 실패하면 이동하지 않음
+  const leaveAfterSave = async (destination: () => void) => {
     if (isSettingsReady && settingsChanged()) {
       settingsAutosave.current?.abort();
       try {
@@ -367,8 +368,15 @@ export default function ProcessRecordSettingsPage() {
         return;
       }
     }
-    navigate(ROUTES.process.edit, { state: pageState });
+    destination();
   };
+
+  // [<] 기록하기 화면을 나가 홈으로 이동
+  const handleBack = () => leaveAfterSave(() => navigate(ROUTES.home));
+
+  // 단계 표시의 [내용 편집하기]: 편집 화면으로 돌아감
+  const handleBackToEdit = () =>
+    leaveAfterSave(() => navigate(ROUTES.process.edit, { state: pageState }));
 
   const handleOpenDraftSave = () => {
     if (!isSettingsReady || isUploading) return;
@@ -499,7 +507,7 @@ export default function ProcessRecordSettingsPage() {
           type="record"
           breadcrumbType="step3"
           onBackClick={handleBack}
-          onStep2Click={handleBack}
+          onStep2Click={handleBackToEdit}
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}

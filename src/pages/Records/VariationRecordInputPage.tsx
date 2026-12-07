@@ -240,6 +240,12 @@ export default function VariationRecordInputPage() {
     isDraftLoaded && analysisStatus === "idle",
   );
 
+  // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 입력값을 저장
+  const leaveToHome = async () => {
+    await saveNow();
+    navigate(ROUTES.home);
+  };
+
   // AI 분석 결과를 저장하고 기록 정리 화면으로 이동
   // [API 연결] createMockVariationAnalysis 대신 서버 분석 결과를 저장합니다.
   const goToReview = useCallback(async () => {
@@ -356,7 +362,7 @@ export default function VariationRecordInputPage() {
           breadcrumbType="step1"
           onBackClick={() => {
             if (analysisStatus === "processing") return;
-            navigate(-1);
+            void leaveToHome();
           }}
           onSaveClick={() => void saveNow()}
           saveStatus={saveStatus}

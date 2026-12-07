@@ -559,11 +559,7 @@ export default function ProcessRecordAiReviewPage() {
         <Header
           type="record"
           breadcrumbType="step1"
-          onBackClick={() =>
-            handleRequestExit(
-              ROUTES.process.inputWithDraft(draftId),
-            )
-          }
+          onBackClick={() => handleRequestExit(ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftReady}
           saveStatus={saveStatus}

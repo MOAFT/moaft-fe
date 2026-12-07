@@ -75,6 +75,12 @@ export default function VariationRecordSettingsPage() {
     loadState === "ready" && Boolean(draftId),
   );
 
+  // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 내용을 저장
+  const leaveToHome = async () => {
+    if (draftId) await saveNow();
+    navigate(ROUTES.home);
+  };
+
   // [API 연결] 업로드 API. 지금은 브라우저 저장소에 업로드 시각을 남기고 기록 상세로 이동
   const handleUpload = async () => {
     if (!draftId) return;
@@ -114,7 +120,7 @@ export default function VariationRecordSettingsPage() {
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step3"
-          onBackClick={() => navigate(-1)}
+          onBackClick={() => void leaveToHome()}
           onSaveClick={() => void saveNow()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
