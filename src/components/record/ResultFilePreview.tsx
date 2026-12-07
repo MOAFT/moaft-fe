@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import TextButton from "../ui/TextButton";
+import CheckBox from "../ui/CheckBox";
 
 type ResultFilePreviewProps = {
   file?: File;
@@ -8,6 +9,11 @@ type ResultFilePreviewProps = {
   className?: string;
   onChangeFile?: () => void;
   onImageClick?: () => void;
+  // 전달하면 마우스를 올렸을 때 어두운 오버레이와 [대표] 체크박스·[파일 변경]을 표시 (생성 모음 편집)
+  representative?: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+  };
 };
 
 type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file";
@@ -108,6 +114,7 @@ export default function ResultFilePreview({
   className = "",
   onChangeFile,
   onImageClick,
+  representative,
 }: ResultFilePreviewProps) {
   const [createdSrc, setCreatedSrc] = useState("");
   const [textContent, setTextContent] = useState("");
@@ -165,18 +172,46 @@ export default function ResultFilePreview({
       ? "right-moaft-padding-m top-moaft-padding-m"
       : "bottom-moaft-padding-m right-moaft-padding-m";
 
+  // 파일 변경 버튼·대표 체크박스·오버레이는 마우스를 올리거나 키보드로 포커스했을 때만 표시
+  const hoverOnlyClass =
+    "opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100";
+
+  // 조작할 버튼이 있을 때 마우스를 올리면 결과물 위에 어두운 오버레이를 깜
+  const hoverOverlay =
+    onChangeFile || representative ? (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 bg-fill-layer-overlay ${hoverOnlyClass}`}
+      />
+    ) : null;
+
   const changeFileButton = onChangeFile ? (
     <div
-      className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light`}
+      className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light ${hoverOnlyClass}`}
     >
       <TextButton label="파일 변경" underline={false} onClick={onChangeFile} />
     </div>
   ) : null;
 
+  const representativeControl = representative ? (
+    <>
+      <div
+        className={`absolute left-moaft-padding-l top-moaft-padding-l z-10 ${hoverOnlyClass}`}
+      >
+        <CheckBox
+          label="대표"
+          inverse
+          checked={representative.checked}
+          onChange={representative.onChange}
+        />
+      </div>
+    </>
+  ) : null;
+
   if (!file) {
     return (
       <div
-        className={`relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}
+        className={`group relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}
       >
         {src ? (
           onImageClick ? (
@@ -198,6 +233,8 @@ export default function ResultFilePreview({
             </p>
           </div>
         )}
+        {hoverOverlay}
+        {representativeControl}
         {changeFileButton}
       </div>
     );
@@ -205,7 +242,7 @@ export default function ResultFilePreview({
 
   return (
     <div
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}
+      className={`group relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}
     >
       {previewKind === "image" &&
         previewSrc &&
@@ -308,6 +345,8 @@ export default function ResultFilePreview({
         </div>
       )}
 
+      {hoverOverlay}
+      {representativeControl}
       {changeFileButton}
     </div>
   );

@@ -627,7 +627,7 @@ export default function ProcessRecordSettingsPage() {
             </div>
 
             {selectedStep && (
-              <div className="mt-[40px] grid grid-cols-[448px_420px] items-start gap-moaft-gap-l">
+              <div className="mt-[40px] grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
                 <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
                     {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
@@ -668,7 +668,7 @@ export default function ProcessRecordSettingsPage() {
                   )}
                 </section>
 
-                <section className="flex w-[420px] flex-col gap-moaft-gap-m">
+                <section className="flex w-[500px] flex-col gap-moaft-gap-m">
                   <h3 className="typo-ko-body-regular text-fg-neutral-description">
                     {selectedStep.isFinal ? "AI 정리 자료" : "프롬프트 및 설명"}
                   </h3>

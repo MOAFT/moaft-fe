@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
@@ -7,6 +7,7 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import Header from "../../components/layout/Header";
 import ActionButton from "../../components/ui/ActionButton";
 import HashtagModal from "../../components/record/modals/HashtagModal";
+import Dialog from "../../components/ui/Dialog";
 import Select from "../../components/ui/Select";
 import Combobox from "../../components/ui/Combobox";
 import TagChip from "../../components/ui/TagChip";
@@ -14,6 +15,7 @@ import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import StepListItem from "../../components/record/StepListItem";
 import UploadZone from "../../components/record/UploadZone";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
@@ -104,7 +106,12 @@ export default function VariationRecordEditPage() {
   const [category, setCategory] = useState("");
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
+  // [기록 정리하기] 탭을 눌렀을 때 표시하는 확인 모달
+  const [isBackToOrganizeOpen, setIsBackToOrganizeOpen] = useState(false);
   const [activeVariationId, setActiveVariationId] = useState<string | null>(null);
+  // 대표 결과물로 선택한 베리에이션. 한 번에 하나만 선택할 수 있음
+  const [representativeId, setRepresentativeId] = useState<string | null>(null);
+  const resultFileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedVariation =
     variations.find((v) => v.id === selectedVariationId) ?? variations[0];
@@ -134,6 +141,7 @@ export default function VariationRecordEditPage() {
     const idx = variations.findIndex((v) => v.id === id);
     const nextVariations = variations.filter((v) => v.id !== id);
     setVariations(nextVariations);
+    if (representativeId === id) setRepresentativeId(null);
     if (selectedVariationId === id) {
       setSelectedVariationId(nextVariations[Math.max(0, idx - 1)]?.id ?? "");
     }
@@ -142,6 +150,7 @@ export default function VariationRecordEditPage() {
   const handleReset = () => {
     setVariations(INITIAL_VARIATIONS);
     setSelectedVariationId(INITIAL_VARIATIONS[0].id);
+    setRepresentativeId(null);
     setTitle("");
     setCategory("");
     setHashtags([]);
@@ -159,6 +168,7 @@ export default function VariationRecordEditPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step2"
           onBackClick={() => navigate(-1)}
+          onStep1Click={() => setIsBackToOrganizeOpen(true)}
         />
 
         <div className="flex min-h-0 flex-1">
@@ -375,18 +385,42 @@ export default function VariationRecordEditPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
-                  <section className="flex h-[576px] min-w-0 flex-col gap-moaft-gap-s">
-                    <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
+                <div className="grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
+                  <section className="flex min-w-0 flex-col gap-moaft-gap-m">
+                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       결과물
                     </h3>
-                    <div className="min-h-px flex-1 overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
+                    <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
                       {selectedVariation.imageSrc ? (
-                        <img
-                          src={selectedVariation.imageSrc}
-                          alt={`${selectedVariation.title || "베리에이션"} 결과물`}
-                          className="size-full object-cover"
-                        />
+                        <>
+                          <ResultFilePreview
+                            src={selectedVariation.imageSrc}
+                            alt={`${selectedVariation.title || "베리에이션"} 결과물`}
+                            onChangeFile={() => resultFileInputRef.current?.click()}
+                            representative={{
+                              checked: representativeId === selectedVariation.id,
+                              onChange: (checked) =>
+                                setRepresentativeId(
+                                  checked ? selectedVariation.id : null,
+                                ),
+                            }}
+                          />
+                          <input
+                            ref={resultFileInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(event) => {
+                              const file = event.currentTarget.files?.[0];
+                              if (file) {
+                                updateVariation(selectedVariation.id, {
+                                  imageSrc: URL.createObjectURL(file),
+                                });
+                              }
+                              event.currentTarget.value = "";
+                            }}
+                          />
+                        </>
                       ) : (
                         <UploadZone
                           title="결과물 이미지를 업로드하세요"
@@ -403,10 +437,14 @@ export default function VariationRecordEditPage() {
                     </div>
                   </section>
 
-                  <section className="flex w-[420px] flex-col gap-moaft-gap-s">
+                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
+                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                      <label htmlFor="variation-prompt">프롬프트</label>
+                    </h3>
                     <TextArea
                       id="variation-prompt"
                       label="프롬프트"
+                      showLabel={false}
                       value={selectedVariation.prompt}
                       onChange={(value) =>
                         updateVariation(selectedVariation.id, { prompt: value })
@@ -421,6 +459,17 @@ export default function VariationRecordEditPage() {
           </main>
         </div>
       </div>
+
+      {isBackToOrganizeOpen && (
+        <Dialog
+          type="confirm"
+          title="기록 정리로 돌아가시겠어요?"
+          description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+          primaryLabel="실행하기"
+          onPrimaryClick={() => navigate("/records/variation/new/ai-review")}
+          onClose={() => setIsBackToOrganizeOpen(false)}
+        />
+      )}
 
       <HashtagModal
         open={isHashtagModalOpen}

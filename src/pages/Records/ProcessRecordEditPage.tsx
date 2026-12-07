@@ -261,6 +261,8 @@ export default function ProcessRecordEditPage() {
   const [storedRecordInfo, setStoredRecordInfo] =
     useState<ProcessRecordReviewState["recordInfo"]>();
   const [pendingDestination, setPendingDestination] = useState<string>();
+  // 뒤로가기: 임시저장 여부 확인 / 기록 정리하기 탭: 기록 정리로 돌아갈지 확인
+  const [exitDialogType, setExitDialogType] = useState<"exit" | "backToOrganize">("exit");
   const originalInput = routeState?.recordInfo ?? storedRecordInfo;
 
   // 기록 내용 저장: 자동저장, 임시저장, 다음 화면 이동에서 함께 사용
@@ -587,7 +589,11 @@ export default function ProcessRecordEditPage() {
     setSelectedStepId(newStep.id);
   };
 
-  const handleRequestExit = (destination?: string) => {
+  const handleRequestExit = (
+    type: "exit" | "backToOrganize",
+    destination?: string,
+  ) => {
+    setExitDialogType(type);
     setPendingDestination(destination);
     setIsExitDialogOpen(true);
   };
@@ -830,12 +836,13 @@ export default function ProcessRecordEditPage() {
         <Header
           type="record"
           breadcrumbType="step2"
-          onBackClick={() => handleRequestExit()}
+          onBackClick={() => handleRequestExit("exit")}
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
           onStep1Click={() =>
             handleRequestExit(
+              "backToOrganize",
               routeState?.returnTo === "/records/process/new"
                 ? `/records/process/new?draftId=${encodeURIComponent(draftId)}`
                 : (routeState?.returnTo ??
@@ -1137,7 +1144,7 @@ export default function ProcessRecordEditPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-[428px_440px] items-start gap-moaft-gap-l">
+                <div className="grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
@@ -1224,7 +1231,7 @@ export default function ProcessRecordEditPage() {
                     </div>
                   </section>
 
-                  <section className="flex w-[420px] flex-col gap-moaft-gap-m">
+                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       {selectedStep.isFinal
                         ? "AI 정리 자료"
@@ -1350,7 +1357,7 @@ export default function ProcessRecordEditPage() {
 
       {/* 뒤로가기 시 이탈 확인 모달 */}
       {isExitDialogOpen &&
-        (pendingDestination ? (
+        (exitDialogType === "exit" ? (
           <ExitDialog
             onSaveAndExit={handleSaveAndExit}
             onLeaveWithoutSaving={handleLeaveWithoutSaving}
