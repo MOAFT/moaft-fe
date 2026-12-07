@@ -8,7 +8,7 @@ import Header from "../../components/layout/Header";
 import ImagePreviewModal from "../../components/record/modals/ImagePreviewModal";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
-import PromptHeader from "../../components/record/PromptHeader";
+import StepHeader from "../../components/record/StepHeader";
 import PromptCard from "../../components/record/cards/PromptCard";
 import StepListItem from "../../components/record/StepListItem";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
@@ -842,8 +842,8 @@ export default function ProcessRecordAiReviewPage() {
             ) : selectedCandidate ? (
               <>
                 <div className="mt-moaft-gap-l">
-                  <PromptHeader
-                    mode="edit"
+                  <StepHeader
+                    mode="select"
                     titleValue={selectedStep.title}
                     models={["chatGpt", "Claude"]}
                     checked={

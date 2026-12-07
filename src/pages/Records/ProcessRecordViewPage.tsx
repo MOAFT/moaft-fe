@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import StepListItem from "../../components/record/StepListItem";
 import SumBox from "../../components/record/SumBox";
-import PromptHeader from "../../components/record/PromptHeader";
+import StepHeader from "../../components/record/StepHeader";
 import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TagChip from "../../components/ui/TagChip";
@@ -457,7 +457,7 @@ export default function ProcessRecordViewPage() {
                 </>
               ) : selectedStep ? (
                 <>
-                  <PromptHeader
+                  <StepHeader
                     mode="view"
                     titleValue={selectedStep.title}
                     stepNumber={

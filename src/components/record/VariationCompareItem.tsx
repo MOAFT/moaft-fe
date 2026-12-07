@@ -1,4 +1,4 @@
-import PromptHeader from "./PromptHeader";
+import StepHeader from "./StepHeader";
 import TextBlock from "../ui/TextBlock";
 import type { VariationItem } from "../../types/recordCreation";
 import { getVariationImageSrc } from "../../utils/variationDraft";
@@ -27,7 +27,7 @@ export default function VariationCompareItem({
 
   return (
     <div className="flex min-w-0 flex-col gap-moaft-gap-l">
-      <PromptHeader
+      <StepHeader
         mode="view"
         titleValue={variation.title}
         stepNumber={order}

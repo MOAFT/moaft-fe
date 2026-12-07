@@ -28,7 +28,7 @@ import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import Badge from "../../components/ui/Badge";
 import SumBox from "../../components/record/SumBox";
-import PromptHeader from "../../components/record/PromptHeader";
+import StepHeader from "../../components/record/StepHeader";
 import { ROUTES } from "../../routes";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 
@@ -648,7 +648,7 @@ export default function ProcessRecordSettingsPage() {
           >
             <div className="rounded-moaft-m bg-surface-light p-moaft-padding-l">
               {selectedStep ? (
-                <PromptHeader
+                <StepHeader
                   mode="view"
                   titleValue={selectedStep.title}
                   stepNumber={

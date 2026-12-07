@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
-import PromptHeader from "../../components/record/PromptHeader";
+import StepHeader from "../../components/record/StepHeader";
 import StepListItem from "../../components/record/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
 import ActionButton from "../../components/ui/ActionButton";
@@ -279,8 +279,8 @@ export default function VariationRecordAiReviewPage() {
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <div className="flex flex-col gap-moaft-gap-xl">
-              <PromptHeader
-                mode="edit"
+              <StepHeader
+                mode="select"
                 titleValue={selectedStep.title}
                 models={selectedStep.tools}
                 badge={false}
