@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import Badge from "../../components/ui/Badge";
 import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
@@ -85,8 +84,6 @@ export default function VariationRecordSettingsPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

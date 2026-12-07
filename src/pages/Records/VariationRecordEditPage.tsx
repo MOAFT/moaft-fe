@@ -5,7 +5,6 @@ import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import ActionButton from "../../components/ui/ActionButton";
 import HashtagModal from "../../components/common/HashtagModal";
 import Select from "../../components/ui/Select";
@@ -16,7 +15,6 @@ import TextField from "../../components/ui/TextField";
 import StepListItem from "../../components/common/StepListItem";
 import UploadZone from "../../components/common/UploadZone";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 
@@ -155,8 +153,6 @@ export default function VariationRecordEditPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

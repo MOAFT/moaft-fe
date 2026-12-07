@@ -6,7 +6,6 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import SheetHeader from "../../components/ui/SheetHeader";
 import PromptCard from "../../components/common/PromptCard";
 import UploadZone from "../../components/common/UploadZone";
@@ -29,7 +28,6 @@ import type {
   PromptCardData,
 } from "../../types/recordCreation";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconClose from "../../assets/icons/IconClose.svg";
 import iconText from "../../assets/icons/IconText.svg";
@@ -631,10 +629,10 @@ export default function ProcessRecordEditPage() {
     }
 
     navigate(
-      routeState?.returnTo === "/records/new"
-        ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+      routeState?.returnTo === "/records/process/new"
+        ? `/records/process/new?draftId=${encodeURIComponent(draftId)}`
         : (routeState?.returnTo ??
-            `/records/new?draftId=${encodeURIComponent(draftId)}`),
+            `/records/process/new?draftId=${encodeURIComponent(draftId)}`),
       {
         state: { ...(routeState ?? {}), draftId },
       },
@@ -830,7 +828,7 @@ export default function ProcessRecordEditPage() {
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
 
-    navigate("/records/new/settings", {
+    navigate("/records/process/new/settings", {
       state: {
         ...(routeState ?? {}),
         draftId,
@@ -848,8 +846,6 @@ export default function ProcessRecordEditPage() {
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} onItemNavigate={handleRequestExit} />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
@@ -860,10 +856,10 @@ export default function ProcessRecordEditPage() {
           savedAtText={savedAtText}
           onStep1Click={() =>
             handleRequestExit(
-              routeState?.returnTo === "/records/new"
-                ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+              routeState?.returnTo === "/records/process/new"
+                ? `/records/process/new?draftId=${encodeURIComponent(draftId)}`
                 : (routeState?.returnTo ??
-                    `/records/new?draftId=${encodeURIComponent(draftId)}`),
+                    `/records/process/new?draftId=${encodeURIComponent(draftId)}`),
             )
           }
           saveDisabled={!isDraftReady}

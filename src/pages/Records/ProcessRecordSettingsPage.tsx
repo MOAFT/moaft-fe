@@ -9,7 +9,6 @@ import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 import Modal from "../../components/ui/Modal";
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import StepListItem from "../../components/common/StepListItem";
 import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
@@ -370,7 +369,7 @@ export default function ProcessRecordSettingsPage() {
         return;
       }
     }
-    navigate("/records/new/edit", { state: pageState });
+    navigate("/records/process/new/edit", { state: pageState });
   };
 
   const handleOpenDraftSave = () => {
@@ -487,8 +486,6 @@ export default function ProcessRecordSettingsPage() {
   // ===== 화면 렌더링: 미리보기, 단계별 콘텐츠, 공개/복제 설정, 저장 상태 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
@@ -968,7 +965,7 @@ export default function ProcessRecordSettingsPage() {
                 underline={false}
                 onClick={() => {
                   setIsSaveCompleteOpen(false);
-                  navigate("/records/new");
+                  navigate("/records/process/new");
                 }}
               />
               <ActionButton

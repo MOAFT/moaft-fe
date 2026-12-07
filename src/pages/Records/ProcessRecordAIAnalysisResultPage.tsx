@@ -6,7 +6,6 @@ import type { Ref } from "react";
 
 import Header from "../../components/layout/Header";
 import PromptHeader from "../../components/common/PromptHeader";
-import Sidebar from "../../components/layout/Sidebar";
 import PromptCard from "../../components/common/PromptCard";
 import StepListItem from "../../components/common/StepListItem";
 import ResultFilePreview from "../../components/common/ResultFilePreview";
@@ -23,7 +22,6 @@ import type {
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
 import iconClose from "../../assets/icons/IconClose.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
@@ -577,14 +575,14 @@ export default function AIAnalysisResultPage() {
       return;
     }
 
-    navigate("/records/new/edit", {
+    navigate("/records/process/new/edit", {
       state: {
         recordInfo,
         draftId,
         processSteps,
         selectedResultsByStep,
         stepOrder: processSteps.map((step) => step.id),
-        returnTo: "/records/new/ai-review",
+        returnTo: "/records/process/new/ai-review",
       },
     });
   };
@@ -685,18 +683,13 @@ export default function AIAnalysisResultPage() {
   // ===== 화면 렌더링: 단계 목록, 후보 탭, 결과물/프롬프트, 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar
-        profileSrc={masterSymbol}
-        onItemNavigate={(href) => handleRequestExit(href)}
-      />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           breadcrumbType="step1"
           onBackClick={() =>
             handleRequestExit(
-              `/records/new?draftId=${encodeURIComponent(draftId)}`,
+              `/records/process/new?draftId=${encodeURIComponent(draftId)}`,
             )
           }
           onSaveClick={handleOpenDraftSave}

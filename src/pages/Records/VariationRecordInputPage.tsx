@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
@@ -18,7 +17,6 @@ import type { AiRecord, AiRecordType } from "../../components/common/AiRecordLis
 import RecordReferenceModal from "../../components/common/RecordReferenceModal";
 import type { ReferenceRecord } from "../../components/common/RecordReferenceModal";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
 import iconWarning from "../../assets/icons/IconWarning.svg";
 import iconDown from "../../assets/icons/IconDown.svg";
@@ -169,7 +167,7 @@ export default function VariationRecordInputPage() {
   };
 
   const handleDirectEdit = () => {
-    navigate("/records/new/edit");
+    navigate("/records/variation/new/edit");
   };
 
   useEffect(() => {
@@ -227,11 +225,6 @@ export default function VariationRecordInputPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar
-        profileSrc={masterSymbol}
-        onItemNavigate={(href) => navigate(href)}
-      />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

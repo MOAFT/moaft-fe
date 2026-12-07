@@ -53,23 +53,23 @@ export default function App() {
         <Route path="/library" element={<LibraryPlaceholder />} />
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
-        <Route path="/records/new" element={<ProcessRecordInputPage />} />
+        <Route path="/records/process/new" element={<ProcessRecordInputPage />} />
         <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
         <Route
-          path="/records/new/ai-review"
+          path="/records/process/new/ai-review"
           element={<ProcessRecordAIAnalysisResultPage />}
         />
         <Route
           path="/records/variation/new/ai-review"
           element={<VariationRecordAiReviewPage />}
         />
-        <Route path="/records/new/edit" element={<ProcessRecordEditPage />} />
+        <Route path="/records/process/new/edit" element={<ProcessRecordEditPage />} />
         <Route
           path="/records/variation/new/edit"
           element={<VariationRecordEditPage />}
         />
         <Route
-          path="/records/new/settings"
+          path="/records/process/new/settings"
           element={<ProcessRecordSettingsPage />}
         />
         <Route

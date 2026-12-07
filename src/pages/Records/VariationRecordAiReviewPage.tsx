@@ -2,14 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import PromptHeader from "../../components/common/PromptHeader";
 import StepListItem from "../../components/common/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
 import ActionButton from "../../components/ui/ActionButton";
-import TextButton from "../../components/ui/TextButton";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconFlash from "../../assets/icons/IconFlash.svg";
 
@@ -105,8 +102,6 @@ export default function VariationRecordAiReviewPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

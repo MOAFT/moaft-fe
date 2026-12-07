@@ -14,7 +14,6 @@ import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilePreviewCard from "../../components/common/FilePreviewCard";
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
 import UploadZone from "../../components/common/UploadZone";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
@@ -22,7 +21,6 @@ import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
@@ -505,7 +503,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/new/edit", {
+    navigate("/records/process/new/edit", {
       state: { recordInfo, draftId },
     });
   };
@@ -530,7 +528,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/new/edit", {
+    navigate("/records/process/new/edit", {
       state: {
         recordInfo,
         draftId,
@@ -720,7 +718,7 @@ export default function ProcessRecordInputPage() {
     };
 
     const timeoutId = window.setTimeout(() => {
-      navigate("/records/new/ai-review", {
+      navigate("/records/process/new/ai-review", {
         state: { recordInfo, draftId },
       });
     }, 1000);
@@ -742,12 +740,6 @@ export default function ProcessRecordInputPage() {
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      {/* 사이드바 메뉴 이동은 이탈 확인 후 진행 */}
-      <Sidebar
-        profileSrc={masterSymbol}
-        onItemNavigate={(href) => handleRequestExit(href)}
-      />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* 헤더 액션 */}
         <Header
