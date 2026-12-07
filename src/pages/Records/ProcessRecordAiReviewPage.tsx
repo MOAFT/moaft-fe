@@ -21,7 +21,12 @@ import type {
   RecordInfo,
   ReviewCandidate,
 } from "../../types/recordCreation";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
@@ -489,9 +494,11 @@ export default function ProcessRecordAiReviewPage() {
   };
 
   // 저장하지 않고 바로 이탈
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   // 헤더의 임시저장 버튼으로 모달 열기
@@ -515,6 +522,7 @@ export default function ProcessRecordAiReviewPage() {
     setSaveStatus("saving");
     try {
       await persistReview(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
       setSaveStatus(null);
       setSavedAtText("");

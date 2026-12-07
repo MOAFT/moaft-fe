@@ -23,7 +23,12 @@ import { isWebUrl } from "../../utils/isWebUrl";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
@@ -638,9 +643,11 @@ export default function ProcessRecordInputPage() {
   };
 
   // 저장하지 않고 나가기 선택
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   // 헤더의 임시저장 버튼 선택
@@ -660,6 +667,7 @@ export default function ProcessRecordInputPage() {
 
     try {
       await persistInput(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
       setSaveStatus(null);
       setSavedAtText("");

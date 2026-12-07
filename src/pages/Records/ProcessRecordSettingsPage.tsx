@@ -5,7 +5,12 @@ import type {
   ProcessStep,
   PromptCardData,
 } from "../../types/recordCreation";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 import Header from "../../components/layout/Header";
 import UploadProgressModal from "../../components/record/modals/UploadProgressModal";
@@ -386,11 +391,12 @@ export default function ProcessRecordSettingsPage() {
     handleOpenDraftSave(true);
   };
 
-  // [저장하지 않고 나가기]: 바로 홈으로 이동
+  // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     settingsAutosave.current?.abort();
     navigate(ROUTES.home);
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   // 단계 표시의 [내용 편집하기]: 편집 화면으로 돌아감
@@ -421,6 +427,7 @@ export default function ProcessRecordSettingsPage() {
     try {
       // 수동 임시저장은 현재 화면의 기록 내용과 공개 설정을 함께 저장
       await persistSettings(undefined, false, true, title);
+      await commitRecordDraft(draftId);
     } catch (error) {
       setSaveStatus(null);
       setSavedAtText("");
@@ -459,6 +466,8 @@ export default function ProcessRecordSettingsPage() {
 
       await persistSettings(attempt.signal, true);
       if (attempt.signal.aborted) return;
+      // 업로드를 마친 내용을 저장된 기록으로 확정
+      await commitRecordDraft(draftId);
 
       setSaveStatus("saved");
       setSavedAtText("마지막 저장: 방금");

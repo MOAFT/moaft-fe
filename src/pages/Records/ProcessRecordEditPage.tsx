@@ -3,7 +3,12 @@ import type { Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
@@ -617,9 +622,11 @@ export default function ProcessRecordEditPage() {
     );
   };
 
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   const handleOpenDraftSave = () => {
@@ -641,6 +648,7 @@ export default function ProcessRecordEditPage() {
 
     try {
       await persistEdit(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
       setSaveStatus(null);
       setSavedAtText("");

@@ -34,6 +34,7 @@ import {
   saveVariationDraft,
   type VariationEditState,
 } from "../../utils/variationDraft";
+import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 const categoryOptionsByType: Record<string, string[]> = {
   이미지: ["일러스트", "3D 이미지", "사진·실사", "그래픽·포스터", "캐릭터", "UI·디자인", "기타"],
@@ -191,6 +192,7 @@ export default function VariationRecordEditPage() {
   const handleDraftSave = async (title: string) => {
     if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
     await saveVariationDraft(draftId, { draftTitle: title });
+    await commitRecordDraft(draftId);
     setDraftSaveTitle(null);
     if (leaveAfterSave) navigate(ROUTES.home);
   };
@@ -204,10 +206,12 @@ export default function VariationRecordEditPage() {
     void openDraftSave(true);
   };
 
-  // [저장하지 않고 나가기]: 바로 홈으로 이동
+  // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
+  // (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigate(ROUTES.home);
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   const selectedVariation =

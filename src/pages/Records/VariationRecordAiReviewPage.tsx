@@ -20,6 +20,7 @@ import {
   loadVariationDraft,
   saveVariationDraft,
 } from "../../utils/variationDraft";
+import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 export default function VariationRecordAiReviewPage() {
   const navigate = useNavigate();
@@ -103,6 +104,7 @@ export default function VariationRecordAiReviewPage() {
   const handleDraftSave = async (title: string) => {
     if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
     await saveVariationDraft(draftId, { draftTitle: title });
+    await commitRecordDraft(draftId);
     setDraftSaveTitle(null);
     if (leaveAfterSave) navigate(ROUTES.home);
   };
@@ -116,10 +118,12 @@ export default function VariationRecordAiReviewPage() {
     void openDraftSave(true);
   };
 
-  // [저장하지 않고 나가기]: 바로 홈으로 이동
+  // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
+  // (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigate(ROUTES.home);
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   const steps = analysis;
