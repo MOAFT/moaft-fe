@@ -43,16 +43,19 @@ export default function SnackBar({
         {message}
       </p>
       {actionLabel && (
-        <ActionButton
-          label={actionLabel}
-          variant="tertiary"
-          size="S"
-          onClick={onAction}
-        />
+        // Figma 스낵바 안의 버튼은 radius M(8px)
+        <span className="flex shrink-0 [&>button]:rounded-moaft-m">
+          <ActionButton
+            label={actionLabel}
+            variant="tertiary"
+            size="S"
+            onClick={onAction}
+          />
+        </span>
       )}
       {onClose && (
         <>
-          <Divider vertical className="!h-[52px]" />
+          <Divider vertical className="!h-[52px] !bg-border-neutral-inverse" />
           <IconButton
             icon={<img src={iconClose} alt="" />}
             ariaLabel="알림 닫기"
