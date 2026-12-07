@@ -239,7 +239,7 @@ function SortablePreviewStep({
   );
 }
 
-export default function AIAnalysisResultPage() {
+export default function ProcessRecordAiReviewPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = location.state as

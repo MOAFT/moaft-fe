@@ -9,7 +9,7 @@ import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
-import ProcessRecordAIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultPage";
+import ProcessRecordAiReviewPage from "./pages/Records/ProcessRecordAiReviewPage";
 import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
@@ -17,7 +17,7 @@ import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage
 import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
 import ShareRecordPage from "./pages/Records/ShareRecordPage";
-import SignUpPage from "./pages/auth/SignUpPage";
+import SignUpPage from "./pages/Auth/SignUpPage";
 import { ROUTES } from "./routes";
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -58,7 +58,7 @@ export default function App() {
         <Route path={ROUTES.variation.input} element={<VariationRecordInputPage />} />
         <Route
           path={ROUTES.process.aiReview}
-          element={<ProcessRecordAIAnalysisResultPage />}
+          element={<ProcessRecordAiReviewPage />}
         />
         <Route
           path={ROUTES.variation.aiReview}
