@@ -346,7 +346,7 @@ export default function ProcessRecordViewPage() {
                     type="button"
                     onClick={() => {
                       setIsMoreMenuOpen(false);
-                      navigate(ROUTES.record.edit(recordId), { state: record });
+                      navigate(ROUTES.process.recordEdit(recordId), { state: record });
                     }}
                     className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
                   >

@@ -78,10 +78,18 @@ export default function App() {
           element={<VariationRecordSettingsPage />}
         />
         <Route
-          path={ROUTES.record.editPattern}
+          path={ROUTES.process.editPattern}
           element={<ProcessRecordEditPage />}
         />
-        <Route path={ROUTES.record.detailPattern} element={<ProcessRecordViewPage />} />
+        <Route path={ROUTES.process.detailPattern} element={<ProcessRecordViewPage />} />
+        <Route
+          path={ROUTES.variation.editPattern}
+          element={<PlaceholderPage title="생성 모음 기록 수정" />}
+        />
+        <Route
+          path={ROUTES.variation.detailPattern}
+          element={<PlaceholderPage title="생성 모음 기록 상세" />}
+        />
         <Route
           path="/share/:shareId"
           element={<ShareRecordPage />}

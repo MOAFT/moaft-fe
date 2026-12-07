@@ -807,7 +807,7 @@ export default function ProcessRecordSettingsPage() {
             }}
             onViewRecord={() => {
               setIsSaveCompleteOpen(false);
-              navigate(ROUTES.record.detail(draftId), {
+              navigate(ROUTES.process.detail(draftId), {
                 state: {
                   ...pageState,
                   draftId,
