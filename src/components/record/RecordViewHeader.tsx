@@ -108,7 +108,7 @@ export default function RecordViewHeader({
           onClick={onDuplicateClick}
         />
 
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className="relative flex">
           <IconButton
             icon={<img src={iconMeatball} alt="" />}
             ariaLabel="기록 더보기"
