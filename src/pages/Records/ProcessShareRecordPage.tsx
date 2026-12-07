@@ -130,7 +130,7 @@ function useImageObjectUrl(file?: File) {
   return objectUrl;
 }
 
-export default function SharedRecordPage() {
+export default function ProcessShareRecordPage() {
   const navigate = useNavigate();
   const { shareId = "" } = useParams();
 
