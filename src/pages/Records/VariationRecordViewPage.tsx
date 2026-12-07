@@ -6,6 +6,7 @@ import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
 import TextButton from "../../components/ui/TextButton";
+import Toast from "../../components/ui/Toast";
 import { ROUTES } from "../../routes";
 import { MOCK_BOOKMARK_COUNT, MOCK_CURRENT_USER_ID } from "../../mocks/common";
 import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
@@ -175,12 +176,10 @@ export default function VariationRecordViewPage() {
       </div>
 
       {toastMessage && (
-        <p
-          role="status"
-          className="fixed bottom-8 left-1/2 z-50 -translate-x-1/2 rounded-moaft-m bg-fill-tertiary-default px-moaft-padding-l py-moaft-padding-m typo-ko-label-2-medium text-fg-neutral-inverse"
-        >
-          {toastMessage}
-        </p>
+        <Toast
+          message={toastMessage}
+          className="fixed bottom-8 left-1/2 z-50 -translate-x-1/2"
+        />
       )}
     </div>
   );
