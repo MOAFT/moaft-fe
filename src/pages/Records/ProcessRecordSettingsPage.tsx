@@ -386,29 +386,28 @@ export default function ProcessRecordSettingsPage() {
 
   const handleCloseDraftSave = () => {
     setIsDraftSaveOpen(false);
-    setSaveError("");
   };
 
   // 임시저장과 기록 게시
-  const handleDraftSave = async () => {
-    if (!pageState || !draftId || !isSettingsReady || isUploading) return;
+  const handleDraftSave = async (title: string) => {
+    if (!pageState || !draftId || !isSettingsReady || isUploading)
+      throw new Error("임시저장할 수 없는 상태예요.");
 
     settingsAutosave.current?.abort();
-    setSaveError("");
     setSaveStatus("saving");
 
     try {
       // 수동 임시저장은 현재 화면의 기록 내용과 공개 설정을 함께 저장
-      await persistSettings(undefined, false, true, draftTitle || "무제");
-      setSaveStatus("saved");
-      setSavedAtText("마지막 저장: 방금");
-      setIsDraftSaveOpen(false);
+      await persistSettings(undefined, false, true, title);
     } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
       setSavedAtText("");
-      setSaveError("임시저장에 실패했어요. 다시 시도해 주세요.");
+      throw error;
     }
+    setSaveStatus("saved");
+    setSavedAtText("마지막 저장: 방금");
+    setDraftTitle(title);
+    setIsDraftSaveOpen(false);
   };
 
   const handleCancelUpload = () => {
@@ -792,12 +791,10 @@ export default function ProcessRecordSettingsPage() {
 
         {isDraftSaveOpen && (
           <DraftSaveModal
-            title={draftTitle}
-            onTitleChange={setDraftTitle}
+            initialTitle={draftTitle}
             onSave={handleDraftSave}
             onClose={handleCloseDraftSave}
             saveDisabled={!isSettingsReady || isUploading || !draftId}
-            errorMessage={saveError}
           />
         )}
 

@@ -508,23 +508,17 @@ export default function ProcessRecordAiReviewPage() {
   };
 
   // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
-  const handleDraftSave = async () => {
-    if (!isDraftReady) return;
-    const title = draftTitle.trim() || "무제";
+  const handleDraftSave = async (title: string) => {
+    if (!isDraftReady || !draftId) throw new Error("임시저장 ID가 없습니다.");
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
 
-    if (!draftId) {
-      console.error("임시저장 ID가 없습니다.");
-      return;
-    }
     setSaveStatus("saving");
     try {
       await persistReview(title);
     } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
       setSavedAtText("");
-      return;
+      throw error;
     }
 
     setSaveStatus("saved");
@@ -918,8 +912,7 @@ export default function ProcessRecordAiReviewPage() {
       {/* 임시저장 모달 */}
       {isDraftSaveOpen && (
         <DraftSaveModal
-          title={draftTitle}
-          onTitleChange={setDraftTitle}
+          initialTitle={draftTitle}
           onSave={handleDraftSave}
           onClose={handleCloseDraftSave}
           saveDisabled={!isDraftReady}
