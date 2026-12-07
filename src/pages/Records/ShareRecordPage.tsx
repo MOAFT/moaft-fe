@@ -231,7 +231,7 @@ export default function SharedRecordPage() {
   if (isLoading) return null;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#ededf1]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface-subtle">
       <header className="flex h-[84px] shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-6 py-4">
         <img
           src={masterLogo}

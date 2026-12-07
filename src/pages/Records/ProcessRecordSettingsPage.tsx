@@ -493,7 +493,7 @@ export default function ProcessRecordSettingsPage() {
 
   // ===== 화면 렌더링: 미리보기, 단계별 콘텐츠, 공개/복제 설정, 저장 상태 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

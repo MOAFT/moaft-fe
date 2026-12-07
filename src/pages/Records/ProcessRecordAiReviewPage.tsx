@@ -554,7 +554,7 @@ export default function ProcessRecordAiReviewPage() {
 
   // ===== 화면 렌더링: 단계 목록, 후보 탭, 결과물/프롬프트, 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

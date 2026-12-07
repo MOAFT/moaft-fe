@@ -275,7 +275,7 @@ export default function ProcessRecordViewPage() {
   const resultUrl = record.recordInfo?.finalResultUrl;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* [API 연결] 작성자 여부는 서버 응답으로 판단합니다. */}
         <RecordViewHeader

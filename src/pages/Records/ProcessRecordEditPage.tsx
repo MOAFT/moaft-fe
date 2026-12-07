@@ -823,7 +823,7 @@ export default function ProcessRecordEditPage() {
 
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

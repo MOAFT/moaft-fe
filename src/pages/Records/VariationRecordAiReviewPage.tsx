@@ -138,7 +138,7 @@ export default function VariationRecordAiReviewPage() {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"

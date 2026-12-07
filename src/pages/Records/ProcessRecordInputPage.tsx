@@ -758,7 +758,7 @@ export default function ProcessRecordInputPage() {
 
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* 헤더 액션 */}
         <Header
@@ -917,17 +917,15 @@ export default function ProcessRecordInputPage() {
                       </h3>
 
                       <div ref={addMenuRef} className="relative w-fit">
-                        <div className="[&_button]:!bg-surface-light">
-                          <ActionButton
-                            label="추가하기"
-                            variant="tertiary"
-                            size="S"
-                            trailingIcon={
-                              <img src={iconPlus} alt="" aria-hidden="true" />
-                            }
-                            onClick={() => setIsAddMenuOpen((open) => !open)}
-                          />
-                        </div>
+                        <ActionButton
+                          label="추가하기"
+                          variant="tertiary"
+                          size="S"
+                          trailingIcon={
+                            <img src={iconPlus} alt="" aria-hidden="true" />
+                          }
+                          onClick={() => setIsAddMenuOpen((open) => !open)}
+                        />
 
                         {/* 자료 추가 메뉴 */}
                         {isAddMenuOpen && (
