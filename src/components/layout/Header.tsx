@@ -1,4 +1,5 @@
 import IconButton from "../ui/IconButton";
+import TextButton from "../ui/TextButton";
 import AutoSaveIndicator from "../ui/AutoSaveIndicator";
 import Breadcrumb from "./Breadcrumb";
 
@@ -73,7 +74,7 @@ export default function Header({
       )}
 
       {/* 오른쪽 액션 영역 */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-m">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-l">
         {isRecord ? (
           <>
             {saveStatus && (
@@ -82,14 +83,12 @@ export default function Header({
                 savedAtText={savedAtText}
               />
             )}
-            <button
-              type="button"
-              onClick={onSaveClick}
+            <TextButton
+              label="임시저장"
+              color="primary"
               disabled={saveDisabled}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default disabled:text-fg-primary-weak"
-            >
-              임시저장
-            </button>
+              onClick={onSaveClick}
+            />
           </>
         ) : (
           <IconButton

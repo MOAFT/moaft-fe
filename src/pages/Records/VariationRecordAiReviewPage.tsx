@@ -1,75 +1,132 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
-import PromptHeader from "../../components/common/PromptHeader";
-import StepListItem from "../../components/common/StepListItem";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
+import StepHeader from "../../components/record/StepHeader";
+import StepListItem from "../../components/record/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
-import iconFlash from "../../assets/icons/IconFlash.svg";
-
-type VariationStep = {
-  id: string;
-  title: string;
-  tool: string;
-  image: string;
-  prompt: string;
-};
-
-// [API 연결] 실제 AI 분석 결과로 교체합니다.
-const MOCK_STEPS: VariationStep[] = [
-  {
-    id: "v-1",
-    title: "단계/변화 이름",
-    tool: "사용 도구",
-    image: aiResultPlaceholder,
-    prompt:
-      "본 컴포넌트는 TextBox입니다. 인풋을 받는 용도가 아니며 장문의 텍스트를 묶기 위한 영역 용도로 사용됩니다. 너비는 width 100%(데스크탑) 접힌상태일때고, 펼치면 모든 프롬프트를 담아낼 수 있습니다.",
-  },
-  {
-    id: "v-2",
-    title: "단계/변화 이름",
-    tool: "사용 도구",
-    image: aiResultPlaceholder,
-    prompt: "AI 프롬프트 내용이 여기에 표시됩니다.",
-  },
-  {
-    id: "v-3",
-    title: "단계/변화 이름",
-    tool: "사용 도구",
-    image: aiResultPlaceholder,
-    prompt: "세 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-  {
-    id: "v-4",
-    title: "단계/변화 이름",
-    tool: "사용 도구",
-    image: aiResultPlaceholder,
-    prompt: "네 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-  {
-    id: "v-5",
-    title: "단계/변화 이름",
-    tool: "사용 도구",
-    image: aiResultPlaceholder,
-    prompt: "다섯 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-];
+import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
+import type { VariationItem } from "../../types/recordCreation";
+import { MOCK_VARIATION_ANALYSIS } from "../../mocks/variationRecord";
+import {
+  getActiveVariationDraftId,
+  getVariationImageSrc,
+  loadVariationDraft,
+  saveVariationDraft,
+} from "../../utils/variationDraft";
+import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 export default function VariationRecordAiReviewPage() {
   const navigate = useNavigate();
+  const [draftId] = useState(getActiveVariationDraftId);
 
-  const [steps, setSteps] = useState<VariationStep[]>(MOCK_STEPS);
-  const [selectedStepId, setSelectedStepId] = useState(MOCK_STEPS[0].id);
-  const [checkedStepIds, setCheckedStepIds] = useState<Set<string>>(
-    new Set(MOCK_STEPS.map((s) => s.id)),
+  // 입력 화면에서 저장한 AI 분석 결과
+  const [analysis, setAnalysis] = useState<VariationItem[]>([]);
+  const [selectedStepId, setSelectedStepId] = useState("");
+  const [checkedStepIds, setCheckedStepIds] = useState<Set<string>>(new Set());
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
+    "loading",
   );
 
+  // 화면에 들어오면 저장된 분석 결과와 선택 상태를 불러옴
+  // 개발 모드에서 저장된 기록이 없으면 예시 데이터를 보여줌
+  useEffect(() => {
+    let cancelled = false;
+    const applyResult = (variations: VariationItem[], checkedIds: string[]) => {
+      setAnalysis(variations);
+      setSelectedStepId(variations[0]?.id ?? "");
+      setCheckedStepIds(new Set(checkedIds));
+      setLoadState(variations.length > 0 ? "ready" : "empty");
+    };
+
+    (draftId ? loadVariationDraft(draftId) : Promise.resolve(null))
+      .then((draft) => {
+        if (cancelled) return;
+        const review = draft?.reviewState;
+        if (review) {
+          applyResult(review.variations, review.checkedIds);
+        } else if (import.meta.env.DEV) {
+          applyResult(
+            MOCK_VARIATION_ANALYSIS,
+            MOCK_VARIATION_ANALYSIS.map((v) => v.id),
+          );
+        } else {
+          setLoadState("empty");
+        }
+      })
+      .catch((error) => {
+        console.error("분석 결과를 불러오지 못했어요.", error);
+        if (!cancelled) setLoadState("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
+
+  // 선택 상태 자동저장 (바뀌고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
+  const saveReview = useCallback(async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      reviewState: {
+        variations: analysis,
+        checkedIds: analysis
+          .filter((v) => checkedStepIds.has(v.id))
+          .map((v) => v.id),
+      },
+    });
+  }, [draftId, analysis, checkedStepIds]);
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveReview,
+    loadState === "ready" && Boolean(draftId),
+  );
+  // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
+  const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+  const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+
+  // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
+  // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
+  const openDraftSave = async (leaveAfter = false) => {
+    if (!draftId) return;
+    setLeaveAfterSave(leaveAfter);
+    const draft = await loadVariationDraft(draftId).catch(() => null);
+    setDraftSaveTitle(draft?.draftTitle ?? "");
+  };
+
+  // 임시저장 모달의 [저장]: 지금 화면 값과 작업 제목을 함께 저장
+  // [API 연결] 서버 임시저장 API로 교체합니다.
+  const handleDraftSave = async (title: string) => {
+    if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
+    await saveVariationDraft(draftId, { draftTitle: title });
+    await commitRecordDraft(draftId);
+    setDraftSaveTitle(null);
+    if (leaveAfterSave) navigate(ROUTES.home);
+  };
+
+  // [<] 작성 중인 내용을 임시저장할지 묻는 이탈 확인 모달 열기
+  const handleRequestExit = () => setIsExitDialogOpen(true);
+
+  // [임시저장하고 나가기]: 임시저장 모달로 이어지고, 저장을 마치면 홈으로 이동
+  const handleSaveAndExit = () => {
+    setIsExitDialogOpen(false);
+    void openDraftSave(true);
+  };
+
+  // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
+  // (임시저장한 적이 없으면 기록 삭제)
+  const handleLeaveWithoutSaving = () => {
+    setIsExitDialogOpen(false);
+    navigate(ROUTES.home);
+    if (draftId) void discardRecordDraft(draftId);
+  };
+
+  const steps = analysis;
   const selectedStep = steps.find((s) => s.id === selectedStepId) ?? steps[0];
   const checkedCount = checkedStepIds.size;
 
@@ -90,29 +147,63 @@ export default function VariationRecordAiReviewPage() {
   };
 
   const handleReset = () => {
-    setSteps(MOCK_STEPS);
-    setSelectedStepId(MOCK_STEPS[0].id);
-    setCheckedStepIds(new Set(MOCK_STEPS.map((s) => s.id)));
+    setSelectedStepId(analysis[0]?.id ?? "");
+    setCheckedStepIds(new Set(analysis.map((s) => s.id)));
   };
 
-  const handleNext = () => {
-    navigate("/records/variation/new/edit");
+  // 선택한 베리에이션만 내용 편집 화면으로 넘김
+  // 기록 정리로 돌아왔다가 다시 넘어가면 편집 화면의 베리에이션은 새로 채워지고, 제목·카테고리·해시태그는 유지
+  const handleNext = async () => {
+    const checkedIds = analysis
+      .filter((v) => checkedStepIds.has(v.id))
+      .map((v) => v.id);
+    if (draftId) {
+      const draft = await loadVariationDraft(draftId);
+      const previousEdit = draft?.editState;
+      await saveVariationDraft(draftId, {
+        reviewState: { variations: analysis, checkedIds },
+        editState: {
+          title: previousEdit?.title ?? "",
+          type: previousEdit?.type ?? "이미지",
+          category: previousEdit?.category ?? "",
+          hashtags: previousEdit?.hashtags ?? [],
+          representativeId: null,
+          variations: analysis.filter((v) => checkedStepIds.has(v.id)),
+        },
+      });
+    }
+    navigate(ROUTES.variation.edit);
   };
 
-  const handleRetryAnalysis = () => {
-    navigate(-1);
-  };
+  if (loadState !== "ready" || !selectedStep) {
+    return (
+      <main className="flex min-h-dvh flex-col items-start gap-moaft-gap-s bg-surface-subtle p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          {loadState === "loading"
+            ? "분석 결과를 불러오는 중이에요."
+            : "분석 결과가 없어요. 결과물을 올리고 다시 시작해주세요."}
+        </p>
+        {loadState === "empty" && (
+          <TextButton
+            label="생성 모음 기록하기로 돌아가기"
+            onClick={() => navigate(ROUTES.variation.input)}
+          />
+        )}
+      </main>
+    );
+  }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step1"
-          onBackClick={() => navigate(-1)}
+          onBackClick={handleRequestExit}
+          onSaveClick={() => void openDraftSave()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         <div className="flex min-h-0 flex-1">
@@ -149,8 +240,8 @@ export default function VariationRecordAiReviewPage() {
                   {steps.map((step) => (
                     <StepListItem
                       key={step.id}
-                      title={step.title}
-                      description={step.tool}
+                      title={step.title || "베리에이션 이름"}
+                      description={step.tools.join(", ") || "사용 도구"}
                       active={selectedStepId === step.id}
                       badge={false}
                       showNumber={false}
@@ -160,23 +251,6 @@ export default function VariationRecordAiReviewPage() {
                       onClick={() => handleStepSelect(step.id)}
                     />
                   ))}
-                </div>
-
-                {/* 하단 캡션 */}
-                <div className="flex shrink-0 items-center justify-between">
-                  <span className="typo-ko-label-2-regular text-fg-neutral-description">
-                    맞지 않는 부분이 많나요?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleRetryAnalysis}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0 border-0 bg-transparent p-0 typo-ko-label-2-medium text-fg-primary-strong"
-                  >
-                    <span>분석 재시도</span>
-                    <span aria-hidden="true" className="ml-0.5 flex items-center">
-                      <img src={iconFlash} alt="" className="size-5" />
-                    </span>
-                  </button>
                 </div>
               </section>
             </div>
@@ -193,21 +267,22 @@ export default function VariationRecordAiReviewPage() {
                 label="다음"
                 variant="primary"
                 fullWidth
-                onClick={handleNext}
+                disabled={checkedCount === 0}
+                onClick={() => void handleNext()}
               />
             </div>
           </aside>
 
           {/* 오른쪽 콘텐츠 영역 */}
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <div className="flex flex-col gap-moaft-gap-xl">
-              <PromptHeader
-                mode="edit"
+              <StepHeader
+                mode="select"
                 titleValue={selectedStep.title}
-                models={["chatGpt", "Claude"]}
+                models={selectedStep.tools}
                 badge={false}
                 checked={checkedStepIds.has(selectedStepId)}
                 checkboxLabel="이 베리에이션을 기록할게요"
@@ -222,7 +297,7 @@ export default function VariationRecordAiReviewPage() {
                   </h3>
                   <div className="min-h-px flex-1 overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
                     <img
-                      src={selectedStep.image}
+                      src={getVariationImageSrc(selectedStep)}
                       alt={`${selectedStep.title} 결과물`}
                       className="size-full object-cover"
                     />
@@ -245,6 +320,25 @@ export default function VariationRecordAiReviewPage() {
           </main>
         </div>
       </div>
+
+      {/* 임시저장 모달 */}
+      {draftSaveTitle !== null && (
+        <DraftSaveModal
+          initialTitle={draftSaveTitle}
+          onSave={handleDraftSave}
+          onClose={() => setDraftSaveTitle(null)}
+        />
+      )}
+
+      {/* [<]를 눌렀을 때 표시하는 이탈 확인 모달 */}
+      {isExitDialogOpen && (
+        <ExitDialog
+          onSaveAndExit={handleSaveAndExit}
+          onLeaveWithoutSaving={handleLeaveWithoutSaving}
+          onClose={() => setIsExitDialogOpen(false)}
+          saveDisabled={!draftId}
+        />
+      )}
     </div>
   );
 }

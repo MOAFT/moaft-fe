@@ -1,99 +1,169 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
-import Badge from "../../components/ui/Badge";
-import TagChip from "../../components/ui/TagChip";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
 import ActionButton from "../../components/ui/ActionButton";
+import TextButton from "../../components/ui/TextButton";
 import ToggleControl from "../../components/ui/ToggleControl";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
-import PromptHeader from "../../components/common/PromptHeader";
-import TextBlock from "../../components/ui/TextBlock";
-import ThumbnailCard from "../../components/common/ThumbnailCard";
-import SumBox from "../../components/common/SumBox";
+import VariationRecordInfo from "../../components/record/VariationRecordInfo";
+import VariationComparePanel from "../../components/record/VariationComparePanel";
+import VariationCompareItem from "../../components/record/VariationCompareItem";
+import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
+import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
+import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
+import {
+  clearActiveVariationDraftId,
+  getActiveVariationDraftId,
+  loadVariationRecordView,
+  saveVariationDraft,
+  type VariationRecordView,
+  loadVariationDraft,
+} from "../../utils/variationDraft";
+import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
-
-type Variation = {
-  id: string;
-  title: string;
-  tools: string[];
-  imageSrc: string;
-  prompt: string;
-};
-
-// [API 연결] 이전 화면에서 전달받은 베리에이션 데이터로 교체합니다.
-const MOCK_VARIATIONS: Variation[] = [
-  {
-    id: "v-1",
-    title: "베리에이션 이름 01",
-    tools: ["ChatGPT"],
-    imageSrc: aiResultPlaceholder,
-    prompt:
-      "본 컴포넌트는 TextBox입니다. 인풋을 받는 용도가 아니며 장문의 텍스트를 묶기 위한 영역 용도로 사용됩니다. 너비는 width 100%(데스크탑) 접힌상태일때고, 펼치면 모든 프롬프트를 담아낼 수 있습니다.",
-  },
-  {
-    id: "v-2",
-    title: "베리에이션 이름 02",
-    tools: ["Midjourney"],
-    imageSrc: aiResultPlaceholder,
-    prompt: "두 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-  {
-    id: "v-3",
-    title: "베리에이션 이름 03",
-    tools: ["DALL·E"],
-    imageSrc: aiResultPlaceholder,
-    prompt: "세 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-];
-
-// [API 연결] 이전 화면에서 전달받은 메타 데이터로 교체합니다.
-const MOCK_TITLE = "작업 제목";
-const MOCK_HASHTAGS = ["브랜드매거진", "브랜드", "브랜딩"];
-const MOCK_CATEGORY = "일러스트";
 
 export default function VariationRecordSettingsPage() {
   const navigate = useNavigate();
+  const [draftId] = useState(getActiveVariationDraftId);
 
-  const [selectedLeftId, setSelectedLeftId] = useState(MOCK_VARIATIONS[0].id);
-  const [selectedRightId, setSelectedRightId] = useState(MOCK_VARIATIONS[1].id);
+  const [record, setRecord] = useState<VariationRecordView | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
+    "loading",
+  );
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [allowCopy, setAllowCopy] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
-  const [savedAtText, setSavedAtText] = useState("");
 
-  const leftVariation =
-    MOCK_VARIATIONS.find((v) => v.id === selectedLeftId) ?? MOCK_VARIATIONS[0];
-  const rightVariation =
-    MOCK_VARIATIONS.find((v) => v.id === selectedRightId) ?? MOCK_VARIATIONS[1];
+  // 내용 편집 화면에서 저장한 기록을 불러옴
+  // 개발 모드에서 저장된 기록이 없으면 예시 데이터를 보여줌
+  useEffect(() => {
+    let cancelled = false;
+    loadVariationRecordView(draftId)
+      .then((saved) => {
+        if (cancelled) return;
+        const next = saved ?? (import.meta.env.DEV ? MOCK_VARIATION_RECORD : null);
+        if (!next) {
+          setLoadState("empty");
+          return;
+        }
+        setRecord(next);
+        setSelectedLeftId(next.variations[0]?.id ?? null);
+        setSelectedRightId(next.variations[1]?.id ?? null);
+        setIsPublic(next.isPublic);
+        setAllowCopy(next.allowCopy);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        console.error("기록을 불러오지 못했어요.", error);
+        if (!cancelled) setLoadState("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
-  const handleSave = () => {
-    setSaveStatus("saving");
-    // [API 연결] 임시저장 API
-    setTimeout(() => {
-      setSaveStatus("saved");
-      setSavedAtText("마지막 저장: 방금");
-    }, 1000);
+  // 공개·복제 설정 자동저장 (바뀌고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
+  const saveSettings = useCallback(async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      settingsState: { isPublic, allowCopy },
+    });
+  }, [draftId, isPublic, allowCopy]);
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveSettings,
+    loadState === "ready" && Boolean(draftId),
+  );
+  // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
+  const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+  const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+
+  // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
+  // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
+  const openDraftSave = async (leaveAfter = false) => {
+    if (!draftId) return;
+    setLeaveAfterSave(leaveAfter);
+    const draft = await loadVariationDraft(draftId).catch(() => null);
+    setDraftSaveTitle(draft?.draftTitle ?? "");
   };
 
-  const handleUpload = () => {
-    // [API 연결] 업로드 API
+  // 임시저장 모달의 [저장]: 지금 화면 값과 작업 제목을 함께 저장
+  // [API 연결] 서버 임시저장 API로 교체합니다.
+  const handleDraftSave = async (title: string) => {
+    if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
+    await saveVariationDraft(draftId, { draftTitle: title });
+    await commitRecordDraft(draftId);
+    setDraftSaveTitle(null);
+    if (leaveAfterSave) navigate(ROUTES.home);
   };
+
+  // [<] 작성 중인 내용을 임시저장할지 묻는 이탈 확인 모달 열기
+  const handleRequestExit = () => setIsExitDialogOpen(true);
+
+  // [임시저장하고 나가기]: 임시저장 모달로 이어지고, 저장을 마치면 홈으로 이동
+  const handleSaveAndExit = () => {
+    setIsExitDialogOpen(false);
+    void openDraftSave(true);
+  };
+
+  // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
+  // (임시저장한 적이 없으면 기록 삭제)
+  const handleLeaveWithoutSaving = () => {
+    setIsExitDialogOpen(false);
+    navigate(ROUTES.home);
+    if (draftId) void discardRecordDraft(draftId);
+  };
+
+  // [API 연결] 업로드 API. 지금은 브라우저 저장소에 업로드 시각을 남기고 기록 상세로 이동
+  const handleUpload = async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      settingsState: { isPublic, allowCopy, uploadedAt: new Date().toISOString() },
+    });
+    // 업로드를 마친 내용을 저장된 기록으로 확정
+    await commitRecordDraft(draftId);
+    clearActiveVariationDraftId();
+    navigate(ROUTES.variation.detail(draftId), { state: { from: "creation" } });
+  };
+
+  if (loadState !== "ready" || !record) {
+    return (
+      <main className="flex min-h-dvh flex-col items-start gap-moaft-gap-s bg-surface-subtle p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          {loadState === "loading"
+            ? "기록을 불러오는 중이에요."
+            : "미리볼 기록이 없어요. 결과물을 올리고 다시 시작해주세요."}
+        </p>
+        {loadState === "empty" && (
+          <TextButton
+            label="생성 모음 기록하기로 돌아가기"
+            onClick={() => navigate(ROUTES.variation.input)}
+          />
+        )}
+      </main>
+    );
+  }
+
+  const VARIATIONS = record.variations;
+  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
+  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} />
-
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step3"
-          onBackClick={() => navigate(-1)}
-          onSaveClick={handleSave}
+          onBackClick={handleRequestExit}
+          onSaveClick={() => void openDraftSave()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -102,196 +172,41 @@ export default function VariationRecordSettingsPage() {
             className="flex min-h-0 w-[400px] shrink-0 flex-col overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
-            {/* 정보 섹션 */}
-            <section className="flex flex-col gap-moaft-gap-s">
-              <div className="flex gap-moaft-gap-xs">
-                <Badge label="Variation" leadingIcon={false} type="solid" />
-                <Badge label="이미지" leadingIcon={false} type="subtle" />
-              </div>
+            <VariationRecordInfo
+              title={record.title}
+              type={record.type}
+              hashtags={record.hashtags}
+              category={record.category}
+              tools={[...new Set(VARIATIONS.flatMap((v) => v.tools))]}
+              authorId={MOCK_CURRENT_USER_ID}
+              authorAvatar={masterSymbol}
+              date={record.date}
+            />
 
-              <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
-                {MOCK_TITLE}
-              </h2>
-
-              <div className="flex flex-wrap gap-moaft-gap-xs">
-                {MOCK_HASHTAGS.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    label={tag}
-                    style="neutral"
-                    removeButton={false}
-                  />
-                ))}
-              </div>
-
-              <SumBox
-                category={MOCK_CATEGORY}
-                tools={[...new Set(MOCK_VARIATIONS.flatMap((v) => v.tools))]}
-                authorId="유저 아이디"
-                authorAvatar={masterSymbol}
-                authorFallbackSrc={masterSymbol}
-                date={new Intl.DateTimeFormat("sv-SE")
-                  .format(new Date())
-                  .split("-")
-                  .join(".")}
-              />
-            </section>
-
-            {/* 비교하기 섹션 */}
-            <section className="mt-moaft-gap-xl flex flex-col gap-moaft-gap-m">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-moaft-gap-xs">
-                  <h3 className="typo-ko-body-semibold text-fg-neutral-title">
-                    비교하기
-                  </h3>
-                  <button
-                    type="button"
-                    aria-label="비교하기 안내"
-                    className="flex size-8 items-center justify-center rounded-moaft-full text-fg-neutral-caption hover:bg-fill-state-hover"
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="10"
-                        cy="10"
-                        r="8.5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      />
-                      <path
-                        d="M10 9v5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="10" cy="6.5" r="0.75" fill="currentColor" />
-                    </svg>
-                  </button>
-                </div>
-                <span className="typo-ko-caption-regular text-fg-neutral-description">
-                  결과물 {MOCK_VARIATIONS.length}개
-                </span>
-              </div>
-
-              {/* 결과01 선택 */}
-              <div className="flex flex-col gap-moaft-gap-s">
-                <span className="typo-ko-label-2-medium text-fg-neutral-description">
-                  결과01
-                </span>
-                <div
-                  className="flex gap-moaft-gap-xs overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  onWheel={(e) => {
-                    e.preventDefault();
-                    e.currentTarget.scrollBy({ left: e.deltaY });
-                  }}
-                >
-                  {MOCK_VARIATIONS.map((variation) => (
-                    <ThumbnailCard
-                      key={variation.id}
-                      title={variation.title}
-                      description={variation.tools[0] ?? ""}
-                      thumbnailSrc={variation.imageSrc}
-                      selected={selectedLeftId === variation.id}
-                      onClick={() => setSelectedLeftId(variation.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* 결과02 선택 */}
-              <div className="flex flex-col gap-moaft-gap-s">
-                <span className="typo-ko-label-2-medium text-fg-neutral-description">
-                  결과02
-                </span>
-                <div
-                  className="flex gap-moaft-gap-xs overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  onWheel={(e) => {
-                    e.preventDefault();
-                    e.currentTarget.scrollBy({ left: e.deltaY });
-                  }}
-                >
-                  {MOCK_VARIATIONS.map((variation) => (
-                    <ThumbnailCard
-                      key={variation.id}
-                      title={variation.title}
-                      description={variation.tools[0] ?? ""}
-                      thumbnailSrc={variation.imageSrc}
-                      selected={selectedRightId === variation.id}
-                      onClick={() => setSelectedRightId(variation.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </section>
+            <VariationComparePanel
+              className="mt-moaft-gap-xl"
+              variations={VARIATIONS}
+              leftId={selectedLeftId}
+              rightId={selectedRightId}
+              onLeftChange={setSelectedLeftId}
+              onRightChange={setSelectedRightId}
+            />
           </aside>
 
           {/* 오른쪽 콘텐츠 영역 */}
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
-            {saveStatus && (
-              <div className="mb-[24px]">
-                <AutoSaveIndicator
-                  status={saveStatus}
-                  savedAtText={savedAtText}
-                />
-              </div>
-            )}
-
             <div className="grid grid-cols-2 gap-moaft-gap-l">
-              {/* 왼쪽 비교 항목 */}
-              <div className="flex flex-col gap-moaft-gap-l">
-                <PromptHeader
-                  mode="view"
-                  titleValue={leftVariation.title}
-                  stepNumber={
-                    MOCK_VARIATIONS.findIndex((v) => v.id === leftVariation.id) + 1
-                  }
-                  models={leftVariation.tools}
-                />
-                <div className="h-[465px] overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                  <img
-                    src={leftVariation.imageSrc}
-                    alt={`${leftVariation.title} 결과물`}
-                    className="size-full object-cover"
-                  />
-                </div>
-                <TextBlock
-                  text={leftVariation.prompt}
-                  expandButton
-                  copyButton={false}
-                />
-              </div>
-
-              {/* 오른쪽 비교 항목 */}
-              <div className="flex flex-col gap-moaft-gap-l">
-                <PromptHeader
-                  mode="view"
-                  titleValue={rightVariation.title}
-                  stepNumber={
-                    MOCK_VARIATIONS.findIndex((v) => v.id === rightVariation.id) + 1
-                  }
-                  models={rightVariation.tools}
-                />
-                <div className="h-[465px] overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                  <img
-                    src={rightVariation.imageSrc}
-                    alt={`${rightVariation.title} 결과물`}
-                    className="size-full object-cover"
-                  />
-                </div>
-                <TextBlock
-                  text={rightVariation.prompt}
-                  expandButton
-                  copyButton={false}
-                />
-              </div>
+              <VariationCompareItem
+                variation={leftVariation}
+                order={VARIATIONS.findIndex((v) => v.id === selectedLeftId) + 1}
+              />
+              <VariationCompareItem
+                variation={rightVariation}
+                order={VARIATIONS.findIndex((v) => v.id === selectedRightId) + 1}
+              />
             </div>
           </main>
         </div>
@@ -332,9 +247,28 @@ export default function VariationRecordSettingsPage() {
             </div>
           </div>
 
-          <ActionButton label="업로드하기" size="L" onClick={handleUpload} />
+          <ActionButton label="업로드하기" size="L" onClick={() => void handleUpload()} />
         </footer>
       </div>
+
+      {/* 임시저장 모달 */}
+      {draftSaveTitle !== null && (
+        <DraftSaveModal
+          initialTitle={draftSaveTitle}
+          onSave={handleDraftSave}
+          onClose={() => setDraftSaveTitle(null)}
+        />
+      )}
+
+      {/* [<]를 눌렀을 때 표시하는 이탈 확인 모달 */}
+      {isExitDialogOpen && (
+        <ExitDialog
+          onSaveAndExit={handleSaveAndExit}
+          onLeaveWithoutSaving={handleLeaveWithoutSaving}
+          onClose={() => setIsExitDialogOpen(false)}
+          saveDisabled={!draftId}
+        />
+      )}
     </div>
   );
 }

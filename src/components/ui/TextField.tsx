@@ -40,7 +40,7 @@ export default function TextField({
         <div className="mb-moaft-gap-s">
           <label
             htmlFor={id}
-            className="typo-ko-label-2-medium text-fg-neutral-description"
+            className="block typo-ko-label-2-medium text-fg-neutral-description"
           >
             {label}
           </label>
