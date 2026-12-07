@@ -452,6 +452,14 @@ export default function ProcessRecordInputPage() {
     return isWebUrl(resultUrl);
   };
 
+  // [시작하기] 활성화 조건: 최종 결과물 등록 +
+  // - 직접 정리하기: 고르면 바로 활성화
+  // - AI와 함께 정리하기: AI 분석 자료가 1개 이상 있어야 활성화
+  const canStart =
+    isDraftLoaded &&
+    isFinalResultInputValid() &&
+    (method === "manual" || (method === "ai" && aiMaterials.length > 0));
+
   const getFinalResultInfo = (): Pick<
     RecordInfo,
     "type" | "finalResultFile" | "finalResultText" | "finalResultUrl"
@@ -902,7 +910,7 @@ export default function ProcessRecordInputPage() {
                     {/* AI 분석용 작업 요약 */}
                     <TextField
                       id="work-summary"
-                      label="AI 분석용 작업 한 줄 요약"
+                      label="AI 분석용 작업 한 줄 요약 (선택)"
                       placeholder="무엇을 왜 만드셨나요?"
                       caption="작업 맥락을 알려주시면 분석 정확도를 높일 수 있어요"
                       value={workSummary}
@@ -1040,7 +1048,7 @@ export default function ProcessRecordInputPage() {
                   label="시작하기"
                   variant="primary"
                   size="L"
-                  disabled={!isDraftLoaded}
+                  disabled={!canStart}
                   onClick={handleStart}
                 />
               </div>

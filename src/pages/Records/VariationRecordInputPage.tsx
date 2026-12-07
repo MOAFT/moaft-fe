@@ -152,10 +152,13 @@ export default function VariationRecordInputPage() {
     ? uploadedFiles
     : uploadedFiles.slice(0, PREVIEW_LIMIT);
 
+  // [시작하기] 활성화 조건: 결과물 등록 +
+  // - 직접 정리하기: 고르면 바로 활성화
+  // - AI와 함께 정리하기: AI 사용 기록이 1개 이상 있어야 활성화
   const canStart =
     hasFiles &&
-    organizeMode !== null &&
-    (organizeMode === "manual" || aiSummary.trim().length > 0);
+    (organizeMode === "manual" ||
+      (organizeMode === "ai" && aiRecords.length > 0));
 
   const handleFilesSelect = useCallback(
     async (files: File[]) => {
@@ -472,7 +475,7 @@ export default function VariationRecordInputPage() {
                   <div className="flex w-[640px] flex-col gap-moaft-gap-l">
                     <TextField
                       id="ai-summary"
-                      label="AI 분석용 작업 한 줄 요약"
+                      label="AI 분석용 작업 한 줄 요약 (선택)"
                       placeholder="무엇을 왜 만드셨나요?"
                       caption="작업 맥락을 알려주시면 분석 정확도를 높일 수 있어요"
                       value={aiSummary}
