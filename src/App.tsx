@@ -16,7 +16,6 @@ import ShareRecordPage from "./pages/Records/ShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
 import LibraryPlaceholderPage from "./pages/Placeholder/LibraryPlaceholderPage";
-import ComponentPreviewPage from "./pages/Dev/ComponentPreviewPage";
 import { ROUTES } from "./routes";
 
 export default function App() {
@@ -98,11 +97,6 @@ export default function App() {
           path="/settings/policies/:policyId"
           element={<PlaceholderPage title="약관·정책 상세" />}
         />
-
-        {/* ===== 개발용 컴포넌트 미리보기 (개발 모드에서만) ===== */}
-        {import.meta.env.DEV && (
-          <Route path="/dev/components" element={<ComponentPreviewPage />} />
-        )}
 
         <Route
           path="*"
