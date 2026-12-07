@@ -8,7 +8,6 @@ import TextBlock from "../../components/ui/TextBlock";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 
-import iconFlash from "../../assets/icons/IconFlash.svg";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
@@ -133,10 +132,6 @@ export default function VariationRecordAiReviewPage() {
     navigate(ROUTES.variation.edit);
   };
 
-  const handleRetryAnalysis = () => {
-    navigate(-1);
-  };
-
   if (loadState !== "ready" || !selectedStep) {
     return (
       <main className="flex min-h-dvh flex-col items-start gap-moaft-gap-s bg-surface-subtle p-moaft-padding-xl">
@@ -213,23 +208,6 @@ export default function VariationRecordAiReviewPage() {
                       onClick={() => handleStepSelect(step.id)}
                     />
                   ))}
-                </div>
-
-                {/* 하단 캡션 */}
-                <div className="flex shrink-0 items-center justify-between">
-                  <span className="typo-ko-label-2-regular text-fg-neutral-description">
-                    맞지 않는 부분이 많나요?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleRetryAnalysis}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0 border-0 bg-transparent p-0 typo-ko-label-2-medium text-fg-primary-strong"
-                  >
-                    <span>분석 재시도</span>
-                    <span aria-hidden="true" className="ml-0.5 flex items-center">
-                      <img src={iconFlash} alt="" className="size-5" />
-                    </span>
-                  </button>
                 </div>
               </section>
             </div>
