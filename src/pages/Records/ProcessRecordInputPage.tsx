@@ -809,7 +809,7 @@ export default function ProcessRecordInputPage() {
               <section className="flex flex-col gap-moaft-gap-l">
                 <div className="flex items-center justify-between gap-moaft-gap-m">
                   <div className="flex min-w-0 flex-wrap items-center gap-moaft-gap-m">
-                    <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
+                    <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title whitespace-nowrap">
                       결과물 업로드
                     </h2>
                     <p className="typo-ko-label-2-regular text-fg-neutral-description">
@@ -876,7 +876,7 @@ export default function ProcessRecordInputPage() {
               {/* 정리 방식 선택 */}
               <section className="flex flex-col gap-moaft-gap-l">
                 <div className="flex flex-wrap items-center gap-x-moaft-gap-s gap-y-1">
-                  <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
+                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                     정리 방식
                   </h2>
                   <p className="typo-ko-label-2-regular text-fg-neutral-description">

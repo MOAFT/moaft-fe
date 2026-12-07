@@ -419,7 +419,7 @@ export default function VariationRecordInputPage() {
               <section className="flex w-full flex-col gap-moaft-gap-l">
                 <div className="flex items-center justify-between gap-moaft-gap-m">
                   <div className="flex min-w-0 flex-wrap items-center gap-moaft-gap-m">
-                    <h2 className="flex items-center gap-moaft-gap-xs typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
+                    <h2 className="flex items-center gap-moaft-gap-xs typo-ko-heading-2-semibold text-fg-neutral-title whitespace-nowrap">
                       <span>결과물 업로드</span>
                       <span>{uploadedFiles.length}</span>
                     </h2>
@@ -488,7 +488,7 @@ export default function VariationRecordInputPage() {
               <section className="flex w-full flex-col gap-moaft-gap-l">
                 <div className="flex flex-col gap-moaft-gap-m">
                   <div className="flex flex-wrap items-center gap-moaft-gap-m">
-                    <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
+                    <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title whitespace-nowrap">
                       정리 방식
                     </h2>
                     {organizeMode && (
