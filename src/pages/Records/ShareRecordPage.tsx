@@ -14,6 +14,7 @@ import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconViewOff from "../../assets/icons/IconView-off.svg";
 import iconSign from "../../assets/icons/IconSign.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 
 import type {
   ProcessRecordReviewState,
@@ -284,7 +285,7 @@ export default function SharedRecordPage() {
                   className="mt-6"
                   category={record.category || "세부 카테고리"}
                   tools={tools}
-                  authorId="유저 아이디"
+                  authorId={MOCK_CURRENT_USER_ID}
                   authorAvatar={masterSymbol}
                   authorFallbackSrc={masterSymbol}
                   date={getDateLabel(updatedAt)}

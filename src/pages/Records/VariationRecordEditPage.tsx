@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
@@ -11,6 +11,7 @@ import Dialog from "../../components/ui/Dialog";
 import Select from "../../components/ui/Select";
 import Combobox from "../../components/ui/Combobox";
 import TagChip from "../../components/ui/TagChip";
+import TextButton from "../../components/ui/TextButton";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import StepListItem from "../../components/record/StepListItem";
@@ -20,6 +21,16 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import { ROUTES } from "../../routes";
+import type { VariationItem } from "../../types/recordCreation";
+import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
+import { MOCK_EMPTY_VARIATIONS } from "../../mocks/variationRecord";
+import {
+  getActiveVariationDraftId,
+  getVariationImageSrc,
+  loadVariationDraft,
+  saveVariationDraft,
+  type VariationEditState,
+} from "../../utils/variationDraft";
 
 const categoryOptionsByType: Record<string, string[]> = {
   이미지: ["일러스트", "3D 이미지", "사진·실사", "그래픽·포스터", "캐릭터", "UI·디자인", "기타"],
@@ -38,25 +49,17 @@ const toolOptions = [
   { label: "알 수 없음", value: "알 수 없음" },
 ];
 
-const hashtagSuggestions = [
-  "브랜드매거진", "브랜드", "브랜딩", "포스터", "레이아웃", "일러스트",
-  "디자인", "AI", "이미지", "캐릭터", "UI", "광고", "마케팅", "컨텐츠",
-];
+type Variation = VariationItem;
 
-type Variation = {
-  id: string;
-  title: string;
-  tools: string[];
-  imageSrc: string;
-  prompt: string;
+// 개발 모드에서 저장된 기록 없이 열었을 때 쓰는 편집 초기값
+const EMPTY_EDIT_STATE: VariationEditState = {
+  title: "",
+  type: "이미지",
+  category: "",
+  hashtags: [],
+  variations: MOCK_EMPTY_VARIATIONS,
+  representativeId: null,
 };
-
-// [API 연결] AI 분석 결과로 교체합니다.
-const INITIAL_VARIATIONS: Variation[] = [
-  { id: "v-1", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
-  { id: "v-2", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
-  { id: "v-3", title: "", tools: [], imageSrc: aiResultPlaceholder, prompt: "" },
-];
 
 type SortableVariationProps = {
   variation: Variation;
@@ -88,7 +91,7 @@ function SortableVariation({
       badge={false}
       showCheckmark={false}
       handle
-      thumbnailSrc={variation.imageSrc || aiResultPlaceholder}
+      thumbnailSrc={getVariationImageSrc(variation) || aiResultPlaceholder}
       onClick={onSelect}
       type="edit"
       trailingAction
@@ -99,11 +102,17 @@ function SortableVariation({
 
 export default function VariationRecordEditPage() {
   const navigate = useNavigate();
+  const [draftId] = useState(getActiveVariationDraftId);
+  // 화면에 들어왔을 때의 편집 값. [초기화]를 누르면 이 값으로 되돌림
+  const [initialEdit, setInitialEdit] = useState<VariationEditState | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
+    "loading",
+  );
 
-  const [variations, setVariations] = useState<Variation[]>(INITIAL_VARIATIONS);
-  const [selectedVariationId, setSelectedVariationId] = useState(INITIAL_VARIATIONS[0].id);
+  const [variations, setVariations] = useState<Variation[]>([]);
+  const [selectedVariationId, setSelectedVariationId] = useState("");
   const [title, setTitle] = useState("");
-  const [type] = useState("이미지");
+  const [type, setType] = useState("이미지");
   const [category, setCategory] = useState("");
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
@@ -113,6 +122,41 @@ export default function VariationRecordEditPage() {
   // 대표 결과물로 선택한 베리에이션. 한 번에 하나만 선택할 수 있음
   const [representativeId, setRepresentativeId] = useState<string | null>(null);
   const resultFileInputRef = useRef<HTMLInputElement>(null);
+
+  const applyEditState = (edit: VariationEditState) => {
+    setVariations(edit.variations);
+    setSelectedVariationId(edit.variations[0]?.id ?? "");
+    setTitle(edit.title);
+    setType(edit.type || "이미지");
+    setCategory(edit.category);
+    setHashtags(edit.hashtags);
+    setRepresentativeId(edit.representativeId);
+  };
+
+  // 기록 정리(또는 입력) 화면에서 저장한 편집 값을 불러옴
+  useEffect(() => {
+    let cancelled = false;
+    (draftId ? loadVariationDraft(draftId) : Promise.resolve(null))
+      .then((draft) => {
+        if (cancelled) return;
+        const edit =
+          draft?.editState ?? (import.meta.env.DEV ? EMPTY_EDIT_STATE : null);
+        if (!edit) {
+          setLoadState("empty");
+          return;
+        }
+        setInitialEdit(edit);
+        applyEditState(edit);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        console.error("편집 내용을 불러오지 못했어요.", error);
+        if (!cancelled) setLoadState("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
   const selectedVariation =
     variations.find((v) => v.id === selectedVariationId) ?? variations[0];
@@ -149,17 +193,43 @@ export default function VariationRecordEditPage() {
   };
 
   const handleReset = () => {
-    setVariations(INITIAL_VARIATIONS);
-    setSelectedVariationId(INITIAL_VARIATIONS[0].id);
-    setRepresentativeId(null);
-    setTitle("");
-    setCategory("");
-    setHashtags([]);
+    if (initialEdit) applyEditState(initialEdit);
   };
 
-  const handleNext = () => {
+  // 편집한 내용을 저장하고 설정 및 미리보기 화면으로 이동
+  const handleNext = async () => {
+    if (draftId) {
+      await saveVariationDraft(draftId, {
+        editState: {
+          title,
+          type,
+          category,
+          hashtags,
+          variations,
+          representativeId,
+        },
+      });
+    }
     navigate(ROUTES.variation.settings);
   };
+
+  if (loadState !== "ready") {
+    return (
+      <main className="flex flex-col items-start gap-moaft-gap-s p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          {loadState === "loading"
+            ? "편집할 내용을 불러오는 중이에요."
+            : "편집할 기록이 없어요. 결과물을 올리고 다시 시작해주세요."}
+        </p>
+        {loadState === "empty" && (
+          <TextButton
+            label="생성 모음 기록하기로 돌아가기"
+            onClick={() => navigate(ROUTES.variation.input)}
+          />
+        )}
+      </main>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
@@ -346,7 +416,7 @@ export default function VariationRecordEditPage() {
                 label="다음"
                 variant="primary"
                 fullWidth
-                onClick={handleNext}
+                onClick={() => void handleNext()}
               />
             </div>
           </aside>
@@ -392,10 +462,10 @@ export default function VariationRecordEditPage() {
                       결과물
                     </h3>
                     <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                      {selectedVariation.imageSrc ? (
+                      {getVariationImageSrc(selectedVariation) ? (
                         <>
                           <ResultFilePreview
-                            src={selectedVariation.imageSrc}
+                            src={getVariationImageSrc(selectedVariation)}
                             alt={`${selectedVariation.title || "베리에이션"} 결과물`}
                             onChangeFile={() => resultFileInputRef.current?.click()}
                             representative={{
@@ -415,7 +485,8 @@ export default function VariationRecordEditPage() {
                               const file = event.currentTarget.files?.[0];
                               if (file) {
                                 updateVariation(selectedVariation.id, {
-                                  imageSrc: URL.createObjectURL(file),
+                                  file,
+                                  imageSrc: "",
                                 });
                               }
                               event.currentTarget.value = "";
@@ -430,8 +501,10 @@ export default function VariationRecordEditPage() {
                           onFilesSelect={(files) => {
                             const file = files[0];
                             if (!file) return;
-                            const url = URL.createObjectURL(file);
-                            updateVariation(selectedVariation.id, { imageSrc: url });
+                            updateVariation(selectedVariation.id, {
+                              file,
+                              imageSrc: "",
+                            });
                           }}
                         />
                       )}
@@ -475,7 +548,7 @@ export default function VariationRecordEditPage() {
       <HashtagModal
         open={isHashtagModalOpen}
         confirmedHashtags={hashtags}
-        suggestions={hashtagSuggestions}
+        suggestions={MOCK_HASHTAG_SUGGESTIONS}
         onConfirm={(tags) => {
           setHashtags(tags);
           setIsHashtagModalOpen(false);

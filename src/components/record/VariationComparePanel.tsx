@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import IconButton from "../ui/IconButton";
 import ThumbnailCard from "./cards/ThumbnailCard";
 import type { VariationItem } from "../../types/recordCreation";
+import { getVariationImageSrc } from "../../utils/variationDraft";
 
 import iconInfo from "../../assets/icons/IconInfo.svg";
 import iconForward from "../../assets/icons/IconForward.svg";
@@ -61,7 +62,7 @@ function VariationCompareList({
               key={variation.id}
               title={variation.title || "이름 없음"}
               description={variation.tools[0] ?? ""}
-              thumbnailSrc={variation.imageSrc}
+              thumbnailSrc={getVariationImageSrc(variation)}
               selected={selectedId === variation.id}
               onClick={() => onSelect(variation.id)}
             />

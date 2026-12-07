@@ -24,6 +24,14 @@ export type ProcessStep = {
   tool: string[];
 };
 
+// 기록 정리 화면에서 보여주는 단계 (도구는 한 줄 문구)
+export type ProcessPreviewStep = {
+  id: string;
+  title: string;
+  tool: string;
+  isFinal?: boolean;
+};
+
 export type PromptCardData = {
   id: string;
   type: "prompt" | "description-only";
@@ -48,6 +56,7 @@ export type VariationItem = {
   id: string;
   title: string; // 베리에이션 이름
   tools: string[]; // 사용한 도구
-  imageSrc: string; // 결과물 이미지 주소
+  imageSrc: string; // 결과물 이미지 주소 (file이 있으면 file을 우선 사용)
+  file?: File; // 사용자가 올린 결과물 파일. 브라우저 저장소에 그대로 저장
   prompt: string; // 사용한 프롬프트
 };

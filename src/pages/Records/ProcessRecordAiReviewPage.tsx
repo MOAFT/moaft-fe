@@ -15,25 +15,23 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 import type {
+  ProcessPreviewStep as PreviewStep,
   ProcessRecordReviewState,
   ProcessStep,
   RecordInfo,
   ReviewCandidate,
-  PromptCardData,
 } from "../../types/recordCreation";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import {
+  MOCK_PROCESS_PREVIEW_STEPS as previewSteps,
+  MOCK_PROCESS_REVIEW_CANDIDATES as reviewCandidatesByStep,
+} from "../../mocks/processRecord";
 import { ROUTES } from "../../routes";
 
-type PreviewStep = {
-  id: string;
-  title: string;
-  tool: string;
-  isFinal?: boolean;
-};
 
 type SelectedCandidateByStep = Record<string, number>;
 
@@ -62,134 +60,6 @@ type SavedInputDraft = {
 };
 
 const INITIAL_STEP_ID = "step-1";
-
-// 분석 결과 확인 화면: 분석에서 정리된 단계와 후보 결과를 검토
-// 아래 데이터는 서버 분석 연결 전 화면을 확인하기 위한 예시
-const previewSteps: PreviewStep[] = [
-  {
-    id: "final",
-    title: "최종 결과물",
-    tool: "사용 도구",
-    isFinal: true,
-  },
-  { id: "step-1", title: "키워드 정리", tool: "사용 도구" },
-  { id: "step-2", title: "시안 생성", tool: "사용 도구" },
-  { id: "step-3", title: "레이아웃 조정", tool: "사용 도구" },
-  { id: "step-4", title: "타이포 보정", tool: "사용 도구" },
-  { id: "step-5", title: "정리", tool: "사용 도구" },
-];
-
-const createPromptCards = (
-  id: string,
-  description: string,
-  prompt: string,
-): PromptCardData[] => [
-  {
-    id: `${id}-prompt`,
-    type: "prompt",
-    description,
-    prompt,
-  },
-  {
-    id: `${id}-description`,
-    type: "description-only",
-    description,
-  },
-];
-
-// 서버 분석 기능을 연결하면 아래 예시 후보 대신 서버가 돌려준 후보를 사용
-const reviewCandidatesByStep: Record<string, ReviewCandidate[]> = {
-  "step-1": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "keyword-1",
-        "행사 성격과 대상을 기준으로 핵심 키워드를 좁히는 단계예요.",
-        "행사 포스터에 들어갈 핵심 키워드를 5개로 정리해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "keyword-2",
-        "행사의 핵심 메시지를 중심으로 키워드를 구성한 단계예요.",
-        "대학생 대상 행사 포스터에 사용할 키워드를 5개 제안해 주세요. 밝은 분위기를 유지하고 핵심 메시지도 드러나게 해 주세요.",
-      ),
-    },
-  ],
-  "step-2": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "concept-1",
-        "정리한 키워드를 바탕으로 포스터 시안을 만든 단계예요.",
-        "앞서 정리한 키워드를 활용해 대학생 행사 포스터 시안을 만들어 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "concept-2",
-        "밝고 경쾌한 분위기를 강조해 시안을 만든 단계예요.",
-        "대학생 행사의 활기찬 분위기가 느껴지도록 밝은 색상과 역동적인 구성을 사용해 포스터 시안을 만들어 주세요.",
-      ),
-    },
-  ],
-  "step-3": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "layout-1",
-        "포스터의 정보가 잘 읽히도록 요소를 배치한 단계예요.",
-        "제목, 일시, 장소가 잘 보이도록 포스터 요소의 우선순위를 정해 배치해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "layout-2",
-        "시선이 제목에서 행사 정보로 이어지도록 조정한 단계예요.",
-        "제목을 가장 먼저 보이게 하고, 행사 정보와 장식 요소가 자연스럽게 이어지도록 포스터 레이아웃을 조정해 주세요.",
-      ),
-    },
-  ],
-  "step-4": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "typography-1",
-        "포스터 분위기에 어울리도록 글꼴과 글자 크기를 보정한 단계예요.",
-        "행사 제목은 굵고 눈에 띄게, 상세 정보는 읽기 쉽게 글꼴과 크기를 조정해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "typography-2",
-        "제목과 상세 정보의 글자 대비를 조정한 단계예요.",
-        "제목과 본문이 구분되도록 글자 굵기와 크기를 조정하고, 전체 포스터의 밝은 분위기를 유지해 주세요.",
-      ),
-    },
-  ],
-  "step-5": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "final-1",
-        "전체 구성을 확인하고 포스터를 마무리한 단계예요.",
-        "포스터의 문구와 요소 배치를 확인하고, 어색한 부분을 정리해 최종 결과물을 완성해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "final-2",
-        "세부 요소를 정리해 최종 시안을 다듬은 단계예요.",
-        "글자와 이미지의 간격, 색상 조화를 점검하고 대학생 행사에 어울리는 포스터로 마무리해 주세요.",
-      ),
-    },
-  ],
-};
 
 type SortablePreviewStepProps = {
   step: PreviewStep;

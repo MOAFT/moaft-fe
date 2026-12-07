@@ -22,6 +22,7 @@ import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconText from "../../assets/icons/IconText.svg";
@@ -78,8 +79,6 @@ const analysisMessages = [
   "사용한 도구를 정리하는 중",
   "작업 단계를 정리하는 중",
 ];
-// 서버 AI 분석이 연결되면 이 임시 완료 결과와 대기 시간을 실제 분석 응답으로 교체
-const MOCK_ANALYSIS_RESULT: "completed" | "failed" = "completed";
 
 export default function ProcessRecordInputPage() {
   const navigate = useNavigate();

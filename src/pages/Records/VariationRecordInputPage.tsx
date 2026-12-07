@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
@@ -26,6 +26,13 @@ import iconLink from "../../assets/icons/IconLink.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconSearch from "../../assets/icons/IconSearch.svg";
 import { ROUTES } from "../../routes";
+import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks/common";
+import { createMockVariationAnalysis } from "../../mocks/variationRecord";
+import {
+  loadVariationDraft,
+  saveVariationDraft,
+  setActiveVariationDraftId,
+} from "../../utils/variationDraft";
 
 const MAX_FILES = 10;
 const PREVIEW_LIMIT = 6;
@@ -38,8 +45,6 @@ const analysisMessages = [
   "작업 단계를 정리하는 중",
 ];
 
-// [API 연결] 실제 분석 API 응답 상태로 교체합니다.
-const MOCK_ANALYSIS_RESULT: "completed" | "failed" = "completed";
 
 type OrganizeMode = "ai" | "manual";
 
@@ -68,6 +73,21 @@ async function createPreviewSrc(file: File): Promise<string> {
 
 export default function VariationRecordInputPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // 이 기록의 ID. 주소에 남겨 두어 뒤로 돌아왔을 때 입력한 내용을 다시 불러옴
+  const [draftId] = useState(
+    () => searchParams.get("draftId") ?? crypto.randomUUID(),
+  );
+
+  useEffect(() => {
+    if (searchParams.get("draftId") !== draftId) {
+      const next = new URLSearchParams(searchParams);
+      next.set("draftId", draftId);
+      setSearchParams(next, { replace: true });
+    }
+    setActiveVariationDraftId(draftId);
+  }, [draftId, searchParams, setSearchParams]);
 
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [showAllFiles, setShowAllFiles] = useState(false);
@@ -80,6 +100,32 @@ export default function VariationRecordInputPage() {
   const [savedAtText, setSavedAtText] = useState("");
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>("idle");
   const [analysisMessageIndex, setAnalysisMessageIndex] = useState(0);
+
+  // 저장해 둔 입력 내용이 있으면 불러오기
+  useEffect(() => {
+    let cancelled = false;
+    loadVariationDraft(draftId)
+      .then(async (draft) => {
+        const input = draft?.inputState;
+        if (cancelled || !input) return;
+        const restoredFiles = await Promise.all(
+          input.files.map(async (file) => ({
+            id: crypto.randomUUID(),
+            file,
+            previewSrc: await createPreviewSrc(file),
+          })),
+        );
+        if (cancelled) return;
+        setUploadedFiles(restoredFiles);
+        setOrganizeMode(input.organizeMode);
+        setAiSummary(input.aiSummary);
+        setAiRecords(input.aiRecords ?? []);
+      })
+      .catch((error) => console.error("입력 내용을 불러오지 못했어요.", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
   const addMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -135,12 +181,6 @@ export default function VariationRecordInputPage() {
     setAiRecords((current) => current.filter((r) => r.id !== id));
   };
 
-  const MOCK_RECENT_RECORDS: ReferenceRecord[] = [
-    { id: "mock-1", title: "작업 타이틀", date: "2026.11.20" },
-    { id: "mock-2", title: "AI 프롬프트 디자인", date: "2026.11.18" },
-    { id: "mock-3", title: "UI 컴포넌트 개선", date: "2026.11.15" },
-  ];
-
   const handleCloseModal = () => setActiveModal(null);
 
   const handleReferenceConfirm = (selected: ReferenceRecord[]) => {
@@ -150,25 +190,79 @@ export default function VariationRecordInputPage() {
     setActiveModal(null);
   };
 
-  const handleSave = () => {
+  const getInputState = () => ({
+    organizeMode: organizeMode ?? "ai",
+    aiSummary,
+    aiRecords,
+    files: uploadedFiles.map((upload) => upload.file),
+  });
+
+  const handleSave = async () => {
     setSaveStatus("saving");
-    setTimeout(() => {
+    try {
+      await saveVariationDraft(draftId, { inputState: getInputState() });
       setSaveStatus("saved");
       setSavedAtText("마지막 저장: 방금");
-    }, 500);
+    } catch (error) {
+      console.error("임시저장에 실패했어요.", error);
+      setSaveStatus(null);
+    }
+  };
+
+  // AI 분석 결과를 저장하고 기록 정리 화면으로 이동
+  // [API 연결] createMockVariationAnalysis 대신 서버 분석 결과를 저장합니다.
+  const goToReview = useCallback(async () => {
+    const variations = createMockVariationAnalysis(
+      uploadedFiles.map((upload) => upload.file),
+    );
+    await saveVariationDraft(draftId, {
+      inputState: getInputState(),
+      reviewState: { variations, checkedIds: variations.map((v) => v.id) },
+    });
+    navigate(ROUTES.variation.aiReview);
+    // getInputState는 아래 값들로만 만들어짐
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId, navigate, uploadedFiles, organizeMode, aiSummary, aiRecords]);
+
+  // 올린 파일로 빈 베리에이션을 만들어 내용 편집 화면으로 바로 이동
+  const goToEdit = async () => {
+    const files = uploadedFiles.map((upload) => upload.file);
+    await saveVariationDraft(draftId, {
+      inputState: getInputState(),
+      editState: {
+        title: "",
+        type: "이미지",
+        category: "",
+        hashtags: [],
+        representativeId: null,
+        variations: files.map((file) => ({
+          id: crypto.randomUUID(),
+          title: "",
+          tools: [],
+          imageSrc: "",
+          file,
+          prompt: "",
+        })),
+      },
+    });
+    navigate(ROUTES.variation.edit);
   };
 
   const handleStart = () => {
-    if (organizeMode === "ai" && aiRecords.length > 0) {
+    if (organizeMode === "manual") {
+      void goToEdit();
+      return;
+    }
+    if (aiRecords.length > 0) {
       setAnalysisMessageIndex(0);
       setAnalysisStatus("processing");
       return;
     }
-    navigate(ROUTES.variation.aiReview);
+    void goToReview();
   };
 
   const handleDirectEdit = () => {
-    navigate(ROUTES.variation.edit);
+    void goToEdit();
   };
 
   useEffect(() => {
@@ -219,10 +313,10 @@ export default function VariationRecordInputPage() {
   useEffect(() => {
     if (analysisStatus !== "completed") return;
     const timeoutId = window.setTimeout(() => {
-      navigate(ROUTES.variation.aiReview);
+      void goToReview();
     }, 1000);
     return () => window.clearTimeout(timeoutId);
-  }, [analysisStatus, navigate]);
+  }, [analysisStatus, goToReview]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
@@ -572,7 +666,7 @@ export default function VariationRecordInputPage() {
       {/* 기존 기록 참조 모달 */}
       {activeModal === "reference" && (
         <RecordReferenceModal
-          recentRecords={MOCK_RECENT_RECORDS}
+          recentRecords={MOCK_RECENT_REFERENCE_RECORDS}
           onConfirm={handleReferenceConfirm}
           onClose={handleCloseModal}
         />

@@ -23,6 +23,8 @@ import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconInfo from "../../assets/icons/IconInfo.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import { ROUTES } from "../../routes";
+import { MOCK_CURRENT_USER_ID, MOCK_BOOKMARK_COUNT } from "../../mocks/common";
+import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
 type ViewStep = ProcessStep & {
   image?: string;
@@ -119,6 +121,17 @@ export default function ProcessRecordViewPage() {
         if (cancelled) return;
 
         const data = saved?.data;
+
+        // 개발 모드에서 저장된 기록이 없으면 화면 확인용 예시 데이터를 보여줌
+        if (!data && import.meta.env.DEV) {
+          const mockRecord: RecordViewState = {
+            ...MOCK_PROCESS_RECORD,
+            draftId: recordId,
+          };
+          setRecord(mockRecord);
+          setSelectedStepId(getInitialStepId(mockRecord.steps));
+          return;
+        }
         const settings = data?.settingsState ?? data;
         const review = data?.reviewState;
 
@@ -264,11 +277,11 @@ export default function ProcessRecordViewPage() {
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* 북마크 수와 작성자 여부는 예시 값이며, 서버 연결 후 실제 값으로 교체합니다. */}
+        {/* [API 연결] 작성자 여부는 서버 응답으로 판단합니다. */}
         <RecordViewHeader
           title={record.title}
           isPrivate={record.isPublic === false}
-          bookmarkCount={23}
+          bookmarkCount={MOCK_BOOKMARK_COUNT}
           isMine
           onBackClick={handleBack}
           onShareClick={handleCopyLink}
@@ -325,7 +338,7 @@ export default function ProcessRecordViewPage() {
                 className="mt-6"
                 category={record.category || "세부 카테고리"}
                 tools={tools}
-                authorId="유저 아이디"
+                authorId={MOCK_CURRENT_USER_ID}
                 authorAvatar={masterSymbol}
                 authorFallbackSrc={masterSymbol}
                 date={recordDate}

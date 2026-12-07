@@ -1,50 +1,116 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
 import ActionButton from "../../components/ui/ActionButton";
+import TextButton from "../../components/ui/TextButton";
 import ToggleControl from "../../components/ui/ToggleControl";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
+import { ROUTES } from "../../routes";
+import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
+import {
+  clearActiveVariationDraftId,
+  getActiveVariationDraftId,
+  loadVariationRecordView,
+  saveVariationDraft,
+  type VariationRecordView,
+} from "../../utils/variationDraft";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 
-// [API 연결] 이전 화면에서 전달받은 기록 데이터로 교체합니다.
-const RECORD = MOCK_VARIATION_RECORD;
-const VARIATIONS = RECORD.variations;
-
 export default function VariationRecordSettingsPage() {
   const navigate = useNavigate();
+  const [draftId] = useState(getActiveVariationDraftId);
 
-  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(
-    VARIATIONS[0]?.id ?? null,
+  const [record, setRecord] = useState<VariationRecordView | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
+    "loading",
   );
-  const [selectedRightId, setSelectedRightId] = useState<string | null>(
-    VARIATIONS[1]?.id ?? null,
-  );
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [allowCopy, setAllowCopy] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
 
-  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
-  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
+  // 내용 편집 화면에서 저장한 기록을 불러옴
+  // 개발 모드에서 저장된 기록이 없으면 예시 데이터를 보여줌
+  useEffect(() => {
+    let cancelled = false;
+    loadVariationRecordView(draftId)
+      .then((saved) => {
+        if (cancelled) return;
+        const next = saved ?? (import.meta.env.DEV ? MOCK_VARIATION_RECORD : null);
+        if (!next) {
+          setLoadState("empty");
+          return;
+        }
+        setRecord(next);
+        setSelectedLeftId(next.variations[0]?.id ?? null);
+        setSelectedRightId(next.variations[1]?.id ?? null);
+        setIsPublic(next.isPublic);
+        setAllowCopy(next.allowCopy);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        console.error("기록을 불러오지 못했어요.", error);
+        if (!cancelled) setLoadState("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!draftId) return;
     setSaveStatus("saving");
-    // [API 연결] 임시저장 API
-    setTimeout(() => {
+    try {
+      await saveVariationDraft(draftId, {
+        settingsState: { isPublic, allowCopy },
+      });
       setSaveStatus("saved");
       setSavedAtText("마지막 저장: 방금");
-    }, 1000);
+    } catch (error) {
+      console.error("임시저장에 실패했어요.", error);
+      setSaveStatus(null);
+    }
   };
 
-  const handleUpload = () => {
-    // [API 연결] 업로드 API
+  // [API 연결] 업로드 API. 지금은 브라우저 저장소에 업로드 시각을 남기고 기록 상세로 이동
+  const handleUpload = async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      settingsState: { isPublic, allowCopy, uploadedAt: new Date().toISOString() },
+    });
+    clearActiveVariationDraftId();
+    navigate(ROUTES.variation.detail(draftId), { state: { from: "creation" } });
   };
+
+  if (loadState !== "ready" || !record) {
+    return (
+      <main className="flex flex-col items-start gap-moaft-gap-s p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          {loadState === "loading"
+            ? "기록을 불러오는 중이에요."
+            : "미리볼 기록이 없어요. 결과물을 올리고 다시 시작해주세요."}
+        </p>
+        {loadState === "empty" && (
+          <TextButton
+            label="생성 모음 기록하기로 돌아가기"
+            onClick={() => navigate(ROUTES.variation.input)}
+          />
+        )}
+      </main>
+    );
+  }
+
+  const VARIATIONS = record.variations;
+  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
+  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
@@ -54,7 +120,7 @@ export default function VariationRecordSettingsPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step3"
           onBackClick={() => navigate(-1)}
-          onSaveClick={handleSave}
+          onSaveClick={() => void handleSave()}
         />
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -64,17 +130,14 @@ export default function VariationRecordSettingsPage() {
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <VariationRecordInfo
-              title={RECORD.title}
-              type={RECORD.type}
-              hashtags={RECORD.hashtags}
-              category={RECORD.category}
+              title={record.title}
+              type={record.type}
+              hashtags={record.hashtags}
+              category={record.category}
               tools={[...new Set(VARIATIONS.flatMap((v) => v.tools))]}
-              authorId={RECORD.authorId}
+              authorId={MOCK_CURRENT_USER_ID}
               authorAvatar={masterSymbol}
-              date={new Intl.DateTimeFormat("sv-SE")
-                .format(new Date())
-                .split("-")
-                .join(".")}
+              date={record.date}
             />
 
             <VariationComparePanel
@@ -150,7 +213,7 @@ export default function VariationRecordSettingsPage() {
             </div>
           </div>
 
-          <ActionButton label="업로드하기" size="L" onClick={handleUpload} />
+          <ActionButton label="업로드하기" size="L" onClick={() => void handleUpload()} />
         </footer>
       </div>
     </div>

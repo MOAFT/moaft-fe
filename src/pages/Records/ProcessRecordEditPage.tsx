@@ -34,6 +34,7 @@ import iconText from "../../assets/icons/IconText.svg";
 import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import { ROUTES } from "../../routes";
+import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 
 type EditableStep = ProcessStep & {
   tool: string[];
@@ -301,16 +302,6 @@ export default function ProcessRecordEditPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef(new Set<string>());
-
-  // 화면 확인용 해시태그 추천 목록. 서버 추천 기능을 연결하면 이 목록을 검색 결과로 바꿈
-  const hashtagSuggestions = [
-    "브랜드매거진",
-    "브랜드",
-    "브랜딩",
-    "포스터",
-    "레이아웃",
-    "일러스트",
-  ];
 
   const selectedStep =
     steps.find((step) => step.id === selectedStepId) ?? steps[0];
@@ -1391,7 +1382,7 @@ export default function ProcessRecordEditPage() {
       <HashtagModal
         open={isHashtagModalOpen}
         confirmedHashtags={hashtags}
-        suggestions={hashtagSuggestions}
+        suggestions={MOCK_HASHTAG_SUGGESTIONS}
         onConfirm={handleRegisterHashtags}
         onClose={handleCloseHashtagModal}
       />

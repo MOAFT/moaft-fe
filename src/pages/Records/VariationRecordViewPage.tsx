@@ -1,18 +1,21 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import RecordViewHeader from "../../components/record/RecordViewHeader";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
-import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
+import TextButton from "../../components/ui/TextButton";
 import { ROUTES } from "../../routes";
+import { MOCK_BOOKMARK_COUNT, MOCK_CURRENT_USER_ID } from "../../mocks/common";
+import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
+import {
+  loadVariationRecordView,
+  type VariationRecordView,
+} from "../../utils/variationDraft";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 
-// [API 연결] 주소의 기록 ID로 생성 모음 기록을 불러오도록 교체합니다.
-const RECORD = MOCK_VARIATION_RECORD;
-const VARIATIONS = RECORD.variations;
 // [API 연결] 로그인한 사용자가 작성자인지 서버 응답으로 판단합니다.
 const IS_MY_RECORD = true;
 
@@ -20,26 +23,53 @@ const IS_MY_RECORD = true;
 export default function VariationRecordViewPage() {
   const { recordId = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const cameFromCreation =
+    (location.state as { from?: string } | null)?.from === "creation";
 
-  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(
-    VARIATIONS[0]?.id ?? null,
+  const [record, setRecord] = useState<VariationRecordView | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
+    "loading",
   );
-  const [selectedRightId, setSelectedRightId] = useState<string | null>(
-    VARIATIONS[1]?.id ?? null,
-  );
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
-  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
-  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
-  const tools = [...new Set(VARIATIONS.flatMap((v) => v.tools))];
+  // 기록 불러오기: 지금은 브라우저 저장소에서 읽음
+  // [API 연결] 주소의 기록 ID로 서버에서 기록을 불러오도록 교체합니다.
+  // 개발 모드에서 저장된 기록이 없으면 예시 데이터를 보여줌
+  useEffect(() => {
+    let cancelled = false;
+    loadVariationRecordView(recordId)
+      .then((saved) => {
+        if (cancelled) return;
+        const next = saved ?? (import.meta.env.DEV ? MOCK_VARIATION_RECORD : null);
+        if (!next) {
+          setLoadState("empty");
+          return;
+        }
+        setRecord(next);
+        setSelectedLeftId(next.variations[0]?.id ?? null);
+        setSelectedRightId(next.variations[1]?.id ?? null);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        console.error("기록 정보를 불러오지 못했어요.", error);
+        if (!cancelled) setLoadState("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [recordId]);
 
   const showToast = (message: string) => {
     setToastMessage(message);
     window.setTimeout(() => setToastMessage(""), 2000);
   };
 
+  // 기록하기를 마치고 들어왔으면 보관함으로, 아니면 이전 화면으로 이동
   const handleBack = () => {
-    if (window.history.length > 1) {
+    if (!cameFromCreation && window.history.length > 1) {
       navigate(-1);
       return;
     }
@@ -65,13 +95,36 @@ export default function VariationRecordViewPage() {
     // [API 연결] 삭제 확인 모달을 띄운 뒤 기록 삭제 API 호출, 보관함으로 이동
   };
 
+  if (loadState !== "ready" || !record) {
+    return (
+      <main className="flex flex-col items-start gap-moaft-gap-s p-moaft-padding-xl">
+        <p className="typo-ko-body-regular text-fg-neutral-description">
+          {loadState === "loading"
+            ? "기록을 불러오는 중이에요."
+            : "기록 정보를 불러오지 못했어요."}
+        </p>
+        {loadState === "empty" && (
+          <TextButton
+            label="보관함으로 돌아가기"
+            onClick={() => navigate("/library")}
+          />
+        )}
+      </main>
+    );
+  }
+
+  const VARIATIONS = record.variations;
+  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
+  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
+  const tools = [...new Set(VARIATIONS.flatMap((v) => v.tools))];
+
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <RecordViewHeader
-          title={RECORD.title}
-          isPrivate={!RECORD.isPublic}
-          bookmarkCount={RECORD.bookmarkCount}
+          title={record.title}
+          isPrivate={!record.isPublic}
+          bookmarkCount={MOCK_BOOKMARK_COUNT}
           isMine={IS_MY_RECORD}
           onBackClick={handleBack}
           onShareClick={handleCopyShareLink}
@@ -85,18 +138,14 @@ export default function VariationRecordViewPage() {
             className="flex w-[400px] shrink-0 flex-col gap-moaft-gap-xl overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <VariationRecordInfo
-              title={RECORD.title}
-              type={RECORD.type}
-              hashtags={RECORD.hashtags}
-              category={RECORD.category}
+              title={record.title}
+              type={record.type}
+              hashtags={record.hashtags}
+              category={record.category}
               tools={tools}
-              authorId={RECORD.authorId}
+              authorId={MOCK_CURRENT_USER_ID}
               authorAvatar={masterSymbol}
-              // [API 연결] 기록 작성일로 교체합니다.
-              date={new Intl.DateTimeFormat("sv-SE")
-                .format(new Date())
-                .split("-")
-                .join(".")}
+              date={record.date}
             />
 
             <VariationComparePanel
@@ -113,12 +162,12 @@ export default function VariationRecordViewPage() {
               <VariationCompareItem
                 variation={leftVariation}
                 order={VARIATIONS.findIndex((v) => v.id === selectedLeftId) + 1}
-                copyButton
+                copyButton={record.allowCopy}
               />
               <VariationCompareItem
                 variation={rightVariation}
                 order={VARIATIONS.findIndex((v) => v.id === selectedRightId) + 1}
-                copyButton
+                copyButton={record.allowCopy}
               />
             </div>
           </main>

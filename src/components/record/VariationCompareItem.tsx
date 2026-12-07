@@ -1,6 +1,7 @@
 import PromptHeader from "./PromptHeader";
 import TextBlock from "../ui/TextBlock";
 import type { VariationItem } from "../../types/recordCreation";
+import { getVariationImageSrc } from "../../utils/variationDraft";
 
 type VariationCompareItemProps = {
   variation: VariationItem | null; // 보여줄 베리에이션. 고르지 않았으면 null
@@ -35,7 +36,7 @@ export default function VariationCompareItem({
       <div className="flex flex-col gap-moaft-gap-m">
         <div className="h-[465px] overflow-hidden rounded-moaft-m bg-surface-light">
           <img
-            src={variation.imageSrc}
+            src={getVariationImageSrc(variation)}
             alt={`${variation.title || "베리에이션"} 결과물`}
             className="size-full object-cover"
           />

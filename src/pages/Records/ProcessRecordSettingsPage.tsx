@@ -24,6 +24,7 @@ import Badge from "../../components/ui/Badge";
 import SumBox from "../../components/record/SumBox";
 import PromptHeader from "../../components/record/PromptHeader";
 import { ROUTES } from "../../routes";
+import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 
 type PreviewStep = ProcessStep & {
   tool: string[];
@@ -553,7 +554,7 @@ export default function ProcessRecordSettingsPage() {
                 tools={[
                   ...new Set(pageState.steps.flatMap((step) => step.tool)),
                 ].filter(Boolean)}
-                authorId="유저 아이디"
+                authorId={MOCK_CURRENT_USER_ID}
                 authorAvatar={masterSymbol}
                 authorFallbackSrc={masterSymbol}
                 date={new Intl.DateTimeFormat("sv-SE")
