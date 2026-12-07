@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
@@ -21,6 +21,7 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_EMPTY_VARIATIONS } from "../../mocks/variationRecord";
@@ -158,6 +159,18 @@ export default function VariationRecordEditPage() {
     };
   }, [draftId]);
 
+  // 편집 내용 자동저장 (입력이 멈추고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
+  const saveEdit = useCallback(async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      editState: { title, type, category, hashtags, variations, representativeId },
+    });
+  }, [draftId, title, type, category, hashtags, variations, representativeId]);
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveEdit,
+    loadState === "ready" && Boolean(draftId),
+  );
+
   const selectedVariation =
     variations.find((v) => v.id === selectedVariationId) ?? variations[0];
   const activeVariation =
@@ -198,18 +211,7 @@ export default function VariationRecordEditPage() {
 
   // 편집한 내용을 저장하고 설정 및 미리보기 화면으로 이동
   const handleNext = async () => {
-    if (draftId) {
-      await saveVariationDraft(draftId, {
-        editState: {
-          title,
-          type,
-          category,
-          hashtags,
-          variations,
-          representativeId,
-        },
-      });
-    }
+    await saveEdit();
     navigate(ROUTES.variation.settings);
   };
 
@@ -240,6 +242,9 @@ export default function VariationRecordEditPage() {
           breadcrumbType="step2"
           onBackClick={() => navigate(-1)}
           onStep1Click={() => setIsBackToOrganizeOpen(true)}
+          onSaveClick={() => void saveNow()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         <div className="flex min-h-0 flex-1">

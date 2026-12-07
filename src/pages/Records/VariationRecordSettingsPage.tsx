@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 import ToggleControl from "../../components/ui/ToggleControl";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
 import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
 import {
@@ -34,8 +34,6 @@ export default function VariationRecordSettingsPage() {
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [allowCopy, setAllowCopy] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
-  const [savedAtText, setSavedAtText] = useState("");
 
   // 내용 편집 화면에서 저장한 기록을 불러옴
   // 개발 모드에서 저장된 기록이 없으면 예시 데이터를 보여줌
@@ -65,20 +63,17 @@ export default function VariationRecordSettingsPage() {
     };
   }, [draftId]);
 
-  const handleSave = async () => {
+  // 공개·복제 설정 자동저장 (바뀌고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
+  const saveSettings = useCallback(async () => {
     if (!draftId) return;
-    setSaveStatus("saving");
-    try {
-      await saveVariationDraft(draftId, {
-        settingsState: { isPublic, allowCopy },
-      });
-      setSaveStatus("saved");
-      setSavedAtText("마지막 저장: 방금");
-    } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
-      setSaveStatus(null);
-    }
-  };
+    await saveVariationDraft(draftId, {
+      settingsState: { isPublic, allowCopy },
+    });
+  }, [draftId, isPublic, allowCopy]);
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveSettings,
+    loadState === "ready" && Boolean(draftId),
+  );
 
   // [API 연결] 업로드 API. 지금은 브라우저 저장소에 업로드 시각을 남기고 기록 상세로 이동
   const handleUpload = async () => {
@@ -120,7 +115,9 @@ export default function VariationRecordSettingsPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step3"
           onBackClick={() => navigate(-1)}
-          onSaveClick={() => void handleSave()}
+          onSaveClick={() => void saveNow()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -155,15 +152,6 @@ export default function VariationRecordSettingsPage() {
             className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xl"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
-            {saveStatus && (
-              <div className="mb-[24px]">
-                <AutoSaveIndicator
-                  status={saveStatus}
-                  savedAtText={savedAtText}
-                />
-              </div>
-            )}
-
             <div className="grid grid-cols-2 gap-moaft-gap-l">
               <VariationCompareItem
                 variation={leftVariation}

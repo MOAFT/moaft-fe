@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
@@ -10,6 +10,7 @@ import TextButton from "../../components/ui/TextButton";
 
 import iconFlash from "../../assets/icons/IconFlash.svg";
 import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
 import { MOCK_VARIATION_ANALYSIS } from "../../mocks/variationRecord";
 import {
@@ -65,6 +66,23 @@ export default function VariationRecordAiReviewPage() {
       cancelled = true;
     };
   }, [draftId]);
+
+  // 선택 상태 자동저장 (바뀌고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
+  const saveReview = useCallback(async () => {
+    if (!draftId) return;
+    await saveVariationDraft(draftId, {
+      reviewState: {
+        variations: analysis,
+        checkedIds: analysis
+          .filter((v) => checkedStepIds.has(v.id))
+          .map((v) => v.id),
+      },
+    });
+  }, [draftId, analysis, checkedStepIds]);
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveReview,
+    loadState === "ready" && Boolean(draftId),
+  );
 
   const steps = analysis;
   const selectedStep = steps.find((s) => s.id === selectedStepId) ?? steps[0];
@@ -145,6 +163,9 @@ export default function VariationRecordAiReviewPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step1"
           onBackClick={() => navigate(-1)}
+          onSaveClick={() => void saveNow()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         <div className="flex min-h-0 flex-1">

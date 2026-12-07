@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
@@ -29,6 +28,7 @@ import iconLink from "../../assets/icons/IconLink.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconSearch from "../../assets/icons/IconSearch.svg";
 import { ROUTES } from "../../routes";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks/common";
 import { createMockVariationAnalysis } from "../../mocks/variationRecord";
 import {
@@ -109,8 +109,7 @@ export default function VariationRecordInputPage() {
   // 결과물 [추가하기] 메뉴에서 고른 텍스트·링크 입력 모달
   const [resultAddType, setResultAddType] = useState<ResultAddType | null>(null);
   const [activeModal, setActiveModal] = useState<"text" | "link" | "reference" | null>(null);
-  const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
-  const [savedAtText, setSavedAtText] = useState("");
+  const [isDraftLoaded, setIsDraftLoaded] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>("idle");
   const [analysisMessageIndex, setAnalysisMessageIndex] = useState(0);
 
@@ -134,7 +133,10 @@ export default function VariationRecordInputPage() {
         setAiSummary(input.aiSummary);
         setAiRecords(input.aiRecords ?? []);
       })
-      .catch((error) => console.error("입력 내용을 불러오지 못했어요.", error));
+      .catch((error) => console.error("입력 내용을 불러오지 못했어요.", error))
+      .finally(() => {
+        if (!cancelled) setIsDraftLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -215,24 +217,25 @@ export default function VariationRecordInputPage() {
     setActiveModal(null);
   };
 
-  const getInputState = () => ({
-    organizeMode: organizeMode ?? "ai",
-    aiSummary,
-    aiRecords,
-    files: uploadedFiles.map((upload) => upload.file),
-  });
+  const getInputState = useCallback(
+    () => ({
+      organizeMode: organizeMode ?? ("ai" as const),
+      aiSummary,
+      aiRecords,
+      files: uploadedFiles.map((upload) => upload.file),
+    }),
+    [organizeMode, aiSummary, aiRecords, uploadedFiles],
+  );
 
-  const handleSave = async () => {
-    setSaveStatus("saving");
-    try {
-      await saveVariationDraft(draftId, { inputState: getInputState() });
-      setSaveStatus("saved");
-      setSavedAtText("마지막 저장: 방금");
-    } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
-      setSaveStatus(null);
-    }
-  };
+  // 입력 자동저장 (입력이 멈추고 2초 뒤). [임시저장]을 누르면 바로 저장
+  const saveInput = useCallback(
+    () => saveVariationDraft(draftId, { inputState: getInputState() }),
+    [draftId, getInputState],
+  );
+  const { saveStatus, savedAtText, saveNow } = useAutoSave(
+    saveInput,
+    isDraftLoaded && analysisStatus === "idle",
+  );
 
   // AI 분석 결과를 저장하고 기록 정리 화면으로 이동
   // [API 연결] createMockVariationAnalysis 대신 서버 분석 결과를 저장합니다.
@@ -245,9 +248,7 @@ export default function VariationRecordInputPage() {
       reviewState: { variations, checkedIds: variations.map((v) => v.id) },
     });
     navigate(ROUTES.variation.aiReview);
-    // getInputState는 아래 값들로만 만들어짐
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, navigate, uploadedFiles, organizeMode, aiSummary, aiRecords]);
+  }, [draftId, navigate, uploadedFiles, getInputState]);
 
   // 올린 파일로 빈 베리에이션을 만들어 내용 편집 화면으로 바로 이동
   const goToEdit = async () => {
@@ -354,7 +355,9 @@ export default function VariationRecordInputPage() {
             if (analysisStatus === "processing") return;
             navigate(-1);
           }}
-          onSaveClick={handleSave}
+          onSaveClick={() => void saveNow()}
+          saveStatus={saveStatus}
+          savedAtText={savedAtText}
         />
 
         {analysisStatus === "idle" && (
@@ -365,14 +368,6 @@ export default function VariationRecordInputPage() {
           }}
         >
           <div className="mx-auto flex w-[856px] flex-col gap-moaft-gap-xl">
-            {/* 자동저장 인디케이터 */}
-            {saveStatus && (
-              <AutoSaveIndicator
-                status={saveStatus}
-                savedAtText={savedAtText}
-              />
-            )}
-
             <div className="flex flex-col items-end gap-moaft-gap-xl">
               {/* ===== 결과물 업로드 섹션 ===== */}
               <section className="flex w-full flex-col gap-moaft-gap-l">
