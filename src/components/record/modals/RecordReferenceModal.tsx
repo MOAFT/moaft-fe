@@ -4,7 +4,7 @@ import SheetHeader from "../../ui/SheetHeader";
 import SearchBar from "../../ui/SearchBar";
 import ActionButton from "../../ui/ActionButton";
 import IconButton from "../../ui/IconButton";
-import RecordCard from "../RecordCard";
+import RecordCard from "../cards/RecordCard";
 
 import iconForward from "../../../assets/icons/IconForward.svg";
 

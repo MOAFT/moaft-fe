@@ -10,7 +10,7 @@ import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import Dialog from "../../components/ui/Dialog";
 import HashtagModal from "../../components/record/modals/HashtagModal";
-import PromptCard from "../../components/record/PromptCard";
+import PromptCard from "../../components/record/cards/PromptCard";
 import UploadZone from "../../components/record/UploadZone";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";

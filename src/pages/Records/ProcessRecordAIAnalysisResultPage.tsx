@@ -9,7 +9,7 @@ import ImagePreviewModal from "../../components/record/modals/ImagePreviewModal"
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import PromptHeader from "../../components/record/PromptHeader";
-import PromptCard from "../../components/record/PromptCard";
+import PromptCard from "../../components/record/cards/PromptCard";
 import StepListItem from "../../components/record/StepListItem";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";

@@ -1,8 +1,8 @@
 
-import Badge from "../ui/Badge";
-import IconButton from "../ui/IconButton";
+import Badge from "../../ui/Badge";
+import IconButton from "../../ui/IconButton";
 
-import iconBookmark from "../../assets/icons/IconBookmark.svg";
+import iconBookmark from "../../../assets/icons/IconBookmark.svg";
 
 type RecordCardProps = {
   title: string;

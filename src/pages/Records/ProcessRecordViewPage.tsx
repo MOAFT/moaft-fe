@@ -5,7 +5,7 @@ import Sidebar from "../../components/layout/Sidebar";
 import StepListItem from "../../components/record/StepListItem";
 import SumBox from "../../components/record/SumBox";
 import PromptHeader from "../../components/record/PromptHeader";
-import PromptCard from "../../components/record/PromptCard";
+import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TagChip from "../../components/ui/TagChip";
 import IconButton from "../../components/ui/IconButton";

@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
-import IconButton from "../ui/IconButton";
-import TextButton from "../ui/TextButton";
-import TextField from "../ui/TextField";
-import TextArea from "../ui/TextArea";
-import iconCopy from "../../assets/icons/IconCopy.svg";
-import iconDown from "../../assets/icons/IconDown.svg";
-import iconUp from "../../assets/icons/IconUp.svg";
-import checkIcon from "../../assets/icons/IconCheck.svg";
-import iconTrash from "../../assets/icons/IconTrash.svg";
+import IconButton from "../../ui/IconButton";
+import TextButton from "../../ui/TextButton";
+import TextField from "../../ui/TextField";
+import TextArea from "../../ui/TextArea";
+import iconCopy from "../../../assets/icons/IconCopy.svg";
+import iconDown from "../../../assets/icons/IconDown.svg";
+import iconUp from "../../../assets/icons/IconUp.svg";
+import checkIcon from "../../../assets/icons/IconCheck.svg";
+import iconTrash from "../../../assets/icons/IconTrash.svg";
 
 type PromptCardProps = {
   description: string; // 단계 설명

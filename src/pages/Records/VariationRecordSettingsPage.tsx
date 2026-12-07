@@ -9,7 +9,7 @@ import ToggleControl from "../../components/ui/ToggleControl";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
 import PromptHeader from "../../components/record/PromptHeader";
 import TextBlock from "../../components/ui/TextBlock";
-import ThumbnailCard from "../../components/record/ThumbnailCard";
+import ThumbnailCard from "../../components/record/cards/ThumbnailCard";
 import SumBox from "../../components/record/SumBox";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";

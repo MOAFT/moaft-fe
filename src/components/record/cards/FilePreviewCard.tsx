@@ -1,5 +1,5 @@
-import IconButton from "../ui/IconButton";
-import iconClose from "../../assets/icons/IconClose.svg";
+import IconButton from "../../ui/IconButton";
+import iconClose from "../../../assets/icons/IconClose.svg";
 
 type FilePreviewCardProps = {
   fileName: string; // 업로드한 파일의 이름

@@ -7,7 +7,7 @@ import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilterChip from "../../components/ui/FilterChip";
-import FilePreviewCard from "../../components/record/FilePreviewCard";
+import FilePreviewCard from "../../components/record/cards/FilePreviewCard";
 import UploadZone from "../../components/record/UploadZone";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";

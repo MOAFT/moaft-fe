@@ -12,7 +12,7 @@ import FilterChip from "../../components/ui/FilterChip";
 import TextArea from "../../components/ui/TextArea";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
-import FilePreviewCard from "../../components/record/FilePreviewCard";
+import FilePreviewCard from "../../components/record/cards/FilePreviewCard";
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";

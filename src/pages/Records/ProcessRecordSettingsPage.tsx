@@ -18,7 +18,7 @@ import ActionButton from "../../components/ui/ActionButton";
 import ToggleControl from "../../components/ui/ToggleControl";
 import TextButton from "../../components/ui/TextButton";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import PromptCard from "../../components/record/PromptCard";
+import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import Badge from "../../components/ui/Badge";
 import SumBox from "../../components/record/SumBox";

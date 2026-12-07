@@ -3,8 +3,8 @@ import { useId } from "react";
 import Modal from "../../ui/Modal";
 import ActionButton from "../../ui/ActionButton";
 import TextButton from "../../ui/TextButton";
-import UploadSummaryCard from "./UploadSummaryCard";
-import type { UploadSummary } from "./UploadSummaryCard";
+import UploadSummaryCard from "../cards/UploadSummaryCard";
+import type { UploadSummary } from "../cards/UploadSummaryCard";
 import iconCheck from "../../../assets/icons/IconCheck.svg";
 import iconLink from "../../../assets/icons/IconLink.svg";
 
