@@ -38,6 +38,7 @@ export type VariationSettingsState = {
 
 export type VariationDraft = {
   kind: "variation";
+  draftTitle?: string; // 임시저장 모달에서 정한 작업 제목
   inputState?: VariationInputState;
   reviewState?: VariationReviewState;
   editState?: VariationEditState;

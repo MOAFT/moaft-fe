@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import PromptHeader from "../../components/record/PromptHeader";
 import StepListItem from "../../components/record/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
@@ -82,6 +83,23 @@ export default function VariationRecordAiReviewPage() {
     saveReview,
     loadState === "ready" && Boolean(draftId),
   );
+  // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
+  const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
+
+  // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
+  const openDraftSave = async () => {
+    if (!draftId) return;
+    const draft = await loadVariationDraft(draftId).catch(() => null);
+    setDraftSaveTitle(draft?.draftTitle ?? "");
+  };
+
+  // 임시저장 모달의 [저장]: 지금 화면 값과 작업 제목을 함께 저장
+  // [API 연결] 서버 임시저장 API로 교체합니다.
+  const handleDraftSave = async (title: string) => {
+    if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
+    await saveVariationDraft(draftId, { draftTitle: title });
+    setDraftSaveTitle(null);
+  };
 
   // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 내용을 저장
   const leaveToHome = async () => {
@@ -164,7 +182,7 @@ export default function VariationRecordAiReviewPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step1"
           onBackClick={() => void leaveToHome()}
-          onSaveClick={() => void saveNow()}
+          onSaveClick={() => void openDraftSave()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
         />
@@ -283,6 +301,15 @@ export default function VariationRecordAiReviewPage() {
           </main>
         </div>
       </div>
+
+      {/* 임시저장 모달 */}
+      {draftSaveTitle !== null && (
+        <DraftSaveModal
+          initialTitle={draftSaveTitle}
+          onSave={handleDraftSave}
+          onClose={() => setDraftSaveTitle(null)}
+        />
+      )}
     </div>
   );
 }
