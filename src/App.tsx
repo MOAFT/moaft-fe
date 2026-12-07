@@ -11,6 +11,7 @@ import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
+import VariationRecordViewPage from "./pages/Records/VariationRecordViewPage";
 import ShareRecordPage from "./pages/Records/ShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
@@ -52,10 +53,7 @@ export default function App() {
         {/* ===== 저장된 기록 상세·수정, 공유 ===== */}
         <Route path={ROUTES.process.detailPattern} element={<ProcessRecordViewPage />} />
         <Route path={ROUTES.process.editPattern} element={<ProcessRecordEditPage />} />
-        <Route
-          path={ROUTES.variation.detailPattern}
-          element={<PlaceholderPage title="생성 모음 기록 상세" />}
-        />
+        <Route path={ROUTES.variation.detailPattern} element={<VariationRecordViewPage />} />
         <Route
           path={ROUTES.variation.editPattern}
           element={<PlaceholderPage title="생성 모음 기록 수정" />}

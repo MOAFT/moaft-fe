@@ -2,72 +2,36 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import Badge from "../../components/ui/Badge";
-import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
 import ToggleControl from "../../components/ui/ToggleControl";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
-import PromptHeader from "../../components/record/PromptHeader";
-import TextBlock from "../../components/ui/TextBlock";
-import ThumbnailCard from "../../components/record/cards/ThumbnailCard";
-import SumBox from "../../components/record/SumBox";
+import VariationRecordInfo from "../../components/record/VariationRecordInfo";
+import VariationComparePanel from "../../components/record/VariationComparePanel";
+import VariationCompareItem from "../../components/record/VariationCompareItem";
+import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 
-type Variation = {
-  id: string;
-  title: string;
-  tools: string[];
-  imageSrc: string;
-  prompt: string;
-};
-
-// [API 연결] 이전 화면에서 전달받은 베리에이션 데이터로 교체합니다.
-const MOCK_VARIATIONS: Variation[] = [
-  {
-    id: "v-1",
-    title: "베리에이션 이름 01",
-    tools: ["ChatGPT"],
-    imageSrc: aiResultPlaceholder,
-    prompt:
-      "본 컴포넌트는 TextBox입니다. 인풋을 받는 용도가 아니며 장문의 텍스트를 묶기 위한 영역 용도로 사용됩니다. 너비는 width 100%(데스크탑) 접힌상태일때고, 펼치면 모든 프롬프트를 담아낼 수 있습니다.",
-  },
-  {
-    id: "v-2",
-    title: "베리에이션 이름 02",
-    tools: ["Midjourney"],
-    imageSrc: aiResultPlaceholder,
-    prompt: "두 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-  {
-    id: "v-3",
-    title: "베리에이션 이름 03",
-    tools: ["DALL·E"],
-    imageSrc: aiResultPlaceholder,
-    prompt: "세 번째 베리에이션의 프롬프트 내용입니다.",
-  },
-];
-
-// [API 연결] 이전 화면에서 전달받은 메타 데이터로 교체합니다.
-const MOCK_TITLE = "작업 제목";
-const MOCK_HASHTAGS = ["브랜드매거진", "브랜드", "브랜딩"];
-const MOCK_CATEGORY = "일러스트";
+// [API 연결] 이전 화면에서 전달받은 기록 데이터로 교체합니다.
+const RECORD = MOCK_VARIATION_RECORD;
+const VARIATIONS = RECORD.variations;
 
 export default function VariationRecordSettingsPage() {
   const navigate = useNavigate();
 
-  const [selectedLeftId, setSelectedLeftId] = useState(MOCK_VARIATIONS[0].id);
-  const [selectedRightId, setSelectedRightId] = useState(MOCK_VARIATIONS[1].id);
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(
+    VARIATIONS[0]?.id ?? null,
+  );
+  const [selectedRightId, setSelectedRightId] = useState<string | null>(
+    VARIATIONS[1]?.id ?? null,
+  );
   const [isPublic, setIsPublic] = useState(true);
   const [allowCopy, setAllowCopy] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
 
-  const leftVariation =
-    MOCK_VARIATIONS.find((v) => v.id === selectedLeftId) ?? MOCK_VARIATIONS[0];
-  const rightVariation =
-    MOCK_VARIATIONS.find((v) => v.id === selectedRightId) ?? MOCK_VARIATIONS[1];
+  const leftVariation = VARIATIONS.find((v) => v.id === selectedLeftId) ?? null;
+  const rightVariation = VARIATIONS.find((v) => v.id === selectedRightId) ?? null;
 
   const handleSave = () => {
     setSaveStatus("saving");
@@ -99,132 +63,28 @@ export default function VariationRecordSettingsPage() {
             className="flex min-h-0 w-[400px] shrink-0 flex-col overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
-            {/* 정보 섹션 */}
-            <section className="flex flex-col gap-moaft-gap-s">
-              <div className="flex gap-moaft-gap-xs">
-                <Badge label="Variation" leadingIcon={false} type="solid" />
-                <Badge label="이미지" leadingIcon={false} type="subtle" />
-              </div>
+            <VariationRecordInfo
+              title={RECORD.title}
+              type={RECORD.type}
+              hashtags={RECORD.hashtags}
+              category={RECORD.category}
+              tools={[...new Set(VARIATIONS.flatMap((v) => v.tools))]}
+              authorId={RECORD.authorId}
+              authorAvatar={masterSymbol}
+              date={new Intl.DateTimeFormat("sv-SE")
+                .format(new Date())
+                .split("-")
+                .join(".")}
+            />
 
-              <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
-                {MOCK_TITLE}
-              </h2>
-
-              <div className="flex flex-wrap gap-moaft-gap-xs">
-                {MOCK_HASHTAGS.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    label={tag}
-                    style="neutral"
-                    removeButton={false}
-                  />
-                ))}
-              </div>
-
-              <SumBox
-                category={MOCK_CATEGORY}
-                tools={[...new Set(MOCK_VARIATIONS.flatMap((v) => v.tools))]}
-                authorId="유저 아이디"
-                authorAvatar={masterSymbol}
-                authorFallbackSrc={masterSymbol}
-                date={new Intl.DateTimeFormat("sv-SE")
-                  .format(new Date())
-                  .split("-")
-                  .join(".")}
-              />
-            </section>
-
-            {/* 비교하기 섹션 */}
-            <section className="mt-moaft-gap-xl flex flex-col gap-moaft-gap-m">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-moaft-gap-xs">
-                  <h3 className="typo-ko-body-semibold text-fg-neutral-title">
-                    비교하기
-                  </h3>
-                  <button
-                    type="button"
-                    aria-label="비교하기 안내"
-                    className="flex size-8 items-center justify-center rounded-moaft-full text-fg-neutral-caption hover:bg-fill-state-hover"
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="10"
-                        cy="10"
-                        r="8.5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      />
-                      <path
-                        d="M10 9v5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="10" cy="6.5" r="0.75" fill="currentColor" />
-                    </svg>
-                  </button>
-                </div>
-                <span className="typo-ko-caption-regular text-fg-neutral-description">
-                  결과물 {MOCK_VARIATIONS.length}개
-                </span>
-              </div>
-
-              {/* 결과01 선택 */}
-              <div className="flex flex-col gap-moaft-gap-s">
-                <span className="typo-ko-label-2-medium text-fg-neutral-description">
-                  결과01
-                </span>
-                <div
-                  className="flex gap-moaft-gap-xs overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  onWheel={(e) => {
-                    e.preventDefault();
-                    e.currentTarget.scrollBy({ left: e.deltaY });
-                  }}
-                >
-                  {MOCK_VARIATIONS.map((variation) => (
-                    <ThumbnailCard
-                      key={variation.id}
-                      title={variation.title}
-                      description={variation.tools[0] ?? ""}
-                      thumbnailSrc={variation.imageSrc}
-                      selected={selectedLeftId === variation.id}
-                      onClick={() => setSelectedLeftId(variation.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* 결과02 선택 */}
-              <div className="flex flex-col gap-moaft-gap-s">
-                <span className="typo-ko-label-2-medium text-fg-neutral-description">
-                  결과02
-                </span>
-                <div
-                  className="flex gap-moaft-gap-xs overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  onWheel={(e) => {
-                    e.preventDefault();
-                    e.currentTarget.scrollBy({ left: e.deltaY });
-                  }}
-                >
-                  {MOCK_VARIATIONS.map((variation) => (
-                    <ThumbnailCard
-                      key={variation.id}
-                      title={variation.title}
-                      description={variation.tools[0] ?? ""}
-                      thumbnailSrc={variation.imageSrc}
-                      selected={selectedRightId === variation.id}
-                      onClick={() => setSelectedRightId(variation.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </section>
+            <VariationComparePanel
+              className="mt-moaft-gap-xl"
+              variations={VARIATIONS}
+              leftId={selectedLeftId}
+              rightId={selectedRightId}
+              onLeftChange={setSelectedLeftId}
+              onRightChange={setSelectedRightId}
+            />
           </aside>
 
           {/* 오른쪽 콘텐츠 영역 */}
@@ -242,53 +102,14 @@ export default function VariationRecordSettingsPage() {
             )}
 
             <div className="grid grid-cols-2 gap-moaft-gap-l">
-              {/* 왼쪽 비교 항목 */}
-              <div className="flex flex-col gap-moaft-gap-l">
-                <PromptHeader
-                  mode="view"
-                  titleValue={leftVariation.title}
-                  stepNumber={
-                    MOCK_VARIATIONS.findIndex((v) => v.id === leftVariation.id) + 1
-                  }
-                  models={leftVariation.tools}
-                />
-                <div className="h-[465px] overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                  <img
-                    src={leftVariation.imageSrc}
-                    alt={`${leftVariation.title} 결과물`}
-                    className="size-full object-cover"
-                  />
-                </div>
-                <TextBlock
-                  text={leftVariation.prompt}
-                  expandButton
-                  copyButton={false}
-                />
-              </div>
-
-              {/* 오른쪽 비교 항목 */}
-              <div className="flex flex-col gap-moaft-gap-l">
-                <PromptHeader
-                  mode="view"
-                  titleValue={rightVariation.title}
-                  stepNumber={
-                    MOCK_VARIATIONS.findIndex((v) => v.id === rightVariation.id) + 1
-                  }
-                  models={rightVariation.tools}
-                />
-                <div className="h-[465px] overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                  <img
-                    src={rightVariation.imageSrc}
-                    alt={`${rightVariation.title} 결과물`}
-                    className="size-full object-cover"
-                  />
-                </div>
-                <TextBlock
-                  text={rightVariation.prompt}
-                  expandButton
-                  copyButton={false}
-                />
-              </div>
+              <VariationCompareItem
+                variation={leftVariation}
+                order={VARIATIONS.findIndex((v) => v.id === selectedLeftId) + 1}
+              />
+              <VariationCompareItem
+                variation={rightVariation}
+                order={VARIATIONS.findIndex((v) => v.id === selectedRightId) + 1}
+              />
             </div>
           </main>
         </div>

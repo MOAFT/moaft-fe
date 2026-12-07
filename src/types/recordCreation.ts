@@ -42,3 +42,12 @@ export type ProcessRecordReviewState = {
   selectedResultsByStep?: Record<string, ReviewCandidate>;
   stepOrder?: string[];
 };
+
+// 생성 모음 기록의 결과물(베리에이션) 하나
+export type VariationItem = {
+  id: string;
+  title: string; // 베리에이션 이름
+  tools: string[]; // 사용한 도구
+  imageSrc: string; // 결과물 이미지 주소
+  prompt: string; // 사용한 프롬프트
+};
