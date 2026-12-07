@@ -11,7 +11,7 @@ import cyclerDocumentIcon from '../../assets/landing/cycler-document.png';
 import cyclerCodeIcon from '../../assets/landing/cycler-project.png';
 import LandingHeader from './LandingHeader';
 import ActionButton from '../../components/ui/ActionButton';
-import LoginModal from '../Auth/LoginModal';
+import LoginModal from '../../components/auth/LoginModal';
 
 function MoaftWordmark({ height = 18 }: { height?: number }) {
   const viewW = 82.0469;
