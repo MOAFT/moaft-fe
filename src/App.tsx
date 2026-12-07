@@ -60,7 +60,11 @@ export default function App() {
           path={ROUTES.variation.editPattern}
           element={<PlaceholderPage title="생성 모음 기록 수정" />}
         />
-        <Route path="/share/:shareId" element={<ShareRecordPage />} />
+        <Route path={ROUTES.process.sharePattern} element={<ShareRecordPage />} />
+        <Route
+          path={ROUTES.variation.sharePattern}
+          element={<PlaceholderPage title="생성 모음 공유 기록" />}
+        />
 
         {/* ===== 제작자·마이페이지 ===== */}
         <Route

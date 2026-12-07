@@ -14,6 +14,10 @@ export const ROUTES = {
     editPattern: "/records/process/:recordId/edit",
     detail: (recordId: string) => `/records/process/${recordId}`,
     recordEdit: (recordId: string) => `/records/process/${recordId}/edit`,
+
+    // 다른 사람에게 보내는 공유 기록
+    sharePattern: "/share/process/:shareId",
+    share: (shareId: string) => `/share/process/${shareId}`,
   },
 
   // 생성 모음 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기
@@ -28,5 +32,9 @@ export const ROUTES = {
     editPattern: "/records/variation/:recordId/edit",
     detail: (recordId: string) => `/records/variation/${recordId}`,
     recordEdit: (recordId: string) => `/records/variation/${recordId}/edit`,
+
+    // 다른 사람에게 보내는 공유 기록 (화면 준비 전까지 임시 화면 연결)
+    sharePattern: "/share/variation/:shareId",
+    share: (shareId: string) => `/share/variation/${shareId}`,
   },
 } as const;

@@ -341,7 +341,7 @@ export default function ProcessRecordSettingsPage() {
     day: "numeric",
   }).format(new Date());
   const shareUrl = draftId
-    ? `${window.location.origin}/records/${draftId}`
+    ? `${window.location.origin}${ROUTES.process.share(draftId)}`
     : "";
 
   // 공유 링크 복사 및 편집 화면으로 돌아가기
