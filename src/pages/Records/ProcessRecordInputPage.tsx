@@ -888,6 +888,7 @@ export default function ProcessRecordInputPage() {
                 <div className="flex gap-moaft-gap-xs">
                   <FilterChip
                     label="AI와 함께 정리하기"
+                    size="L"
                     selected={method === "ai"}
                     onClick={() => {
                       setMethod("ai");
@@ -897,6 +898,7 @@ export default function ProcessRecordInputPage() {
                   />
                   <FilterChip
                     label="직접 정리하기"
+                    size="L"
                     selected={method === "manual"}
                     onClick={() => {
                       setMethod("manual");

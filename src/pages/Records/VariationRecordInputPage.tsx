@@ -502,11 +502,13 @@ export default function VariationRecordInputPage() {
                   <div className="flex gap-moaft-gap-s">
                     <FilterChip
                       label="AI와 함께 정리하기"
+                      size="L"
                       selected={organizeMode === "ai"}
                       onClick={() => setOrganizeMode(organizeMode === "ai" ? null : "ai")}
                     />
                     <FilterChip
                       label="직접 정리하기"
+                      size="L"
                       selected={organizeMode === "manual"}
                       onClick={() => setOrganizeMode(organizeMode === "manual" ? null : "manual")}
                     />
