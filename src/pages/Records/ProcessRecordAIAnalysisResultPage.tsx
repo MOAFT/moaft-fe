@@ -5,12 +5,14 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import type { Ref } from "react";
 
 import Header from "../../components/layout/Header";
+import ImagePreviewModal from "../../components/record/modals/ImagePreviewModal";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
 import PromptHeader from "../../components/record/PromptHeader";
 import PromptCard from "../../components/record/PromptCard";
 import StepListItem from "../../components/record/StepListItem";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
-import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
 import type {
   ProcessRecordReviewState,
@@ -23,7 +25,6 @@ import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 
 type PreviewStep = {
@@ -1027,38 +1028,11 @@ export default function AIAnalysisResultPage() {
 
             {/* 결과물 확대 미리보기 */}
             {isImagePreviewOpen && selectedCandidate && (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="결과물 미리보기"
-                onClick={() => setIsImagePreviewOpen(false)}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-8"
-              >
-                <div
-                  className="relative flex max-h-full max-w-full items-center justify-center"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    aria-label="미리보기 닫기"
-                    onClick={() => setIsImagePreviewOpen(false)}
-                    className="absolute -right-12 -top-12 flex size-10 items-center justify-center rounded-full bg-surface-light"
-                  >
-                    <img
-                      src={iconClose}
-                      alt=""
-                      aria-hidden="true"
-                      className="size-6"
-                    />
-                  </button>
-
-                  <img
-                    src={selectedCandidate.image}
-                    alt={`${selectedStep.title} 결과물 확대 보기`}
-                    className="max-h-[85vh] max-w-[85vw] rounded-moaft-m object-contain"
-                  />
-                </div>
-              </div>
+              <ImagePreviewModal
+                src={selectedCandidate.image}
+                alt={`${selectedStep.title} 결과물 확대 보기`}
+                onClose={() => setIsImagePreviewOpen(false)}
+              />
             )}
           </main>
         </div>
@@ -1066,112 +1040,23 @@ export default function AIAnalysisResultPage() {
 
       {/* 이탈 확인 모달 */}
       {isExitDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="exit-dialog-title"
-            className="w-full max-w-[568px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-s flex items-center justify-between">
-              <h2
-                id="exit-dialog-title"
-                className="typo-ko-heading-2-semibold text-fg-neutral-title"
-              >
-                작성 중인 내용을 임시저장할까요?
-              </h2>
-
-              <button
-                type="button"
-                aria-label="닫기"
-                onClick={handleCloseExitDialog}
-                className="flex size-6 shrink-0 items-center justify-center"
-              >
-                <img
-                  src={iconClose}
-                  alt=""
-                  aria-hidden="true"
-                  className="size-6"
-                />
-              </button>
-            </div>
-
-            <p className="mb-moaft-gap-l typo-ko-body-regular text-fg-neutral-description">
-              저장하지 않고 나가면 작성 중인 내용이 사라져요.
-            </p>
-
-            <ActionButton
-              label="임시저장하고 나가기"
-              size="M"
-              fullWidth
-              disabled={!isDraftReady}
-              onClick={handleSaveAndExit}
-            />
-
-            <div className="mt-moaft-gap-m flex justify-center">
-              <TextButton
-                label="저장하지 않고 나가기"
-                underline
-                onClick={handleLeaveWithoutSaving}
-              />
-            </div>
-          </section>
-        </div>
+        <ExitDialog
+          onSaveAndExit={handleSaveAndExit}
+          onLeaveWithoutSaving={handleLeaveWithoutSaving}
+          onClose={handleCloseExitDialog}
+          saveDisabled={!isDraftReady}
+        />
       )}
 
       {/* 임시저장 모달 */}
       {isDraftSaveOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="draft-save-title"
-            className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-l flex items-center justify-between">
-              <h2
-                id="draft-save-title"
-                className="typo-ko-label-1-medium text-fg-neutral-title"
-              >
-                임시저장
-              </h2>
-
-              <button
-                type="button"
-                aria-label="닫기"
-                onClick={handleCloseDraftSave}
-                className="flex size-6 items-center justify-center"
-              >
-                <img
-                  src={iconClose}
-                  alt=""
-                  aria-hidden="true"
-                  className="size-6"
-                />
-              </button>
-            </div>
-
-            <TextField
-              id="draft-title"
-              label="작업 제목"
-              placeholder="무제"
-              value={draftTitle}
-              onChange={setDraftTitle}
-              maxLength={40}
-              showCaption={false}
-            />
-
-            <div className="mt-moaft-gap-l">
-              <ActionButton
-                label="저장"
-                size="M"
-                fullWidth
-                disabled={!isDraftReady}
-                onClick={handleDraftSave}
-              />
-            </div>
-          </section>
-        </div>
+        <DraftSaveModal
+          title={draftTitle}
+          onTitleChange={setDraftTitle}
+          onSave={handleDraftSave}
+          onClose={handleCloseDraftSave}
+          saveDisabled={!isDraftReady}
+        />
       )}
     </div>
   );

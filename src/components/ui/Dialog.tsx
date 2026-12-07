@@ -14,6 +14,7 @@ type DialogProps = {
   description?: ReactNode; // 헤더 아래 설명 문구
   primaryLabel: string; // 주요 버튼 문구
   onPrimaryClick: () => void; // 주요 버튼 클릭 시 실행
+  primaryDisabled?: boolean; // 주요 버튼 비활성화 여부
   secondaryLabel?: string; // confirm의 취소 버튼, options의 텍스트 버튼 문구
   onSecondaryClick?: () => void; // 보조 버튼 클릭 시 실행. 없으면 onClose 실행
   onClose: () => void; // ESC, 닫기 버튼 등으로 닫을 때 실행
@@ -26,6 +27,7 @@ export default function Dialog({
   description,
   primaryLabel,
   onPrimaryClick,
+  primaryDisabled = false,
   secondaryLabel = type === "confirm" ? "취소" : undefined,
   onSecondaryClick,
   onClose,
@@ -85,6 +87,7 @@ export default function Dialog({
               label={primaryLabel}
               fullWidth
               onClick={onPrimaryClick}
+              disabled={primaryDisabled}
             />
           </div>
         </div>
@@ -92,13 +95,22 @@ export default function Dialog({
 
       {type === "alert" && (
         <div className="flex w-full justify-end">
-          <ActionButton label={primaryLabel} onClick={onPrimaryClick} />
+          <ActionButton
+            label={primaryLabel}
+            onClick={onPrimaryClick}
+            disabled={primaryDisabled}
+          />
         </div>
       )}
 
       {type === "options" && (
         <div className="flex w-full flex-col items-center gap-moaft-gap-xs">
-          <ActionButton label={primaryLabel} fullWidth onClick={onPrimaryClick} />
+          <ActionButton
+            label={primaryLabel}
+            fullWidth
+            onClick={onPrimaryClick}
+            disabled={primaryDisabled}
+          />
           {secondaryLabel && (
             <TextButton label={secondaryLabel} onClick={handleSecondary} />
           )}

@@ -7,14 +7,15 @@ import type {
 } from "../../types/recordCreation";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
-import Modal from "../../components/ui/Modal";
 import Header from "../../components/layout/Header";
+import UploadProgressModal from "../../components/record/modals/UploadProgressModal";
+import UploadCompleteModal from "../../components/record/modals/UploadCompleteModal";
+import UploadErrorModal from "../../components/record/modals/UploadErrorModal";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import StepListItem from "../../components/record/StepListItem";
 import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
-import IconButton from "../../components/ui/IconButton";
 import ToggleControl from "../../components/ui/ToggleControl";
-import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import PromptCard from "../../components/record/PromptCard";
@@ -22,11 +23,6 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 import Badge from "../../components/ui/Badge";
 import SumBox from "../../components/record/SumBox";
 import PromptHeader from "../../components/record/PromptHeader";
-import iconStatus from "../../assets/icons/icon-status.svg";
-import iconCheck from "../../assets/icons/IconCheck.svg";
-import iconError from "../../assets/icons/IconError.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
-import iconLink from "../../assets/icons/IconLink.svg";
 
 type PreviewStep = ProcessStep & {
   tool: string[];
@@ -483,6 +479,16 @@ export default function ProcessRecordSettingsPage() {
     );
   }
 
+  // 업로드 완료·실패 모달에 표시할 기록 요약
+  const uploadSummary = {
+    title: pageState.title,
+    stepCount: pageState.steps.filter((step) => !step.isFinal).length,
+    resultType: pageState.type,
+    date: recordDate,
+    resultFile: finalResultFile,
+    resultSrc: finalResultStep?.image || undefined,
+  };
+
   // ===== 화면 렌더링: 미리보기, 단계별 콘텐츠, 공개/복제 설정, 저장 상태 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
@@ -775,342 +781,56 @@ export default function ProcessRecordSettingsPage() {
         </footer>
 
         {isDraftSaveOpen && (
-          <Modal
-            labelledBy="draft-save-title"
+          <DraftSaveModal
+            title={draftTitle}
+            onTitleChange={setDraftTitle}
+            onSave={handleDraftSave}
             onClose={handleCloseDraftSave}
-            dialogClassName="!max-w-[498px] !rounded-moaft-m"
-            className="!gap-0 !p-0"
-          >
-            <div className="w-full rounded-moaft-m bg-surface-light p-moaft-padding-xl">
-              <div className="mb-moaft-gap-l flex items-center justify-between">
-                <h2
-                  id="draft-save-title"
-                  className="typo-ko-label-1-medium text-fg-neutral-title"
-                >
-                  임시저장
-                </h2>
-                <IconButton
-                  icon={<img src={iconClose} alt="" aria-hidden="true" />}
-                  ariaLabel="닫기"
-                  onClick={handleCloseDraftSave}
-                  size="L"
-                />
-              </div>
-
-              <TextField
-                id="draft-title"
-                label="작업 제목"
-                placeholder="무제"
-                value={draftTitle}
-                onChange={setDraftTitle}
-                maxLength={40}
-                showCaption={false}
-              />
-
-              {saveError && (
-                <p
-                  role="alert"
-                  className="mt-moaft-gap-s typo-ko-caption-regular text-fg-system-strong"
-                >
-                  {saveError}
-                </p>
-              )}
-
-              <div className="mt-moaft-gap-l">
-                <ActionButton
-                  label="저장"
-                  size="M"
-                  fullWidth
-                  disabled={!isSettingsReady || isUploading || !draftId}
-                  onClick={handleDraftSave}
-                />
-              </div>
-            </div>
-          </Modal>
+            saveDisabled={!isSettingsReady || isUploading || !draftId}
+            errorMessage={saveError}
+          />
         )}
 
-        {isUploading && (
-          <Modal
-            labelledBy="upload-progress-title"
-            onClose={handleCancelUpload}
-            className="items-center"
-          >
-            <div
-              aria-hidden="true"
-              className="size-[200px]"
-              style={{
-                backgroundImage:
-                  "conic-gradient(#e9e9e9 25%, #fff 0 50%, #e9e9e9 0 75%, #fff 0)",
-                backgroundSize: "40px 40px",
-              }}
-            />
-
-            <div className="flex w-full flex-col items-center">
-              <p
-                id="upload-progress-title"
-                className="typo-ko-heading-2-semibold text-fg-neutral-title"
-              >
-                업로드 중...
-              </p>
-              <TextButton
-                label="취소하기"
-                underline
-                onClick={handleCancelUpload}
-              />
-            </div>
-          </Modal>
-        )}
+        {isUploading && <UploadProgressModal onCancel={handleCancelUpload} />}
 
         {isSaveCompleteOpen && (
-          <Modal
-            labelledBy="save-complete-title"
+          <UploadCompleteModal
+            summary={uploadSummary}
+            isPublic={isPublic}
+            shareUrl={shareUrl}
+            isLinkCopied={isLinkCopied}
+            onCopyLink={handleCopyShareLink}
+            onStartNew={() => {
+              setIsSaveCompleteOpen(false);
+              navigate("/records/process/new");
+            }}
+            onViewRecord={() => {
+              setIsSaveCompleteOpen(false);
+              navigate(`/records/${draftId}`, {
+                state: {
+                  ...pageState,
+                  draftId,
+                  isPublic,
+                  allowCopy,
+                  from: "creation",
+                },
+              });
+            }}
             onClose={() => setIsSaveCompleteOpen(false)}
-            closeOnBackdrop
-          >
-            <div className="flex flex-col items-center gap-moaft-gap-m text-center">
-              <div className="flex size-10 items-center justify-center rounded-moaft-full bg-fill-primary-assistive typo-ko-heading-2-semibold text-fg-accent-strong">
-                <div className="flex size-10 items-center justify-center rounded-moaft-full bg-fill-primary-assistive">
-                  <img
-                    src={iconCheck}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-5"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-moaft-gap-s">
-                <h2
-                  id="save-complete-title"
-                  className="typo-ko-heading-2-semibold text-fg-neutral-title"
-                >
-                  업로드가 완료되었어요
-                </h2>
-                <p className="typo-ko-body-regular text-fg-neutral-description">
-                  기록이 보관함에 저장되었어요.
-                  {isPublic && (
-                    <>
-                      <br />
-                      공유 링크로 다른 사람에게 바로 공유할 수 있어요.
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-moaft-gap-m rounded-moaft-m bg-fill-tertiary-assistive p-moaft-padding-l">
-              <div className="flex items-center gap-moaft-gap-m">
-                <div className="size-[60px] shrink-0 overflow-hidden rounded-moaft-s bg-surface-light">
-                  {finalResultFile || finalResultStep?.image ? (
-                    <ResultFilePreview
-                      file={finalResultFile}
-                      src={
-                        finalResultFile
-                          ? undefined
-                          : finalResultStep?.image || undefined
-                      }
-                      alt={`${pageState.title} 결과물`}
-                      className="h-full w-full"
-                    />
-                  ) : (
-                    <img
-                      src={masterSymbol}
-                      alt=""
-                      className="size-full object-contain p-moaft-padding-m"
-                    />
-                  )}
-                </div>
-
-                <div className="flex min-w-0 flex-col gap-moaft-gap-xs">
-                  <p className="typo-ko-body-semibold text-fg-neutral-title">
-                    {pageState.title}
-                  </p>
-                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                    단계{" "}
-                    {pageState.steps.filter((step) => !step.isFinal).length}개 ·
-                    결과물 {pageState.type || "파일"} · {recordDate}
-                  </p>
-                </div>
-              </div>
-
-              {isPublic && (
-                <>
-                  <div className="border-t border-border-neutral-default" />
-
-                  <div className="flex min-w-0 items-center gap-moaft-gap-s">
-                    <img
-                      src={iconLink}
-                      alt=""
-                      aria-hidden="true"
-                      className="size-6 shrink-0"
-                    />
-                    <p className="min-w-0 flex-1 truncate typo-ko-label-2-regular text-fg-neutral-title">
-                      {shareUrl.replace(/^https?:\/\//, "")}
-                    </p>
-                    <div className="shrink-0 whitespace-nowrap">
-                      <TextButton
-                        label={isLinkCopied ? "복사 완료" : "링크 복사"}
-                        underline
-                        onClick={handleCopyShareLink}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-moaft-gap-l">
-              <TextButton
-                label="새 기록 시작하기"
-                underline={false}
-                onClick={() => {
-                  setIsSaveCompleteOpen(false);
-                  navigate("/records/process/new");
-                }}
-              />
-              <ActionButton
-                label="기록 보러가기"
-                size="M"
-                onClick={() => {
-                  setIsSaveCompleteOpen(false);
-                  navigate(`/records/${draftId}`, {
-                    state: {
-                      ...pageState,
-                      draftId,
-                      isPublic,
-                      allowCopy,
-                      from: "creation",
-                    },
-                  });
-                }}
-              />
-            </div>
-          </Modal>
+          />
         )}
 
         {isSaveErrorOpen && (
-          <Modal
-            labelledBy="save-error-title"
+          <UploadErrorModal
+            summary={uploadSummary}
+            errorCode="SAVE-0503"
+            onInquiry={() => window.alert("문의하기 기능은 준비 중이에요.")}
+            onRetry={() => {
+              setIsSaveErrorOpen(false);
+              void handleUpload();
+            }}
             onClose={() => setIsSaveErrorOpen(false)}
-            className="relative"
-          >
-            <button
-              type="button"
-              aria-label="모달 닫기"
-              onClick={() => setIsSaveErrorOpen(false)}
-              className="absolute right-moaft-padding-m top-moaft-padding-m flex size-11 items-center justify-center rounded-moaft-full text-fg-neutral-title"
-            >
-              <span aria-hidden="true" className="text-[28px] leading-none">
-                <img
-                  src={iconClose}
-                  alt=""
-                  aria-hidden="true"
-                  className="size-6"
-                />
-              </span>
-            </button>
-
-            <div className="flex flex-col items-center gap-moaft-gap-m text-center">
-              <div className="flex size-10 items-center justify-center rounded-moaft-full bg-[#fff1f2] typo-ko-heading-2-semibold text-fg-system-strong">
-                <div className="flex size-10 items-center justify-center rounded-moaft-full bg-[#fff1f2]">
-                  <img
-                    src={iconStatus}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-moaft-gap-s">
-                <h2
-                  id="save-error-title"
-                  className="typo-ko-heading-2-semibold text-fg-neutral-title"
-                >
-                  기록을 업로드하지 못했어요
-                </h2>
-                <p className="typo-ko-body-regular text-fg-neutral-description">
-                  저장 중 문제가 발생했어요.
-                  <br />
-                  잠시 후 다시 시도해 주세요.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-moaft-gap-m rounded-moaft-m bg-[#ededf1] p-moaft-padding-l">
-              <div className="flex items-center gap-moaft-gap-m">
-                <div className="size-[60px] shrink-0 overflow-hidden rounded-moaft-s bg-surface-light">
-                  {finalResultFile || finalResultStep?.image ? (
-                    <ResultFilePreview
-                      file={finalResultFile}
-                      src={
-                        finalResultFile
-                          ? undefined
-                          : finalResultStep?.image || undefined
-                      }
-                      alt={`${pageState.title} 결과물`}
-                      className="h-full w-full"
-                    />
-                  ) : (
-                    <img
-                      src={masterSymbol}
-                      alt=""
-                      className="size-full object-contain p-moaft-padding-m"
-                    />
-                  )}
-                </div>
-
-                <div className="flex min-w-0 flex-col gap-moaft-gap-xs">
-                  <p className="typo-ko-body-semibold text-fg-neutral-title">
-                    {pageState.title}
-                  </p>
-                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                    단계{" "}
-                    {pageState.steps.filter((step) => !step.isFinal).length}개 ·
-                    결과물 {pageState.type || "파일"} · {recordDate}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-border-neutral-default" />
-
-              <div className="flex items-center justify-between gap-moaft-gap-s">
-                <p className="flex items-center gap-moaft-gap-s typo-ko-label-2-regular text-fg-neutral-title">
-                  <img
-                    src={iconError}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6 shrink-0"
-                  />
-                  오류 코드 SAVE-0503
-                </p>
-                <TextButton
-                  label="문의하기"
-                  underline
-                  onClick={() => window.alert("문의하기 기능은 준비 중이에요.")}
-                />
-              </div>
-            </div>
-
-            <div className="flex w-full gap-moaft-gap-m">
-              <ActionButton
-                label="나중에 하기"
-                variant="tertiary"
-                size="M"
-                fullWidth
-                onClick={() => setIsSaveErrorOpen(false)}
-              />
-              <ActionButton
-                label="다시 저장하기"
-                size="M"
-                fullWidth
-                onClick={() => {
-                  setIsSaveErrorOpen(false);
-                  void handleUpload();
-                }}
-              />
-            </div>
-          </Modal>
+          />
         )}
       </div>
     </div>

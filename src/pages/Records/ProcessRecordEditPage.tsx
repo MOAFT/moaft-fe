@@ -6,13 +6,14 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
+import Dialog from "../../components/ui/Dialog";
 import HashtagModal from "../../components/record/modals/HashtagModal";
-import SheetHeader from "../../components/ui/SheetHeader";
 import PromptCard from "../../components/record/PromptCard";
 import UploadZone from "../../components/record/UploadZone";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
-import IconButton from "../../components/ui/IconButton";
 import Combobox from "../../components/ui/Combobox";
 import Select from "../../components/ui/Select";
 import TagChip from "../../components/ui/TagChip";
@@ -29,7 +30,6 @@ import type {
 } from "../../types/recordCreation";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
-import iconClose from "../../assets/icons/IconClose.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
@@ -1349,136 +1349,34 @@ export default function ProcessRecordEditPage() {
       </div>
 
       {/* 뒤로가기 시 이탈 확인 모달 */}
-      {isExitDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              pendingDestination
-                ? "작성 중인 내용을 임시저장할까요?"
-                : "기록 정리로 돌아가시겠어요?"
-            }
-            className={`w-full rounded-moaft-m bg-surface-light ${
-              pendingDestination
-                ? "max-w-[568px] p-moaft-padding-xl"
-                : "min-h-[204px] max-w-[400px] p-[24px]"
-            }`}
-          >
-            <div
-              className={pendingDestination ? "mb-moaft-gap-s" : "mb-[24px]"}
-            >
-              {pendingDestination ? (
-                <SheetHeader
-                  title="작성 중인 내용을 임시저장할까요?"
-                  showDescription={false}
-                  onClose={handleCloseExitDialog}
-                />
-              ) : (
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                  기록 정리로 돌아가시겠어요?
-                </h2>
-              )}
-            </div>
-
-            <p
-              className={`typo-ko-body-regular text-fg-neutral-description ${
-                pendingDestination ? "mb-moaft-gap-l" : "mb-[24px]"
-              }`}
-            >
-              {pendingDestination
-                ? "저장하지 않고 나가면 작성 중인 내용이 사라져요."
-                : "AI 분석 결과를 다시 확인할 수 있지만, 현재 내용은 편집"}
-              {!pendingDestination && <br />}
-              {!pendingDestination && "단계에서의 수정사항은 반영되지 않아요."}
-            </p>
-
-            {pendingDestination ? (
-              <>
-                <ActionButton
-                  label="임시저장하고 나가기"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftReady}
-                  onClick={handleSaveAndExit}
-                />
-
-                <div className="mt-moaft-gap-m flex justify-center">
-                  <TextButton
-                    label="저장하지 않고 나가기"
-                    underline
-                    onClick={handleLeaveWithoutSaving}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="flex gap-moaft-gap-s">
-                <ActionButton
-                  label="취소"
-                  size="M"
-                  variant="tertiary"
-                  fullWidth
-                  onClick={handleCloseExitDialog}
-                />
-                <ActionButton
-                  label="실행하기"
-                  size="M"
-                  variant="primary"
-                  fullWidth
-                  onClick={handleLeaveWithoutSaving}
-                />
-              </div>
-            )}
-          </section>
-        </div>
-      )}
+      {isExitDialogOpen &&
+        (pendingDestination ? (
+          <ExitDialog
+            onSaveAndExit={handleSaveAndExit}
+            onLeaveWithoutSaving={handleLeaveWithoutSaving}
+            onClose={handleCloseExitDialog}
+            saveDisabled={!isDraftReady}
+          />
+        ) : (
+          <Dialog
+            type="confirm"
+            title="기록 정리로 돌아가시겠어요?"
+            description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+            primaryLabel="실행하기"
+            onPrimaryClick={handleLeaveWithoutSaving}
+            onClose={handleCloseExitDialog}
+          />
+        ))}
 
       {/* 임시저장 모달 */}
       {isDraftSaveOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="draft-save-title"
-            className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-l flex items-center justify-between">
-              <h2
-                id="draft-save-title"
-                className="typo-ko-label-1-medium text-fg-neutral-title"
-              >
-                임시저장
-              </h2>
-
-              <IconButton
-                icon={<img src={iconClose} alt="" aria-hidden="true" />}
-                ariaLabel="닫기"
-                onClick={handleCloseDraftSave}
-                size="L"
-              />
-            </div>
-
-            <TextField
-              id="draft-title"
-              label="작업 제목"
-              placeholder="무제"
-              value={draftTitle}
-              onChange={setDraftTitle}
-              maxLength={40}
-              showCaption={false}
-            />
-
-            <div className="mt-moaft-gap-l">
-              <ActionButton
-                label="저장"
-                size="M"
-                fullWidth
-                disabled={!isDraftReady}
-                onClick={handleDraftSave}
-              />
-            </div>
-          </section>
-        </div>
+        <DraftSaveModal
+          title={draftTitle}
+          onTitleChange={setDraftTitle}
+          onSave={handleDraftSave}
+          onClose={handleCloseDraftSave}
+          saveDisabled={!isDraftReady}
+        />
       )}
 
       {/* 해시태그 등록 모달 */}

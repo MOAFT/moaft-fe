@@ -14,6 +14,8 @@ import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilePreviewCard from "../../components/record/FilePreviewCard";
 import Header from "../../components/layout/Header";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
 import UploadZone from "../../components/record/UploadZone";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import Menu from "../../components/ui/Menu";
@@ -27,7 +29,6 @@ import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
 import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
 
 // 작업 내용 입력 화면: 결과물, AI 분석 자료, 작업 방식을 입력
@@ -1134,112 +1135,23 @@ export default function ProcessRecordInputPage() {
 
         {/* 임시저장 모달 */}
         {isDraftSaveOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="draft-save-title"
-              className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-            >
-              <div className="mb-moaft-gap-l flex items-center justify-between">
-                <h2
-                  id="draft-save-title"
-                  className="typo-ko-label-1-medium text-fg-neutral-title"
-                >
-                  임시저장
-                </h2>
-
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  onClick={handleCloseDraftSave}
-                  className="flex size-6 items-center justify-center"
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <TextField
-                id="draft-title"
-                label="작업 제목"
-                placeholder="무제"
-                value={draftTitle}
-                onChange={setDraftTitle}
-                maxLength={40}
-                showCaption={false}
-              />
-
-              <div className="mt-moaft-gap-l">
-                <ActionButton
-                  label="저장"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftLoaded}
-                  onClick={handleDraftSave}
-                />
-              </div>
-            </section>
-          </div>
+          <DraftSaveModal
+            title={draftTitle}
+            onTitleChange={setDraftTitle}
+            onSave={handleDraftSave}
+            onClose={handleCloseDraftSave}
+            saveDisabled={!isDraftLoaded}
+          />
         )}
 
         {/* 작성 중 화면을 나갈 때 표시하는 확인 모달 */}
         {isExitDialogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="exit-dialog-title"
-              className="w-full max-w-[402px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-            >
-              <div className="mb-moaft-gap-s flex items-center justify-between">
-                <h2
-                  id="exit-dialog-title"
-                  className="typo-ko-label-1-medium text-fg-neutral-title"
-                >
-                  작성 중인 내용을 임시저장할까요?
-                </h2>
-
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  onClick={() => setIsExitDialogOpen(false)}
-                  className="flex size-6 items-center justify-center"
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <p className="mb-moaft-gap-l typo-ko-label-2-regular text-fg-neutral-description">
-                저장하지 않고 나가면 작성 중인 내용이 사라져요.
-              </p>
-
-              <div className="flex flex-col items-center gap-moaft-gap-s">
-                <ActionButton
-                  label="임시저장하고 나가기"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftLoaded}
-                  onClick={handleSaveAndLeave}
-                />
-
-                <TextButton
-                  label="저장하지 않고 나가기"
-                  underline
-                  onClick={handleLeaveWithoutSaving}
-                />
-              </div>
-            </section>
-          </div>
+          <ExitDialog
+            onSaveAndExit={handleSaveAndLeave}
+            onLeaveWithoutSaving={handleLeaveWithoutSaving}
+            onClose={() => setIsExitDialogOpen(false)}
+            saveDisabled={!isDraftLoaded}
+          />
         )}
       </div>
     </div>
