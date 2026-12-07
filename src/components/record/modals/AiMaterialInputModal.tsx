@@ -9,6 +9,8 @@ type AiMaterialInputModalProps = {
   type: "text" | "link";
   onConfirm: (value: string) => void;
   onClose: () => void;
+  description?: string; // 기본 설명 대신 보여줄 문구 (결과물 추가처럼 쓰임새가 다를 때)
+  validate?: (value: string) => string; // 추가 전에 검사. 오류 문구를 돌려주면 추가하지 않고 표시
 };
 
 const config = {
@@ -30,14 +32,28 @@ export default function AiMaterialInputModal({
   type,
   onConfirm,
   onClose,
+  description: descriptionOverride,
+  validate,
 }: AiMaterialInputModalProps) {
   const [value, setValue] = useState("");
-  const { title, description, placeholder, label } = config[type];
+  const [error, setError] = useState("");
+  const { title, placeholder, label } = config[type];
+  const description = descriptionOverride ?? config[type].description;
 
   const handleConfirm = () => {
     const trimmed = value.trim();
     if (!trimmed) return;
+    const message = validate?.(trimmed) ?? "";
+    if (message) {
+      setError(message);
+      return;
+    }
     onConfirm(trimmed);
+  };
+
+  const handleChange = (next: string) => {
+    setValue(next);
+    if (error) setError("");
   };
 
   return (
@@ -60,7 +76,7 @@ export default function AiMaterialInputModal({
             id="ai-material-text-input"
             label={label}
             value={value}
-            onChange={setValue}
+            onChange={handleChange}
             placeholder={placeholder}
             showLabel={false}
             showCaption={false}
@@ -71,10 +87,11 @@ export default function AiMaterialInputModal({
             id="ai-material-link-input"
             label={label}
             value={value}
-            onChange={setValue}
+            onChange={handleChange}
             placeholder={placeholder}
             showLabel={false}
-            showCaption={false}
+            showCaption={Boolean(error)}
+            errorMessage={error || undefined}
           />
         )}
 

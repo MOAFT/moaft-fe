@@ -9,7 +9,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
 import FilterChip from "../../components/ui/FilterChip";
-import TextArea from "../../components/ui/TextArea";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilePreviewCard from "../../components/record/cards/FilePreviewCard";
@@ -18,6 +17,9 @@ import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import UploadZone from "../../components/record/UploadZone";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
+import ResultAddMenu from "../../components/record/ResultAddMenu";
+import type { ResultAddType } from "../../components/record/ResultAddMenu";
+import { isWebUrl } from "../../utils/isWebUrl";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
@@ -64,15 +66,6 @@ const getRecordTypeFromFile = (file: File) => {
   return "파일";
 };
 
-// 결과물 주소가 브라우저에서 열 수 있는 웹 주소인지 확인
-const isValidResultUrl = (value: string) => {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
 
 const analysisMessages = [
   "한국어 대화를 분석하는 중",
@@ -116,6 +109,8 @@ export default function ProcessRecordInputPage() {
     "file" | "text" | "url"
   >("file");
   const [resultText, setResultText] = useState("");
+  // 결과물 [추가하기] 메뉴에서 고른 텍스트·링크 입력 모달
+  const [resultAddType, setResultAddType] = useState<ResultAddType | null>(null);
   const [resultUrl, setResultUrl] = useState("");
   const [hasAttemptedStart, setHasAttemptedStart] = useState(false);
 
@@ -304,6 +299,9 @@ export default function ProcessRecordInputPage() {
 
     setResultFileError("");
     userChangedResultFileRef.current = true;
+    setResultInputMode("file");
+    setResultText("");
+    setResultUrl("");
 
     const previousFile = resultFiles[0];
 
@@ -372,6 +370,31 @@ export default function ProcessRecordInputPage() {
     setResultFiles((current) => current.filter((item) => item.id !== id));
   };
 
+  // [추가하기] 메뉴로 넣은 텍스트·링크를 최종 결과물로 등록
+  // 최종 결과물은 한 개만 등록되므로, 이미 올린 파일이 있으면 교체함
+  const handleAddResult = (type: ResultAddType, value: string) => {
+    resultFiles.forEach(({ id }) => handleRemoveResultFile(id));
+    userChangedResultFileRef.current = true;
+    setResultFileError("");
+    if (type === "text") {
+      setResultInputMode("text");
+      setResultText(value);
+      setResultUrl("");
+    } else {
+      setResultInputMode("url");
+      setResultUrl(value);
+      setResultText("");
+    }
+    setResultAddType(null);
+  };
+
+  // 텍스트·링크 결과물 삭제
+  const handleRemoveTextResult = () => {
+    setResultInputMode("file");
+    setResultText("");
+    setResultUrl("");
+  };
+
   // AI 자료 입력 모달 닫기
   const closeMaterialDialog = () => {
     setMaterialInputType(null);
@@ -403,23 +426,21 @@ export default function ProcessRecordInputPage() {
 
   // ===== 필수 입력 검사와 AI/직접 작성 분기 =====
   // 최종 결과물 입력값 검사와 다음 화면에 넘길 기록 정보 구성
-  const resultUrlError =
-    hasAttemptedStart &&
-    resultInputMode === "url" &&
-    !isValidResultUrl(resultUrl)
-      ? "http:// 또는 https://로 시작하는 URL을 입력해주세요."
-      : "";
+  const hasResult =
+    resultInputMode === "file"
+      ? resultFiles.length > 0
+      : resultInputMode === "text"
+        ? Boolean(resultText.trim())
+        : Boolean(resultUrl.trim());
 
   const finalResultInputError =
     resultFileError ||
     (resultInputMode === "file" &&
     resultFiles.some(({ file }) => file.size >= MAX_UPLOAD_FILE_SIZE)
       ? UPLOAD_FILE_SIZE_ERROR
-      : hasAttemptedStart && resultInputMode === "file" && resultFiles.length === 0
-        ? "최종 결과물 파일을 업로드해주세요."
-        : hasAttemptedStart && resultInputMode === "text" && !resultText.trim()
-          ? "최종 결과물 내용을 입력해주세요."
-          : "");
+      : hasAttemptedStart && !hasResult
+        ? "최종 결과물을 업로드해주세요."
+        : "");
 
   const isFinalResultInputValid = () => {
     if (resultInputMode === "file")
@@ -428,7 +449,7 @@ export default function ProcessRecordInputPage() {
         resultFiles[0].file.size < MAX_UPLOAD_FILE_SIZE
       );
     if (resultInputMode === "text") return Boolean(resultText.trim());
-    return isValidResultUrl(resultUrl);
+    return isWebUrl(resultUrl);
   };
 
   const getFinalResultInfo = (): Pick<
@@ -777,42 +798,27 @@ export default function ProcessRecordInputPage() {
             <div className="mx-auto flex w-full max-w-[920px] flex-col gap-moaft-gap-xl px-8">
               {/* 결과물 입력 */}
               <section className="flex flex-col gap-moaft-gap-l">
-                <div className="flex flex-wrap items-center gap-moaft-gap-s">
-                  <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
-                    결과물 업로드
-                  </h2>
-                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                    파일, 텍스트, URL 중 하나를 등록해 주세요.
-                  </p>
+                <div className="flex items-center justify-between gap-moaft-gap-m">
+                  <div className="flex min-w-0 flex-wrap items-center gap-moaft-gap-m">
+                    <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
+                      결과물 업로드
+                    </h2>
+                    <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                      최종 결과물 한 개를 업로드해주세요
+                    </p>
+                  </div>
+                  <ResultAddMenu onSelect={setResultAddType} />
                 </div>
 
-                <div className="flex flex-wrap gap-moaft-gap-xs">
-                  <FilterChip
-                    label="파일"
-                    selected={resultInputMode === "file"}
-                    onClick={() => setResultInputMode("file")}
+                {!hasResult ? (
+                  <UploadZone
+                    state={finalResultInputError ? "error" : "default"}
+                    onFilesSelect={handleResultFilesSelect}
                   />
-                  <FilterChip
-                    label="텍스트"
-                    selected={resultInputMode === "text"}
-                    onClick={() => setResultInputMode("text")}
-                  />
-                  <FilterChip
-                    label="URL"
-                    selected={resultInputMode === "url"}
-                    onClick={() => setResultInputMode("url")}
-                  />
-                </div>
-
-                {resultInputMode === "file" &&
-                  (resultFiles.length === 0 ? (
-                    <UploadZone
-                      state={finalResultInputError ? "error" : "default"}
-                      onFilesSelect={handleResultFilesSelect}
-                    />
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-moaft-gap-s">
-                      {resultFiles.map(({ id, file, previewSrc }) => (
+                ) : (
+                  <div className="flex flex-wrap items-center gap-moaft-gap-s">
+                    {resultInputMode === "file" &&
+                      resultFiles.map(({ id, file, previewSrc }) => (
                         <FilePreviewCard
                           key={id}
                           fileName={file.name}
@@ -821,40 +827,29 @@ export default function ProcessRecordInputPage() {
                           onRemove={() => handleRemoveResultFile(id)}
                         />
                       ))}
-                    </div>
-                  ))}
+                    {resultInputMode === "text" && (
+                      <FilePreviewCard
+                        fileName={resultText.trim().split("\n")[0]}
+                        fileType="텍스트"
+                        previewSrc={iconText}
+                        onRemove={handleRemoveTextResult}
+                      />
+                    )}
+                    {resultInputMode === "url" && (
+                      <FilePreviewCard
+                        fileName={resultUrl}
+                        fileType="결과물 링크"
+                        previewSrc={iconLink}
+                        onRemove={handleRemoveTextResult}
+                      />
+                    )}
+                  </div>
+                )}
 
-                {resultInputMode === "file" && finalResultInputError && (
+                {finalResultInputError && (
                   <p className="typo-ko-caption-regular text-fg-system-strong">
                     {finalResultInputError}
                   </p>
-                )}
-
-                {resultInputMode === "text" && (
-                  <TextArea
-                    id="final-result-text"
-                    label="결과물 내용"
-                    placeholder="최종 결과물 내용을 입력해주세요."
-                    value={resultText}
-                    onChange={setResultText}
-                  />
-                )}
-
-                {resultInputMode === "text" && finalResultInputError && (
-                  <p className="typo-ko-caption-regular text-fg-system-strong">
-                    {finalResultInputError}
-                  </p>
-                )}
-
-                {resultInputMode === "url" && (
-                  <TextField
-                    id="final-result-url"
-                    label="결과물 URL"
-                    placeholder="최종 결과물 링크를 입력해주세요."
-                    value={resultUrl}
-                    onChange={setResultUrl}
-                    errorMessage={resultUrlError}
-                  />
                 )}
 
                 <input
@@ -1130,6 +1125,23 @@ export default function ProcessRecordInputPage() {
             type={materialInputType}
             onConfirm={handleAddMaterial}
             onClose={closeMaterialDialog}
+          />
+        )}
+
+        {/* 결과물 텍스트·링크 추가 모달 */}
+        {resultAddType && (
+          <AiMaterialInputModal
+            type={resultAddType}
+            description={
+              resultAddType === "link" ? "결과물 링크를 추가해주세요" : undefined
+            }
+            validate={(value) =>
+              resultAddType === "link" && !isWebUrl(value)
+                ? "http:// 또는 https://로 시작하는 링크를 입력해주세요."
+                : ""
+            }
+            onConfirm={(value) => handleAddResult(resultAddType, value)}
+            onClose={() => setResultAddType(null)}
           />
         )}
 

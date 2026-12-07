@@ -12,6 +12,9 @@ import UploadZone from "../../components/record/UploadZone";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
+import ResultAddMenu from "../../components/record/ResultAddMenu";
+import type { ResultAddType } from "../../components/record/ResultAddMenu";
+import { isWebUrl } from "../../utils/isWebUrl";
 import AiRecordList from "../../components/record/AiRecordList";
 import type { AiRecord, AiRecordType } from "../../components/record/AiRecordList";
 import RecordReferenceModal from "../../components/record/modals/RecordReferenceModal";
@@ -55,7 +58,13 @@ type UploadedFile = {
   previewSrc: string;
 };
 
+// [추가하기] 메뉴로 넣은 텍스트·링크 결과물은 이 형식의 파일로 만들어 올린 파일과 함께 보관
+const TEXT_RESULT_TYPE = "text/plain";
+const LINK_RESULT_TYPE = "text/uri-list";
+
 function getFileType(file: File): string {
+  if (file.type === TEXT_RESULT_TYPE) return "텍스트";
+  if (file.type === LINK_RESULT_TYPE) return "결과물 링크";
   if (file.type.startsWith("image/")) return "이미지";
   if (file.type.startsWith("video/")) return "영상";
   if (file.type === "application/pdf") return "PDF";
@@ -63,7 +72,9 @@ function getFileType(file: File): string {
 }
 
 async function createPreviewSrc(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) return "";
+  if (file.type === TEXT_RESULT_TYPE) return iconText;
+  if (file.type === LINK_RESULT_TYPE) return iconLink;
+  if (!file.type.startsWith("image/")) return iconFile;
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result as string);
@@ -95,6 +106,8 @@ export default function VariationRecordInputPage() {
   const [aiSummary, setAiSummary] = useState("");
   const [aiRecords, setAiRecords] = useState<AiRecord[]>([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // 결과물 [추가하기] 메뉴에서 고른 텍스트·링크 입력 모달
+  const [resultAddType, setResultAddType] = useState<ResultAddType | null>(null);
   const [activeModal, setActiveModal] = useState<"text" | "link" | "reference" | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
@@ -157,6 +170,18 @@ export default function VariationRecordInputPage() {
     },
     [uploadedFiles.length],
   );
+
+  // 텍스트·링크 결과물을 파일로 만들어 결과물 목록에 추가
+  const handleAddResult = (type: ResultAddType, value: string) => {
+    const file =
+      type === "text"
+        ? new File([value], value.split("\n")[0].slice(0, 40), {
+            type: TEXT_RESULT_TYPE,
+          })
+        : new File([value], value, { type: LINK_RESULT_TYPE });
+    void handleFilesSelect([file]);
+    setResultAddType(null);
+  };
 
   const handleRemoveFile = (id: string) => {
     setUploadedFiles((current) => current.filter((f) => f.id !== id));
@@ -351,24 +376,30 @@ export default function VariationRecordInputPage() {
             <div className="flex flex-col items-end gap-moaft-gap-xl">
               {/* ===== 결과물 업로드 섹션 ===== */}
               <section className="flex w-full flex-col gap-moaft-gap-l">
-                <div className="flex flex-wrap items-center gap-moaft-gap-m">
-                  <h2 className="flex items-center gap-moaft-gap-xs typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
-                    <span>결과물 업로드</span>
-                    <span>{uploadedFiles.length}</span>
-                  </h2>
-                  <div className="flex items-center gap-moaft-gap-xs">
-                    {isNearLimit && (
-                      <img
-                        src={iconWarning}
-                        alt=""
-                        aria-hidden="true"
-                        className="size-4 shrink-0"
-                      />
-                    )}
-                    <p className="typo-ko-label-2-regular text-fg-neutral-description whitespace-nowrap">
-                      10개까지 업로드할 수 있어요
-                    </p>
+                <div className="flex items-center justify-between gap-moaft-gap-m">
+                  <div className="flex min-w-0 flex-wrap items-center gap-moaft-gap-m">
+                    <h2 className="flex items-center gap-moaft-gap-xs typo-ko-heading-1-semibold text-fg-neutral-title whitespace-nowrap">
+                      <span>결과물 업로드</span>
+                      <span>{uploadedFiles.length}</span>
+                    </h2>
+                    <div className="flex items-center gap-moaft-gap-xs">
+                      {isNearLimit && (
+                        <img
+                          src={iconWarning}
+                          alt=""
+                          aria-hidden="true"
+                          className="size-4 shrink-0"
+                        />
+                      )}
+                      <p className="typo-ko-label-2-regular text-fg-neutral-description whitespace-nowrap">
+                        10개까지 업로드할 수 있어요
+                      </p>
+                    </div>
                   </div>
+                  <ResultAddMenu
+                    disabled={uploadedFiles.length >= MAX_FILES}
+                    onSelect={setResultAddType}
+                  />
                 </div>
 
                 {!hasFiles ? (
@@ -660,6 +691,23 @@ export default function VariationRecordInputPage() {
             setActiveModal(null);
           }}
           onClose={handleCloseModal}
+        />
+      )}
+
+      {/* 결과물 텍스트·링크 추가 모달 */}
+      {resultAddType && (
+        <AiMaterialInputModal
+          type={resultAddType}
+          description={
+            resultAddType === "link" ? "결과물 링크를 추가해주세요" : undefined
+          }
+          validate={(value) =>
+            resultAddType === "link" && !isWebUrl(value)
+              ? "http:// 또는 https://로 시작하는 링크를 입력해주세요."
+              : ""
+          }
+          onConfirm={(value) => handleAddResult(resultAddType, value)}
+          onClose={() => setResultAddType(null)}
         />
       )}
 
