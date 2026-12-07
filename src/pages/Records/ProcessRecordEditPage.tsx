@@ -1125,6 +1125,7 @@ export default function ProcessRecordEditPage() {
                       value={selectedStep.tool}
                       onChange={handleStepToolsChange}
                       showCaption={false}
+                      freeEntry
                     />
 
                     <TextField
