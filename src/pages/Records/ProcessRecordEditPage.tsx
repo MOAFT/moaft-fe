@@ -6,13 +6,13 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
+import HashtagModal from "../../components/record/modals/HashtagModal";
 import SheetHeader from "../../components/ui/SheetHeader";
 import PromptCard from "../../components/record/PromptCard";
 import UploadZone from "../../components/record/UploadZone";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
 import IconButton from "../../components/ui/IconButton";
-import iconCheck from "../../assets/icons/IconCheck.svg";
 import Combobox from "../../components/ui/Combobox";
 import Select from "../../components/ui/Select";
 import TagChip from "../../components/ui/TagChip";
@@ -243,8 +243,6 @@ export default function ProcessRecordEditPage() {
   );
   // 해시태그 추천 창과 단계 추가 메뉴
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
-  const [hashtagSearch, setHashtagSearch] = useState("");
-  const [draftHashtags, setDraftHashtags] = useState<string[]>([]);
   const [isPromptMenuOpen, setIsPromptMenuOpen] = useState(false);
   const [fileUploadError, setFileUploadError] = useState("");
   const [activeStepId, setActiveStepId] = useState<string | null>(null);
@@ -310,10 +308,6 @@ export default function ProcessRecordEditPage() {
     "레이아웃",
     "일러스트",
   ];
-
-  const filteredHashtags = hashtagSuggestions.filter((tag) =>
-    tag.includes(hashtagSearch.trim().replace(/^#/, "")),
-  );
 
   const selectedStep =
     steps.find((step) => step.id === selectedStepId) ?? steps[0];
@@ -552,25 +546,11 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleOpenHashtagModal = () => {
-    setDraftHashtags(hashtags);
-    setHashtagSearch("");
     setIsHashtagModalOpen(true);
   };
 
-  const handleToggleDraftHashtag = (tag: string) => {
-    setDraftHashtags((current) => {
-      if (current.includes(tag)) {
-        return current.filter((item) => item !== tag);
-      }
-
-      if (current.length >= 5) return current;
-
-      return [...current, tag];
-    });
-  };
-
-  const handleRegisterHashtags = () => {
-    setHashtags(draftHashtags);
+  const handleRegisterHashtags = (nextHashtags: string[]) => {
+    setHashtags(nextHashtags);
     setIsHashtagModalOpen(false);
   };
 
@@ -1502,96 +1482,13 @@ export default function ProcessRecordEditPage() {
       )}
 
       {/* 해시태그 등록 모달 */}
-      {isHashtagModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              handleCloseHashtagModal();
-            }
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="해시태그 등록하기"
-            className="flex w-full max-w-[480px] flex-col gap-moaft-gap-m rounded-moaft-l bg-surface-light p-moaft-padding-xl"
-          >
-            <SheetHeader
-              title="해시태그 등록하기"
-              showDescription={false}
-              onClose={handleCloseHashtagModal}
-            />
-
-            <TextField
-              id="hashtag-search"
-              value={hashtagSearch}
-              onChange={setHashtagSearch}
-              placeholder="해시태그를 검색하세요"
-              showLabel={false}
-              showCaption={false}
-            />
-
-            <div className="h-[200px] overflow-y-auto">
-              {filteredHashtags.map((tag) => {
-                const isSelected = draftHashtags.includes(tag);
-
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => handleToggleDraftHashtag(tag)}
-                    className={`flex w-full items-center justify-between rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left ${
-                      isSelected
-                        ? "text-fg-primary-default"
-                        : "text-fg-neutral-title"
-                    }`}
-                  >
-                    <span>#{tag}</span>
-                    {isSelected && (
-                      <img
-                        src={iconCheck}
-                        alt=""
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-col gap-moaft-gap-s">
-              <div className="flex items-center justify-between">
-                <p className="typo-ko-label-2-medium text-fg-neutral-description">
-                  선택된 태그
-                </p>
-                <p className="typo-ko-caption-regular text-fg-neutral-caption">
-                  {draftHashtags.length}/5
-                </p>
-              </div>
-
-              <div className="flex max-w-full gap-moaft-gap-xs overflow-x-auto">
-                {draftHashtags.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    label={`#${tag}`}
-                    style="neutral"
-                    removeButton
-                    onRemove={() => handleToggleDraftHashtag(tag)}
-                    className="shrink-0"
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <ActionButton label="등록하기" onClick={handleRegisterHashtags} />
-            </div>
-          </section>
-        </div>
-      )}
+      <HashtagModal
+        open={isHashtagModalOpen}
+        confirmedHashtags={hashtags}
+        suggestions={hashtagSuggestions}
+        onConfirm={handleRegisterHashtags}
+        onClose={handleCloseHashtagModal}
+      />
     </div>
   );
 }

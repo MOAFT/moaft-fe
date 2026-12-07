@@ -15,6 +15,7 @@ import TextField from "../../components/ui/TextField";
 import FilePreviewCard from "../../components/record/FilePreviewCard";
 import Header from "../../components/layout/Header";
 import UploadZone from "../../components/record/UploadZone";
+import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
@@ -107,7 +108,6 @@ export default function ProcessRecordInputPage() {
   const [materialInputType, setMaterialInputType] = useState<
     "link" | "text" | null
   >(null);
-  const [materialValue, setMaterialValue] = useState("");
   const [resultFiles, setResultFiles] = useState<ResultFile[]>([]);
   const [resultFileError, setResultFileError] = useState("");
   const [aiMaterialFileError, setAiMaterialFileError] = useState("");
@@ -371,10 +371,9 @@ export default function ProcessRecordInputPage() {
     setResultFiles((current) => current.filter((item) => item.id !== id));
   };
 
-  // AI 자료 입력 모달 닫기 및 입력값 초기화
+  // AI 자료 입력 모달 닫기
   const closeMaterialDialog = () => {
     setMaterialInputType(null);
-    setMaterialValue("");
   };
 
   // AI 자료 삭제
@@ -386,10 +385,8 @@ export default function ProcessRecordInputPage() {
   };
 
   // 텍스트 또는 링크 자료 추가
-  const handleAddMaterial = () => {
-    const value = materialValue.trim();
-
-    if (!value || !materialInputType) return;
+  const handleAddMaterial = (value: string) => {
+    if (!materialInputType) return;
 
     setAiMaterials((current) => [
       ...current,
@@ -958,7 +955,6 @@ export default function ProcessRecordInputPage() {
                               showArrow={false}
                               onClick={() => {
                                 setMaterialInputType("text");
-                                setMaterialValue("");
                                 setIsAddMenuOpen(false);
                               }}
                             />
@@ -971,7 +967,6 @@ export default function ProcessRecordInputPage() {
                               showArrow={false}
                               onClick={() => {
                                 setMaterialInputType("link");
-                                setMaterialValue("");
                                 setIsAddMenuOpen(false);
                               }}
                             />
@@ -1130,81 +1125,11 @@ export default function ProcessRecordInputPage() {
 
         {/* AI 텍스트·링크 자료 입력 모달 */}
         {method === "ai" && materialInputType && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-            onClick={closeMaterialDialog}
-          >
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="material-dialog-title"
-              className="w-full max-w-[472px] rounded-moaft-m bg-surface-light p-moaft-padding-l"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-moaft-gap-xs flex items-center justify-between">
-                <h2
-                  id="material-dialog-title"
-                  className="typo-ko-label-2-medium text-fg-neutral-title"
-                >
-                  {materialInputType === "text" ? "텍스트 추가" : "링크 추가"}
-                </h2>
-
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  className="flex size-6 items-center justify-center"
-                  onClick={closeMaterialDialog}
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <p className="mb-moaft-gap-s typo-ko-caption-regular text-fg-neutral-description">
-                {materialInputType === "text"
-                  ? "내용을 입력하거나 붙여넣으세요"
-                  : "AI와의 대화기록을 첨부할 수 있어요"}
-              </p>
-
-              {materialInputType === "text" ? (
-                <TextArea
-                  id="ai-material-text"
-                  label=""
-                  showLabel={false}
-                  showCaption={false}
-                  showCounter={false}
-                  placeholder="프롬프트, 대화 기록"
-                  value={materialValue}
-                  onChange={setMaterialValue}
-                  className="[&_textarea]:min-h-[118px]"
-                />
-              ) : (
-                <TextField
-                  id="ai-material-link"
-                  label=""
-                  showLabel={false}
-                  showCaption={false}
-                  placeholder="링크를 붙여넣어주세요"
-                  value={materialValue}
-                  onChange={setMaterialValue}
-                />
-              )}
-
-              <div className="mt-moaft-gap-s flex justify-end">
-                <ActionButton
-                  label="추가하기"
-                  variant="tertiary"
-                  size="S"
-                  disabled={!materialValue.trim()}
-                  onClick={handleAddMaterial}
-                />
-              </div>
-            </section>
-          </div>
+          <AiMaterialInputModal
+            type={materialInputType}
+            onConfirm={handleAddMaterial}
+            onClose={closeMaterialDialog}
+          />
         )}
 
         {/* 임시저장 모달 */}
