@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import SheetHeader from "../ui/SheetHeader";
-import TextArea from "../ui/TextArea";
-import TextField from "../ui/TextField";
-import ActionButton from "../ui/ActionButton";
+import SheetHeader from "../../ui/SheetHeader";
+import TextArea from "../../ui/TextArea";
+import TextField from "../../ui/TextField";
+import ActionButton from "../../ui/ActionButton";
 
 type AiMaterialInputModalProps = {
   type: "text" | "link";

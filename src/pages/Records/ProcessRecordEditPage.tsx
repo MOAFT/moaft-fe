@@ -7,9 +7,9 @@ import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
 import SheetHeader from "../../components/ui/SheetHeader";
-import PromptCard from "../../components/common/PromptCard";
-import UploadZone from "../../components/common/UploadZone";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import PromptCard from "../../components/record/PromptCard";
+import UploadZone from "../../components/record/UploadZone";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
 import IconButton from "../../components/ui/IconButton";
 import iconCheck from "../../assets/icons/IconCheck.svg";
@@ -19,7 +19,7 @@ import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
-import StepListItem from "../../components/common/StepListItem";
+import StepListItem from "../../components/record/StepListItem";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type {

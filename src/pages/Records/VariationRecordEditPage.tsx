@@ -6,14 +6,14 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 
 import Header from "../../components/layout/Header";
 import ActionButton from "../../components/ui/ActionButton";
-import HashtagModal from "../../components/common/HashtagModal";
+import HashtagModal from "../../components/record/modals/HashtagModal";
 import Select from "../../components/ui/Select";
 import Combobox from "../../components/ui/Combobox";
 import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
-import StepListItem from "../../components/common/StepListItem";
-import UploadZone from "../../components/common/UploadZone";
+import StepListItem from "../../components/record/StepListItem";
+import UploadZone from "../../components/record/UploadZone";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";

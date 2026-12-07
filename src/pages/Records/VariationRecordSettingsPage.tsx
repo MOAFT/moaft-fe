@@ -7,10 +7,10 @@ import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
 import ToggleControl from "../../components/ui/ToggleControl";
 import AutoSaveIndicator from "../../components/ui/AutoSaveIndicator";
-import PromptHeader from "../../components/common/PromptHeader";
+import PromptHeader from "../../components/record/PromptHeader";
 import TextBlock from "../../components/ui/TextBlock";
-import ThumbnailCard from "../../components/common/ThumbnailCard";
-import SumBox from "../../components/common/SumBox";
+import ThumbnailCard from "../../components/record/ThumbnailCard";
+import SumBox from "../../components/record/SumBox";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";

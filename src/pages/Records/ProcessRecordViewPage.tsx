@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import Sidebar from "../../components/layout/Sidebar";
-import StepListItem from "../../components/common/StepListItem";
-import SumBox from "../../components/common/SumBox";
-import PromptHeader from "../../components/common/PromptHeader";
-import PromptCard from "../../components/common/PromptCard";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import StepListItem from "../../components/record/StepListItem";
+import SumBox from "../../components/record/SumBox";
+import PromptHeader from "../../components/record/PromptHeader";
+import PromptCard from "../../components/record/PromptCard";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TagChip from "../../components/ui/TagChip";
 import IconButton from "../../components/ui/IconButton";
 import TextButton from "../../components/ui/TextButton";

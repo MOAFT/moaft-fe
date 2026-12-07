@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
-import PromptHeader from "../../components/common/PromptHeader";
-import StepListItem from "../../components/common/StepListItem";
+import PromptHeader from "../../components/record/PromptHeader";
+import StepListItem from "../../components/record/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
 import ActionButton from "../../components/ui/ActionButton";
 

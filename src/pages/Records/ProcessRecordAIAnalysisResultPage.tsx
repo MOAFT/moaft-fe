@@ -5,10 +5,10 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import type { Ref } from "react";
 
 import Header from "../../components/layout/Header";
-import PromptHeader from "../../components/common/PromptHeader";
-import PromptCard from "../../components/common/PromptCard";
-import StepListItem from "../../components/common/StepListItem";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import PromptHeader from "../../components/record/PromptHeader";
+import PromptCard from "../../components/record/PromptCard";
+import StepListItem from "../../components/record/StepListItem";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
