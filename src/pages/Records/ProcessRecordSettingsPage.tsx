@@ -12,6 +12,7 @@ import UploadProgressModal from "../../components/record/modals/UploadProgressMo
 import UploadCompleteModal from "../../components/record/modals/UploadCompleteModal";
 import UploadErrorModal from "../../components/record/modals/UploadErrorModal";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
 import StepListItem from "../../components/record/StepListItem";
 import TagChip from "../../components/ui/TagChip";
 import ActionButton from "../../components/ui/ActionButton";
@@ -88,6 +89,8 @@ export default function ProcessRecordSettingsPage() {
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftSaveOpen, setIsDraftSaveOpen] = useState(false);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+  const [leaveAfterDraftSave, setLeaveAfterDraftSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
   const [draftTitle, setDraftTitle] = useState(routeState?.draftTitle ?? "");
   const [isSaveCompleteOpen, setIsSaveCompleteOpen] = useState(false);
   const [isSaveErrorOpen, setIsSaveErrorOpen] = useState(false);
@@ -371,21 +374,40 @@ export default function ProcessRecordSettingsPage() {
     destination();
   };
 
-  // [<] 기록하기 화면을 나가 홈으로 이동
-  const handleBack = () => leaveAfterSave(() => navigate(ROUTES.home));
+  // [<] 작성 중인 내용을 임시저장할지 묻는 이탈 확인 모달 열기
+  const handleBack = () => {
+    if (isUploading) return;
+    setIsExitDialogOpen(true);
+  };
+
+  // [임시저장하고 나가기]: 임시저장 모달로 이어지고, 저장을 마치면 홈으로 이동
+  const handleSaveAndExit = () => {
+    setIsExitDialogOpen(false);
+    handleOpenDraftSave(true);
+  };
+
+  // [저장하지 않고 나가기]: 바로 홈으로 이동
+  const handleLeaveWithoutSaving = () => {
+    setIsExitDialogOpen(false);
+    settingsAutosave.current?.abort();
+    navigate(ROUTES.home);
+  };
 
   // 단계 표시의 [내용 편집하기]: 편집 화면으로 돌아감
   const handleBackToEdit = () =>
     leaveAfterSave(() => navigate(ROUTES.process.edit, { state: pageState }));
 
-  const handleOpenDraftSave = () => {
+  // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
+  const handleOpenDraftSave = (leaveAfter = false) => {
     if (!isSettingsReady || isUploading) return;
     setSaveError("");
+    setLeaveAfterDraftSave(leaveAfter);
     setIsDraftSaveOpen(true);
   };
 
   const handleCloseDraftSave = () => {
     setIsDraftSaveOpen(false);
+    setLeaveAfterDraftSave(false);
   };
 
   // 임시저장과 기록 게시
@@ -408,6 +430,7 @@ export default function ProcessRecordSettingsPage() {
     setSavedAtText("마지막 저장: 방금");
     setDraftTitle(title);
     setIsDraftSaveOpen(false);
+    if (leaveAfterDraftSave) navigate(ROUTES.home);
   };
 
   const handleCancelUpload = () => {
@@ -507,7 +530,7 @@ export default function ProcessRecordSettingsPage() {
           breadcrumbType="step3"
           onBackClick={handleBack}
           onStep2Click={handleBackToEdit}
-          onSaveClick={handleOpenDraftSave}
+          onSaveClick={() => handleOpenDraftSave()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
           saveDisabled={!isSettingsReady || isUploading}
@@ -788,6 +811,16 @@ export default function ProcessRecordSettingsPage() {
             />
           </div>
         </footer>
+
+        {/* [<]를 눌렀을 때 표시하는 이탈 확인 모달 */}
+        {isExitDialogOpen && (
+          <ExitDialog
+            onSaveAndExit={handleSaveAndExit}
+            onLeaveWithoutSaving={handleLeaveWithoutSaving}
+            onClose={() => setIsExitDialogOpen(false)}
+            saveDisabled={!isSettingsReady || !draftId}
+          />
+        )}
 
         {isDraftSaveOpen && (
           <DraftSaveModal

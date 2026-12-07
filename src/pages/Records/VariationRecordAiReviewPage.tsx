@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
 import PromptHeader from "../../components/record/PromptHeader";
 import StepListItem from "../../components/record/StepListItem";
 import TextBlock from "../../components/ui/TextBlock";
@@ -85,10 +86,14 @@ export default function VariationRecordAiReviewPage() {
   );
   // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+  const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
 
   // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
-  const openDraftSave = async () => {
+  // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
+  const openDraftSave = async (leaveAfter = false) => {
     if (!draftId) return;
+    setLeaveAfterSave(leaveAfter);
     const draft = await loadVariationDraft(draftId).catch(() => null);
     setDraftSaveTitle(draft?.draftTitle ?? "");
   };
@@ -99,11 +104,21 @@ export default function VariationRecordAiReviewPage() {
     if (!draftId || !(await saveNow())) throw new Error("화면 값을 저장하지 못했어요.");
     await saveVariationDraft(draftId, { draftTitle: title });
     setDraftSaveTitle(null);
+    if (leaveAfterSave) navigate(ROUTES.home);
   };
 
-  // [<] 기록하기 화면을 나가 홈으로 이동. 나가기 전에 지금 내용을 저장
-  const leaveToHome = async () => {
-    if (draftId) await saveNow();
+  // [<] 작성 중인 내용을 임시저장할지 묻는 이탈 확인 모달 열기
+  const handleRequestExit = () => setIsExitDialogOpen(true);
+
+  // [임시저장하고 나가기]: 임시저장 모달로 이어지고, 저장을 마치면 홈으로 이동
+  const handleSaveAndExit = () => {
+    setIsExitDialogOpen(false);
+    void openDraftSave(true);
+  };
+
+  // [저장하지 않고 나가기]: 바로 홈으로 이동
+  const handleLeaveWithoutSaving = () => {
+    setIsExitDialogOpen(false);
     navigate(ROUTES.home);
   };
 
@@ -181,7 +196,7 @@ export default function VariationRecordAiReviewPage() {
           type="record"
           title="생성 모음 기록하기"
           breadcrumbType="step1"
-          onBackClick={() => void leaveToHome()}
+          onBackClick={handleRequestExit}
           onSaveClick={() => void openDraftSave()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
@@ -308,6 +323,16 @@ export default function VariationRecordAiReviewPage() {
           initialTitle={draftSaveTitle}
           onSave={handleDraftSave}
           onClose={() => setDraftSaveTitle(null)}
+        />
+      )}
+
+      {/* [<]를 눌렀을 때 표시하는 이탈 확인 모달 */}
+      {isExitDialogOpen && (
+        <ExitDialog
+          onSaveAndExit={handleSaveAndExit}
+          onLeaveWithoutSaving={handleLeaveWithoutSaving}
+          onClose={() => setIsExitDialogOpen(false)}
+          saveDisabled={!draftId}
         />
       )}
     </div>
