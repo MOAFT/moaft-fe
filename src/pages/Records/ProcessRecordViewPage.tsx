@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import Sidebar from "../../components/layout/Sidebar";
 import StepListItem from "../../components/record/StepListItem";
 import SumBox from "../../components/record/SumBox";
 import PromptHeader from "../../components/record/PromptHeader";
@@ -9,8 +8,8 @@ import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TagChip from "../../components/ui/TagChip";
 import IconButton from "../../components/ui/IconButton";
+import RecordViewHeader from "../../components/record/RecordViewHeader";
 import TextButton from "../../components/ui/TextButton";
-import iconLock from "../../assets/icons/IconLock.svg";
 
 import type {
   ProcessRecordReviewState,
@@ -21,10 +20,7 @@ import type {
 import { getRecordDraft } from "../../utils/recordDraftDB";
 
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import iconBack from "../../assets/icons/IconBack.svg";
-import iconBookmark from "../../assets/icons/IconBookmark.svg";
-import iconShare from "../../assets/icons/IconShare.svg";
-import iconMenu from "../../assets/icons/IconMenu.svg";
+import iconInfo from "../../assets/icons/IconInfo.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import { ROUTES } from "../../routes";
 
@@ -97,7 +93,6 @@ export default function ProcessRecordViewPage() {
     routeState?.steps ? getInitialStepId(routeState.steps) : "",
   );
   const [showFinalResult, setShowFinalResult] = useState(false);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState("");
   const [isLoading, setIsLoading] = useState(!record);
   const [loadError, setLoadError] = useState("");
@@ -227,13 +222,14 @@ export default function ProcessRecordViewPage() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(
+        `${window.location.origin}${ROUTES.process.share(recordId)}`,
+      );
       setCopiedMessage("공유 링크를 복사했어요.");
     } catch {
       setCopiedMessage("링크를 복사하지 못했어요.");
     }
 
-    setIsMoreMenuOpen(false);
     window.setTimeout(() => setCopiedMessage(""), 2000);
   };
 
@@ -267,96 +263,25 @@ export default function ProcessRecordViewPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} className="!w-[84px]" />
-
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="z-40 flex h-[84px] shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl">
-          <div className="flex min-w-0 items-center gap-moaft-gap-s">
-            <IconButton
-              icon={<img src={iconBack} alt="" />}
-              ariaLabel="이전 화면"
-              onClick={handleBack}
-              size="L"
-            />
-
-            <h1 className="max-w-[70vw] truncate typo-ko-heading-2-bold text-fg-neutral-title">
-              {record.title}
-            </h1>
-
-            {record.isPublic === false && (
-              <img src={iconLock} alt="비공개 기록" className="shrink-0" />
-            )}
-          </div>
-
-          {/* 북마크 수는 디자인 예시 값이며, 서버 연결 후 실제 수로 교체합니다. */}
-          <div className="flex shrink-0 items-center gap-moaft-gap-m">
-            <div
-              aria-label="북마크 23개"
-              className="flex items-center gap-moaft-gap-xs typo-ko-label-2-medium text-fg-neutral-title"
-            >
-              <img
-                src={iconBookmark}
-                alt=""
-                aria-hidden="true"
-                className="-mr-3 h-6 w-11 shrink-0"
-              />
-              <span>23</span>
-            </div>
-
-            <button
-              type="button"
-              aria-label="공유 링크 복사"
-              onClick={handleCopyLink}
-              className="ml-[5px] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
-            >
-              <img
-                src={iconShare}
-                alt=""
-                aria-hidden="true"
-                className="h-6 w-11 shrink-0"
-              />
-            </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="기록 메뉴"
-                aria-expanded={isMoreMenuOpen}
-                onClick={() => setIsMoreMenuOpen((open) => !open)}
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
-              >
-                <img
-                  src={iconMenu}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-6 w-[34px] shrink-0"
-                />
-              </button>
-
-              {isMoreMenuOpen && (
-                <div className="absolute right-0 top-12 z-50 w-48 rounded-moaft-m border border-border-neutral-weak bg-surface-light p-moaft-padding-s shadow-lg">
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
-                  >
-                    공유 링크 복사
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      navigate(ROUTES.process.recordEdit(recordId), { state: record });
-                    }}
-                    className="w-full rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left typo-ko-label-2-regular text-fg-neutral-title hover:bg-fill-state-hover"
-                  >
-                    기록 수정
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+        {/* 북마크 수와 작성자 여부는 예시 값이며, 서버 연결 후 실제 값으로 교체합니다. */}
+        <RecordViewHeader
+          title={record.title}
+          isPrivate={record.isPublic === false}
+          bookmarkCount={23}
+          isMine
+          onBackClick={handleBack}
+          onShareClick={handleCopyLink}
+          onDuplicateClick={() => {
+            // [API 연결] 기록 복제 API
+          }}
+          onEditClick={() =>
+            navigate(ROUTES.process.recordEdit(recordId), { state: record })
+          }
+          onDeleteClick={() => {
+            // [API 연결] 삭제 확인 모달을 띄운 뒤 기록 삭제 API 호출, 보관함으로 이동
+          }}
+        />
 
         <main className="flex min-h-0 flex-1">
           <aside
@@ -412,13 +337,10 @@ export default function ProcessRecordViewPage() {
                     <h3 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                       단계 확인
                     </h3>
-                    <span
-                      aria-label="단계 목록 안내"
-                      title="기록된 제작 단계를 확인할 수 있어요."
-                      className="typo-ko-body-medium text-fg-neutral-description"
-                    >
-                      ⓘ
-                    </span>
+                    <IconButton
+                      icon={<img src={iconInfo} alt="" />}
+                      ariaLabel="단계 확인 안내"
+                    />
                   </div>
                   <span className="typo-ko-label-2-regular text-fg-neutral-description">
                     {processSteps.length}개
@@ -472,7 +394,7 @@ export default function ProcessRecordViewPage() {
             }}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive"
           >
-            <div className="mx-auto w-full max-w-[956px] px-8 pb-8 pt-[60px]">
+            <div className="w-full px-moaft-padding-xxl py-[60px]">
               {showFinalResult ? (
                 <>
                   <div className="flex min-h-[60px] items-center justify-between rounded-moaft-m bg-surface-light px-moaft-padding-l">
@@ -533,9 +455,9 @@ export default function ProcessRecordViewPage() {
                     models={selectedStep.tool}
                   />
 
-                  <div className="mt-10 grid grid-cols-[448px_420px] gap-6">
-                    <section className="min-w-0">
-                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                  <div className="mt-10 grid grid-cols-[minmax(0,1fr)_420px] gap-moaft-gap-l">
+                    <section className="flex min-w-0 flex-col gap-moaft-gap-m">
+                      <h3 className="typo-ko-label-1-regular text-fg-neutral-description">
                         {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                       </h3>
                       <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
