@@ -6,6 +6,7 @@ type FilePreviewCardProps = {
   fileType: string; // 파일 유형 (이미지, PDF 등)
   previewSrc: string; // 파일 미리보기 이미지 주소
   state?: "default" | "hover" | "pressed" | "error"; // 카드 상태. 기본값은 default
+  errorMessage?: string; // error 상태에서 파일 유형 대신 보여줄 문구
   onClick?: () => void; // 카드를 클릭했을 때 실행할 함수
   onRemove?: () => void; // 닫기 아이콘을 클릭했을 때 실행할 함수
   className?: string; // 외부에서 전달할 추가 스타일
@@ -16,6 +17,7 @@ export default function FilePreviewCard({
   fileType,
   previewSrc,
   state = "default",
+  errorMessage = "지원하지 않는 파일 형식이에요.",
   onClick,
   onRemove,
   className = "",
@@ -74,14 +76,20 @@ export default function FilePreviewCard({
         className={`pointer-events-none flex min-w-0 flex-1 flex-col gap-moaft-gap-xs ${textPaddingClasses}`}
       >
         <p
-          className="w-full truncate typo-ko-label-1-medium text-fg-neutral-title"
+          className={`w-full truncate typo-ko-label-1-medium ${
+            isError ? "text-fg-system-default" : "text-fg-neutral-title"
+          }`}
           title={fileName}
         >
           {fileName}
         </p>
 
-        <p className="w-full truncate typo-ko-label-2-regular text-fg-neutral-weak">
-          {fileType}
+        <p
+          className={`w-full truncate typo-ko-label-2-regular ${
+            isError ? "text-fg-system-default" : "text-fg-neutral-caption"
+          }`}
+        >
+          {isError ? errorMessage : fileType}
         </p>
       </div>
 
