@@ -88,6 +88,26 @@ export default function VariationRecordViewPage() {
     }
   };
 
+  const handleShare = async () => {
+    if (!record?.isPublic) return;
+
+    if (!navigator.share) {
+      await handleCopyShareLink();
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title: record.title || "생성 모음 기록",
+        url: `${window.location.origin}${ROUTES.variation.share(recordId)}`,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+
+      showToast("공유 창을 열지 못했어요.");
+    }
+  };
+
   const handleDuplicate = () => {
     // [API 연결] 기록 복제 API
   };
@@ -128,7 +148,7 @@ export default function VariationRecordViewPage() {
           bookmarkCount={MOCK_BOOKMARK_COUNT}
           isMine={IS_MY_RECORD}
           onBackClick={handleBack}
-          onShareClick={handleCopyShareLink}
+          onShareClick={handleShare}
           onDuplicateClick={handleDuplicate}
           onEditClick={() => navigate(ROUTES.variation.recordEdit(recordId))}
           onDeleteClick={handleDelete}

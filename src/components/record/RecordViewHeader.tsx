@@ -99,7 +99,8 @@ export default function RecordViewHeader({
         </div>
         <IconButton
           icon={<img src={iconShare} alt="" />}
-          ariaLabel="공유 링크 복사"
+          ariaLabel="기록 공유하기"
+          disabled={isPrivate}
           onClick={onShareClick}
         />
         <IconButton

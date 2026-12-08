@@ -646,11 +646,12 @@ export default function ProcessRecordSettingsPage() {
               event.stopPropagation();
             }}
           >
-            <div className="rounded-moaft-m bg-surface-light p-moaft-padding-l">
+            <div className={selectedStep?.isFinal ? "w-full" : "rounded-moaft-m bg-surface-light p-moaft-padding-l"}>
               {selectedStep ? (
                 <StepHeader
                   mode="view"
                   titleValue={selectedStep.title}
+                  showNumber={!selectedStep.isFinal}
                   stepNumber={
                     selectedStep.isFinal
                       ? undefined
@@ -668,102 +669,85 @@ export default function ProcessRecordSettingsPage() {
             </div>
 
             {selectedStep && (
-              <div className="mt-[40px] grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
+              <div
+                className={
+                  selectedStep.isFinal
+                    ? "mt-[40px] w-full"
+                    : "mt-[40px] grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l"
+                }
+              >
                 <section className="flex min-w-0 flex-col gap-moaft-gap-m">
-                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
-                  </h3>
-
-                  {selectedStep.finalResultText?.trim() ? (
-                    <div className="h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-moaft-m bg-surface-light p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
-                      {selectedStep.finalResultText}
-                    </div>
-                  ) : selectedStep.finalResultUrl?.trim() ? (
-                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light p-moaft-padding-l">
-                      <a
-                        href={selectedStep.finalResultUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all typo-ko-body-medium text-fg-accent-strong underline"
-                      >
-                        {selectedStep.finalResultUrl}
-                      </a>
-                    </div>
-                  ) : selectedStepFile || selectedStep.image ? (
-                    <ResultFilePreview
-                      file={selectedStepFile}
-                      src={
-                        selectedStepFile
-                          ? undefined
-                          : selectedStep.image || undefined
-                      }
-                      alt={`${selectedStep.title} 결과물 미리보기`}
-                      className="h-[540px]"
-                    />
-                  ) : (
-                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light">
-                      <p className="typo-ko-body-regular text-fg-neutral-description">
-                        등록된 결과물이 없어요.
-                      </p>
-                    </div>
+                  {!selectedStep.isFinal && (
+                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                      단계별 결과물
+                    </h3>
                   )}
+
+                  <div className={selectedStep.isFinal ? "aspect-[976/581] w-full" : "h-[540px] w-full"}>
+                    {selectedStep.finalResultText?.trim() ? (
+                      <div className="h-full overflow-auto whitespace-pre-wrap break-words rounded-moaft-m bg-surface-light p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
+                        {selectedStep.finalResultText}
+                      </div>
+                    ) : selectedStep.finalResultUrl?.trim() ? (
+                      <div className="flex h-full items-center justify-center rounded-moaft-m bg-surface-light p-moaft-padding-l">
+                        <a
+                          href={selectedStep.finalResultUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all typo-ko-body-medium text-fg-accent-strong underline"
+                        >
+                          {selectedStep.finalResultUrl}
+                        </a>
+                      </div>
+                    ) : selectedStepFile || selectedStep.image ? (
+                      <ResultFilePreview
+                        file={selectedStepFile}
+                        src={
+                          selectedStepFile
+                            ? undefined
+                            : selectedStep.image || undefined
+                        }
+                        alt={`${selectedStep.title} 결과물 미리보기`}
+                        className="h-full"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center rounded-moaft-m bg-surface-light">
+                        <p className="typo-ko-body-regular text-fg-neutral-description">
+                          등록된 결과물이 없어요.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </section>
 
-                <section className="flex w-[500px] flex-col gap-moaft-gap-m">
-                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    {selectedStep.isFinal ? "AI 정리 자료" : "프롬프트 및 설명"}
-                  </h3>
+                {!selectedStep.isFinal && (
+                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
+                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                      프롬프트 및 설명
+                    </h3>
 
-                  {selectedStep.isFinal ? (
-                    pageState.recordInfo?.aiMaterials?.length ? (
+                    {selectedStep.promptCards.length > 0 ? (
                       <div className="flex flex-col gap-moaft-gap-m">
-                        {pageState.recordInfo.aiMaterials.map((material) => (
-                          <div
-                            key={material.id}
-                            className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
-                          >
-                            <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
-                              {material.type === "image"
-                                ? "파일"
-                                : material.type === "link"
-                                  ? "링크"
-                                  : "텍스트"}
-                            </p>
-
-                            <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
-                              {material.value}
-                            </p>
-                          </div>
+                        {selectedStep.promptCards.map((card) => (
+                          <PromptCard
+                            key={card.id}
+                            type={card.type}
+                            description={card.description}
+                            prompt={card.prompt}
+                            copyButton={false}
+                            className="w-full max-w-none"
+                          />
                         ))}
                       </div>
                     ) : (
                       <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
                         <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                          최종 결과물은 기록 첫 단계에서 등록한 내용이에요.
+                          이 단계에는 프롬프트나 설명이 없어요.
                         </p>
                       </div>
-                    )
-                  ) : selectedStep.promptCards.length > 0 ? (
-                    <div className="flex flex-col gap-moaft-gap-m">
-                      {selectedStep.promptCards.map((card) => (
-                        <PromptCard
-                          key={card.id}
-                          type={card.type}
-                          description={card.description}
-                          prompt={card.prompt}
-                          copyButton={false}
-                          className="w-full max-w-none"
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
-                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                        이 단계에는 프롬프트나 설명이 없어요.
-                      </p>
-                    </div>
-                  )}
-                </section>
+                    )}
+                  </section>
+                )}
               </div>
             )}
           </main>

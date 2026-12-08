@@ -25,6 +25,7 @@ import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
+import StepHeader from "../../components/record/StepHeader";
 import StepListItem from "../../components/record/StepListItem";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
@@ -1140,13 +1141,19 @@ export default function ProcessRecordEditPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
-                  <section className="flex min-w-0 flex-col gap-moaft-gap-m">
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                      {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
-                    </h3>
+                {selectedStep.isFinal && (
+                  <StepHeader mode="view" titleValue="최종 결과물" showNumber={false} models={[]} className="mb-[40px]" />
+                )}
 
-                    <div className="relative h-[540px] w-full">
+                <div className={selectedStep.isFinal ? "w-full" : "grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l"}>
+                  <section className="flex min-w-0 flex-col gap-moaft-gap-m">
+                    {!selectedStep.isFinal && (
+                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                        단계별 결과물
+                      </h3>
+                    )}
+
+                    <div className={selectedStep.isFinal ? "relative aspect-[976/581] w-full" : "relative h-[540px] w-full"}>
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -1227,117 +1234,91 @@ export default function ProcessRecordEditPage() {
                     </div>
                   </section>
 
-                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                      {selectedStep.isFinal
-                        ? "AI 정리 자료"
-                        : "프롬프트 및 설명"}
-                    </h3>
-
-                    {selectedStep.isFinal ? (
+                  {!selectedStep.isFinal && (
+                    <section className="flex w-[500px] flex-col gap-moaft-gap-m">
+                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                        프롬프트 및 설명
+                      </h3>
                       <div className="flex flex-col gap-moaft-gap-m">
-                        {originalInput?.aiMaterials?.map((material) => (
-                          <div
-                            key={material.id}
-                            className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
-                          >
-                            <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
-                              {material.type === "image"
-                                ? "파일"
-                                : material.type === "link"
-                                  ? "링크"
-                                  : "텍스트"}
-                            </p>
-
-                            <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
-                              {material.value}
-                            </p>
-                          </div>
+                        {selectedStep.promptCards.map((card) => (
+                          <PromptCard
+                            key={card.id}
+                            type={card.type}
+                            mode="edit"
+                            description={card.description}
+                            prompt={card.prompt}
+                            copyButton={false}
+                            onDescriptionChange={(value) =>
+                              handlePromptCardChange(
+                                card.id,
+                                "description",
+                                value,
+                              )
+                            }
+                            onPromptChange={(value) =>
+                              handlePromptCardChange(card.id, "prompt", value)
+                            }
+                            onDelete={() => handleDeletePromptCard(card.id)}
+                            className="w-full max-w-none"
+                          />
                         ))}
                       </div>
-                    ) : (
-                      <>
-                        <div className="flex flex-col gap-moaft-gap-m">
-                          {selectedStep.promptCards.map((card) => (
-                            <PromptCard
-                              key={card.id}
-                              type={card.type}
-                              mode="edit"
-                              description={card.description}
-                              prompt={card.prompt}
-                              copyButton={false}
-                              onDescriptionChange={(value) =>
-                                handlePromptCardChange(
-                                  card.id,
-                                  "description",
-                                  value,
-                                )
-                              }
-                              onPromptChange={(value) =>
-                                handlePromptCardChange(card.id, "prompt", value)
-                              }
-                              onDelete={() => handleDeletePromptCard(card.id)}
-                              className="w-full max-w-none"
-                            />
-                          ))}
-                        </div>
 
-                        <div className="relative">
-                          <ActionButton
-                            label="추가하기"
-                            variant="tertiary"
-                            fullWidth
-                            onClick={() =>
-                              setIsPromptMenuOpen((current) => !current)
-                            }
-                          />
+                      <div className="relative">
+                        <ActionButton
+                          label="추가하기"
+                          variant="tertiary"
+                          fullWidth
+                          onClick={() =>
+                            setIsPromptMenuOpen((current) => !current)
+                          }
+                        />
 
-                          {isPromptMenuOpen && (
-                            <div
-                              role="menu"
-                              className="absolute bottom-full left-1/2 z-20 mb-moaft-gap-xs -translate-x-1/2"
-                            >
-                              <Menu className="!w-[208px]">
-                                <MenuItem
-                                  label="프롬프트 추가"
-                                  leadingIcon={
-                                    <img
-                                      src={iconText}
-                                      alt=""
-                                      aria-hidden="true"
-                                    />
-                                  }
-                                  showArrow={false}
-                                  onClick={() => handleAddPromptCard("prompt")}
-                                />
+                        {isPromptMenuOpen && (
+                          <div
+                            role="menu"
+                            className="absolute bottom-full left-1/2 z-20 mb-moaft-gap-xs -translate-x-1/2"
+                          >
+                            <Menu className="!w-[208px]">
+                              <MenuItem
+                                label="프롬프트 추가"
+                                leadingIcon={
+                                  <img
+                                    src={iconText}
+                                    alt=""
+                                    aria-hidden="true"
+                                  />
+                                }
+                                showArrow={false}
+                                onClick={() => handleAddPromptCard("prompt")}
+                              />
 
-                                <MenuItem
-                                  label="설명 추가"
-                                  leadingIcon={
-                                    <img
-                                      src={iconEdit}
-                                      alt=""
-                                      aria-hidden="true"
-                                    />
-                                  }
-                                  showArrow={false}
-                                  onClick={() =>
-                                    handleAddPromptCard("description-only")
-                                  }
-                                />
-                              </Menu>
-                            </div>
-                          )}
-                        </div>
-
-                        {hasPromptError && (
-                          <p className="typo-ko-caption-regular text-fg-system-strong">
-                            {hasPromptError}
-                          </p>
+                              <MenuItem
+                                label="설명 추가"
+                                leadingIcon={
+                                  <img
+                                    src={iconEdit}
+                                    alt=""
+                                    aria-hidden="true"
+                                  />
+                                }
+                                showArrow={false}
+                                onClick={() =>
+                                  handleAddPromptCard("description-only")
+                                }
+                              />
+                            </Menu>
+                          </div>
                         )}
-                      </>
-                    )}
-                  </section>
+                      </div>
+
+                      {hasPromptError && (
+                        <p className="typo-ko-caption-regular text-fg-system-strong">
+                          {hasPromptError}
+                        </p>
+                      )}
+                    </section>
+                  )}
                 </div>
               </>
             ) : (
