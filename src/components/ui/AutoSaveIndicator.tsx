@@ -52,7 +52,7 @@ export default function AutoSaveIndicator({
 
   return (
     <div
-      className="flex w-full max-w-[892px] items-center justify-end gap-moaft-gap-xs"
+      className="flex shrink-0 items-center justify-end gap-moaft-gap-xs"
       aria-live="polite"
     >
       {isSaving ? (

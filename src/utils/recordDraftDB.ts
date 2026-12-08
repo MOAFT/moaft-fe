@@ -1,10 +1,17 @@
 const DB_NAME = "moaft-record-drafts";
 const STORE_NAME = "drafts";
 
+// 기록하기 저장 구조
+// - data: 작성 중인 내용. 입력할 때마다 자동저장으로 덮어씀 (헤더의 '마지막 저장')
+// - savedData: [임시저장]이나 업로드를 마친 시점의 내용. 여기까지 와야 실제로 저장된 기록
+// - [저장하지 않고 나가기]를 누르면 data를 버리고 savedData로 되돌림 (savedData가 없으면 기록 삭제)
+// - 새 기록을 만드는 흐름 기준. 저장된 기록 수정 화면은 따로 만들 예정
 export type StoredDraft<T = unknown> = {
   id: string;
   updatedAt: string;
   data: T;
+  savedData?: T;
+  savedAt?: string;
 };
 
 function openDraftDB(): Promise<IDBDatabase> {
@@ -77,7 +84,8 @@ export async function updateRecordDraft(
           signal?.throwIfAborted();
           const current = request.result as StoredDraft<DraftData> | undefined;
           const data = update(withDraftSections(current?.data ?? {}));
-          if (data) store.put({ id, updatedAt: new Date().toISOString(), data });
+          if (data)
+            store.put({ ...current, id, updatedAt: new Date().toISOString(), data });
         } catch (error) {
           updateError = error;
           transaction.abort();
@@ -87,6 +95,67 @@ export async function updateRecordDraft(
   } finally {
     db.close();
   }
+}
+
+// 저장된 기록 한 건을 읽고 바꾸는 공통 처리. change가 돌려준 값으로 덮어쓰고, null이면 삭제
+async function changeStoredDraft(
+  id: string,
+  change: (current: StoredDraft<DraftData>) => StoredDraft<DraftData> | null | undefined,
+): Promise<void> {
+  const db = await openDraftDB();
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(id);
+
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+      request.onsuccess = () => {
+        const current = request.result as StoredDraft<DraftData> | undefined;
+        if (!current) return;
+        const next = change(current);
+        if (next === null) store.delete(id);
+        else if (next) store.put(next);
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+// 업로드까지 마친 기록인지 (제작 과정: isCompleted, 생성 모음: settingsState.uploadedAt)
+function isUploadedDraft(data: DraftData): boolean {
+  const settingsState = data.settingsState as { uploadedAt?: string } | undefined;
+  return data.isCompleted === true || Boolean(settingsState?.uploadedAt);
+}
+
+// [임시저장]·업로드를 마쳤을 때 호출: 지금 작성 중인 내용을 실제로 저장된 기록으로 확정
+// [API 연결] 서버 임시저장 API로 교체합니다.
+export function commitRecordDraft(id: string): Promise<void> {
+  return changeStoredDraft(id, (current) => ({
+    ...current,
+    savedData: current.data,
+    savedAt: new Date().toISOString(),
+  }));
+}
+
+// [저장하지 않고 나가기]를 눌렀을 때 호출: 마지막 임시저장 이후 작성한 내용을 버림
+// - 임시저장한 적이 있으면 그 시점 내용으로 되돌림
+// - 한 번도 임시저장하지 않았으면 기록을 삭제 (임시저장을 누르지 않으면 아예 저장되지 않는 흐름)
+// - 이미 업로드한 기록은 지우지 않음 (수정 화면이 따로 생기기 전까지 지금 화면으로 열릴 수 있어서 안전장치로 둠)
+export function discardRecordDraft(id: string): Promise<void> {
+  return changeStoredDraft(id, (current) => {
+    if (current.savedData) {
+      return {
+        ...current,
+        data: current.savedData,
+        updatedAt: current.savedAt ?? current.updatedAt,
+      };
+    }
+    return isUploadedDraft(current.data) ? undefined : null;
+  });
 }
 
 export async function getRecordDraft<T>(
@@ -101,7 +170,12 @@ export async function getRecordDraft<T>(
     request.onsuccess = () => {
       db.close();
       const saved = request.result as StoredDraft<DraftData> | undefined;
-      resolve(saved ? { ...saved, data: withDraftSections(saved.data) as T } : null);
+      // 화면에는 작성 중인 내용(data)만 넘김
+      resolve(
+        saved
+          ? { id: saved.id, updatedAt: saved.updatedAt, data: withDraftSections(saved.data) as T }
+          : null,
+      );
     };
 
     request.onerror = () => {

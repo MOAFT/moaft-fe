@@ -9,27 +9,36 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
 import FilterChip from "../../components/ui/FilterChip";
-import TextArea from "../../components/ui/TextArea";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
-import FilePreviewCard from "../../components/common/FilePreviewCard";
+import FilePreviewCard from "../../components/record/cards/FilePreviewCard";
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
-import UploadZone from "../../components/common/UploadZone";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
+import UploadZone from "../../components/record/UploadZone";
+import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
+import ResultAddMenu from "../../components/record/ResultAddMenu";
+import type { ResultAddType } from "../../components/record/ResultAddMenu";
+import { isWebUrl } from "../../utils/isWebUrl";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
+import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
 import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
+import { ROUTES } from "../../routes";
 
 // 작업 내용 입력 화면: 결과물, AI 분석 자료, 작업 방식을 입력
 const MAX_UPLOAD_FILE_SIZE = 50 * 1024 * 1024;
@@ -62,23 +71,12 @@ const getRecordTypeFromFile = (file: File) => {
   return "파일";
 };
 
-// 결과물 주소가 브라우저에서 열 수 있는 웹 주소인지 확인
-const isValidResultUrl = (value: string) => {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
 
 const analysisMessages = [
   "한국어 대화를 분석하는 중",
   "사용한 도구를 정리하는 중",
   "작업 단계를 정리하는 중",
 ];
-// 서버 AI 분석이 연결되면 이 임시 완료 결과와 대기 시간을 실제 분석 응답으로 교체
-const MOCK_ANALYSIS_RESULT: "completed" | "failed" = "completed";
 
 export default function ProcessRecordInputPage() {
   const navigate = useNavigate();
@@ -109,7 +107,6 @@ export default function ProcessRecordInputPage() {
   const [materialInputType, setMaterialInputType] = useState<
     "link" | "text" | null
   >(null);
-  const [materialValue, setMaterialValue] = useState("");
   const [resultFiles, setResultFiles] = useState<ResultFile[]>([]);
   const [resultFileError, setResultFileError] = useState("");
   const [aiMaterialFileError, setAiMaterialFileError] = useState("");
@@ -117,6 +114,8 @@ export default function ProcessRecordInputPage() {
     "file" | "text" | "url"
   >("file");
   const [resultText, setResultText] = useState("");
+  // 결과물 [추가하기] 메뉴에서 고른 텍스트·링크 입력 모달
+  const [resultAddType, setResultAddType] = useState<ResultAddType | null>(null);
   const [resultUrl, setResultUrl] = useState("");
   const [hasAttemptedStart, setHasAttemptedStart] = useState(false);
 
@@ -305,6 +304,9 @@ export default function ProcessRecordInputPage() {
 
     setResultFileError("");
     userChangedResultFileRef.current = true;
+    setResultInputMode("file");
+    setResultText("");
+    setResultUrl("");
 
     const previousFile = resultFiles[0];
 
@@ -373,10 +375,34 @@ export default function ProcessRecordInputPage() {
     setResultFiles((current) => current.filter((item) => item.id !== id));
   };
 
-  // AI 자료 입력 모달 닫기 및 입력값 초기화
+  // [추가하기] 메뉴로 넣은 텍스트·링크를 최종 결과물로 등록
+  // 최종 결과물은 한 개만 등록되므로, 이미 올린 파일이 있으면 교체함
+  const handleAddResult = (type: ResultAddType, value: string) => {
+    resultFiles.forEach(({ id }) => handleRemoveResultFile(id));
+    userChangedResultFileRef.current = true;
+    setResultFileError("");
+    if (type === "text") {
+      setResultInputMode("text");
+      setResultText(value);
+      setResultUrl("");
+    } else {
+      setResultInputMode("url");
+      setResultUrl(value);
+      setResultText("");
+    }
+    setResultAddType(null);
+  };
+
+  // 텍스트·링크 결과물 삭제
+  const handleRemoveTextResult = () => {
+    setResultInputMode("file");
+    setResultText("");
+    setResultUrl("");
+  };
+
+  // AI 자료 입력 모달 닫기
   const closeMaterialDialog = () => {
     setMaterialInputType(null);
-    setMaterialValue("");
   };
 
   // AI 자료 삭제
@@ -388,10 +414,8 @@ export default function ProcessRecordInputPage() {
   };
 
   // 텍스트 또는 링크 자료 추가
-  const handleAddMaterial = () => {
-    const value = materialValue.trim();
-
-    if (!value || !materialInputType) return;
+  const handleAddMaterial = (value: string) => {
+    if (!materialInputType) return;
 
     setAiMaterials((current) => [
       ...current,
@@ -407,23 +431,21 @@ export default function ProcessRecordInputPage() {
 
   // ===== 필수 입력 검사와 AI/직접 작성 분기 =====
   // 최종 결과물 입력값 검사와 다음 화면에 넘길 기록 정보 구성
-  const resultUrlError =
-    hasAttemptedStart &&
-    resultInputMode === "url" &&
-    !isValidResultUrl(resultUrl)
-      ? "http:// 또는 https://로 시작하는 URL을 입력해주세요."
-      : "";
+  const hasResult =
+    resultInputMode === "file"
+      ? resultFiles.length > 0
+      : resultInputMode === "text"
+        ? Boolean(resultText.trim())
+        : Boolean(resultUrl.trim());
 
   const finalResultInputError =
     resultFileError ||
     (resultInputMode === "file" &&
     resultFiles.some(({ file }) => file.size >= MAX_UPLOAD_FILE_SIZE)
       ? UPLOAD_FILE_SIZE_ERROR
-      : hasAttemptedStart && resultInputMode === "file" && resultFiles.length === 0
-        ? "최종 결과물 파일을 업로드해주세요."
-        : hasAttemptedStart && resultInputMode === "text" && !resultText.trim()
-          ? "최종 결과물 내용을 입력해주세요."
-          : "");
+      : hasAttemptedStart && !hasResult
+        ? "최종 결과물을 업로드해주세요."
+        : "");
 
   const isFinalResultInputValid = () => {
     if (resultInputMode === "file")
@@ -432,8 +454,16 @@ export default function ProcessRecordInputPage() {
         resultFiles[0].file.size < MAX_UPLOAD_FILE_SIZE
       );
     if (resultInputMode === "text") return Boolean(resultText.trim());
-    return isValidResultUrl(resultUrl);
+    return isWebUrl(resultUrl);
   };
+
+  // [시작하기] 활성화 조건: 최종 결과물 등록 +
+  // - 직접 정리하기: 고르면 바로 활성화
+  // - AI와 함께 정리하기: AI 분석 자료가 1개 이상 있어야 활성화
+  const canStart =
+    isDraftLoaded &&
+    isFinalResultInputValid() &&
+    (method === "manual" || (method === "ai" && aiMaterials.length > 0));
 
   const getFinalResultInfo = (): Pick<
     RecordInfo,
@@ -505,7 +535,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: { recordInfo, draftId },
     });
   };
@@ -530,7 +560,7 @@ export default function ProcessRecordInputPage() {
       aiMaterials,
     };
 
-    navigate("/records/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: {
         recordInfo,
         draftId,
@@ -613,9 +643,11 @@ export default function ProcessRecordInputPage() {
   };
 
   // 저장하지 않고 나가기 선택
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   // 헤더의 임시저장 버튼 선택
@@ -627,25 +659,19 @@ export default function ProcessRecordInputPage() {
 
   // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
   // 임시저장 처리
-  const handleDraftSave = async () => {
-    if (!isDraftLoaded) return;
-    const title = draftTitle.trim() || "무제";
+  const handleDraftSave = async (title: string) => {
+    if (!isDraftLoaded || !draftId) throw new Error("임시저장 ID가 없습니다.");
     const shouldNavigate = shouldLeaveAfterSave;
-
-    if (!draftId) {
-      console.error("임시저장 ID가 없습니다.");
-      return;
-    }
 
     setSaveStatus("saving");
 
     try {
       await persistInput(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
       setSavedAtText("");
-      return;
+      throw error;
     }
 
     setSaveStatus("saved");
@@ -720,7 +746,7 @@ export default function ProcessRecordInputPage() {
     };
 
     const timeoutId = window.setTimeout(() => {
-      navigate("/records/new/ai-review", {
+      navigate(ROUTES.process.aiReview, {
         state: { recordInfo, draftId },
       });
     }, 1000);
@@ -741,20 +767,14 @@ export default function ProcessRecordInputPage() {
 
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      {/* 사이드바 메뉴 이동은 이탈 확인 후 진행 */}
-      <Sidebar
-        profileSrc={masterSymbol}
-        onItemNavigate={(href) => handleRequestExit(href)}
-      />
-
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* 헤더 액션 */}
         <Header
           className="shrink-0"
           type="record"
           breadcrumbType="step1"
-          onBackClick={() => handleRequestExit("/home")}
+          onBackClick={() => handleRequestExit(ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftLoaded}
           saveStatus={saveStatus}
@@ -776,7 +796,7 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xl"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,
@@ -787,42 +807,27 @@ export default function ProcessRecordInputPage() {
             <div className="mx-auto flex w-full max-w-[920px] flex-col gap-moaft-gap-xl px-8">
               {/* 결과물 입력 */}
               <section className="flex flex-col gap-moaft-gap-l">
-                <div className="flex flex-wrap items-center gap-moaft-gap-s">
-                  <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
-                    결과물 업로드
-                  </h2>
-                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                    파일, 텍스트, URL 중 하나를 등록해 주세요.
-                  </p>
+                <div className="flex items-center justify-between gap-moaft-gap-m">
+                  <div className="flex min-w-0 flex-wrap items-center gap-moaft-gap-m">
+                    <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title whitespace-nowrap">
+                      결과물 업로드
+                    </h2>
+                    <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                      최종 결과물 한 개를 업로드해주세요
+                    </p>
+                  </div>
+                  <ResultAddMenu onSelect={setResultAddType} />
                 </div>
 
-                <div className="flex flex-wrap gap-moaft-gap-xs">
-                  <FilterChip
-                    label="파일"
-                    selected={resultInputMode === "file"}
-                    onClick={() => setResultInputMode("file")}
+                {!hasResult ? (
+                  <UploadZone
+                    state={finalResultInputError ? "error" : "default"}
+                    onFilesSelect={handleResultFilesSelect}
                   />
-                  <FilterChip
-                    label="텍스트"
-                    selected={resultInputMode === "text"}
-                    onClick={() => setResultInputMode("text")}
-                  />
-                  <FilterChip
-                    label="URL"
-                    selected={resultInputMode === "url"}
-                    onClick={() => setResultInputMode("url")}
-                  />
-                </div>
-
-                {resultInputMode === "file" &&
-                  (resultFiles.length === 0 ? (
-                    <UploadZone
-                      state={finalResultInputError ? "error" : "default"}
-                      onFilesSelect={handleResultFilesSelect}
-                    />
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-moaft-gap-s">
-                      {resultFiles.map(({ id, file, previewSrc }) => (
+                ) : (
+                  <div className="flex flex-wrap items-center gap-moaft-gap-s">
+                    {resultInputMode === "file" &&
+                      resultFiles.map(({ id, file, previewSrc }) => (
                         <FilePreviewCard
                           key={id}
                           fileName={file.name}
@@ -831,40 +836,29 @@ export default function ProcessRecordInputPage() {
                           onRemove={() => handleRemoveResultFile(id)}
                         />
                       ))}
-                    </div>
-                  ))}
+                    {resultInputMode === "text" && (
+                      <FilePreviewCard
+                        fileName={resultText.trim().split("\n")[0]}
+                        fileType="텍스트"
+                        previewSrc={iconText}
+                        onRemove={handleRemoveTextResult}
+                      />
+                    )}
+                    {resultInputMode === "url" && (
+                      <FilePreviewCard
+                        fileName={resultUrl}
+                        fileType="결과물 링크"
+                        previewSrc={iconLink}
+                        onRemove={handleRemoveTextResult}
+                      />
+                    )}
+                  </div>
+                )}
 
-                {resultInputMode === "file" && finalResultInputError && (
+                {finalResultInputError && (
                   <p className="typo-ko-caption-regular text-fg-system-strong">
                     {finalResultInputError}
                   </p>
-                )}
-
-                {resultInputMode === "text" && (
-                  <TextArea
-                    id="final-result-text"
-                    label="결과물 내용"
-                    placeholder="최종 결과물 내용을 입력해주세요."
-                    value={resultText}
-                    onChange={setResultText}
-                  />
-                )}
-
-                {resultInputMode === "text" && finalResultInputError && (
-                  <p className="typo-ko-caption-regular text-fg-system-strong">
-                    {finalResultInputError}
-                  </p>
-                )}
-
-                {resultInputMode === "url" && (
-                  <TextField
-                    id="final-result-url"
-                    label="결과물 URL"
-                    placeholder="최종 결과물 링크를 입력해주세요."
-                    value={resultUrl}
-                    onChange={setResultUrl}
-                    errorMessage={resultUrlError}
-                  />
                 )}
 
                 <input
@@ -882,7 +876,7 @@ export default function ProcessRecordInputPage() {
               {/* 정리 방식 선택 */}
               <section className="flex flex-col gap-moaft-gap-l">
                 <div className="flex flex-wrap items-center gap-x-moaft-gap-s gap-y-1">
-                  <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
+                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                     정리 방식
                   </h2>
                   <p className="typo-ko-label-2-regular text-fg-neutral-description">
@@ -894,6 +888,7 @@ export default function ProcessRecordInputPage() {
                 <div className="flex gap-moaft-gap-xs">
                   <FilterChip
                     label="AI와 함께 정리하기"
+                    size="L"
                     selected={method === "ai"}
                     onClick={() => {
                       setMethod("ai");
@@ -903,6 +898,7 @@ export default function ProcessRecordInputPage() {
                   />
                   <FilterChip
                     label="직접 정리하기"
+                    size="L"
                     selected={method === "manual"}
                     onClick={() => {
                       setMethod("manual");
@@ -917,7 +913,7 @@ export default function ProcessRecordInputPage() {
                     {/* AI 분석용 작업 요약 */}
                     <TextField
                       id="work-summary"
-                      label="AI 분석용 작업 한 줄 요약"
+                      label="AI 분석용 작업 한 줄 요약 (선택)"
                       placeholder="무엇을 왜 만드셨나요?"
                       caption="작업 맥락을 알려주시면 분석 정확도를 높일 수 있어요"
                       value={workSummary}
@@ -932,17 +928,15 @@ export default function ProcessRecordInputPage() {
                       </h3>
 
                       <div ref={addMenuRef} className="relative w-fit">
-                        <div className="[&_button]:!bg-surface-light">
-                          <ActionButton
-                            label="추가하기"
-                            variant="tertiary"
-                            size="S"
-                            trailingIcon={
-                              <img src={iconPlus} alt="" aria-hidden="true" />
-                            }
-                            onClick={() => setIsAddMenuOpen((open) => !open)}
-                          />
-                        </div>
+                        <ActionButton
+                          label="추가하기"
+                          variant="tertiary"
+                          size="S"
+                          trailingIcon={
+                            <img src={iconPlus} alt="" aria-hidden="true" />
+                          }
+                          onClick={() => setIsAddMenuOpen((open) => !open)}
+                        />
 
                         {/* 자료 추가 메뉴 */}
                         {isAddMenuOpen && (
@@ -966,7 +960,6 @@ export default function ProcessRecordInputPage() {
                               showArrow={false}
                               onClick={() => {
                                 setMaterialInputType("text");
-                                setMaterialValue("");
                                 setIsAddMenuOpen(false);
                               }}
                             />
@@ -979,7 +972,6 @@ export default function ProcessRecordInputPage() {
                               showArrow={false}
                               onClick={() => {
                                 setMaterialInputType("link");
-                                setMaterialValue("");
                                 setIsAddMenuOpen(false);
                               }}
                             />
@@ -1059,7 +1051,7 @@ export default function ProcessRecordInputPage() {
                   label="시작하기"
                   variant="primary"
                   size="L"
-                  disabled={!isDraftLoaded}
+                  disabled={!canStart}
                   onClick={handleStart}
                 />
               </div>
@@ -1138,191 +1130,48 @@ export default function ProcessRecordInputPage() {
 
         {/* AI 텍스트·링크 자료 입력 모달 */}
         {method === "ai" && materialInputType && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-            onClick={closeMaterialDialog}
-          >
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="material-dialog-title"
-              className="w-full max-w-[472px] rounded-moaft-m bg-surface-light p-moaft-padding-l"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-moaft-gap-xs flex items-center justify-between">
-                <h2
-                  id="material-dialog-title"
-                  className="typo-ko-label-2-medium text-fg-neutral-title"
-                >
-                  {materialInputType === "text" ? "텍스트 추가" : "링크 추가"}
-                </h2>
+          <AiMaterialInputModal
+            type={materialInputType}
+            onConfirm={handleAddMaterial}
+            onClose={closeMaterialDialog}
+          />
+        )}
 
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  className="flex size-6 items-center justify-center"
-                  onClick={closeMaterialDialog}
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <p className="mb-moaft-gap-s typo-ko-caption-regular text-fg-neutral-description">
-                {materialInputType === "text"
-                  ? "내용을 입력하거나 붙여넣으세요"
-                  : "AI와의 대화기록을 첨부할 수 있어요"}
-              </p>
-
-              {materialInputType === "text" ? (
-                <TextArea
-                  id="ai-material-text"
-                  label=""
-                  showLabel={false}
-                  showCaption={false}
-                  showCounter={false}
-                  placeholder="프롬프트, 대화 기록"
-                  value={materialValue}
-                  onChange={setMaterialValue}
-                  className="[&_textarea]:min-h-[118px]"
-                />
-              ) : (
-                <TextField
-                  id="ai-material-link"
-                  label=""
-                  showLabel={false}
-                  showCaption={false}
-                  placeholder="링크를 붙여넣어주세요"
-                  value={materialValue}
-                  onChange={setMaterialValue}
-                />
-              )}
-
-              <div className="mt-moaft-gap-s flex justify-end">
-                <ActionButton
-                  label="추가하기"
-                  variant="tertiary"
-                  size="S"
-                  disabled={!materialValue.trim()}
-                  onClick={handleAddMaterial}
-                />
-              </div>
-            </section>
-          </div>
+        {/* 결과물 텍스트·링크 추가 모달 */}
+        {resultAddType && (
+          <AiMaterialInputModal
+            type={resultAddType}
+            description={
+              resultAddType === "link" ? "결과물 링크를 추가해주세요" : undefined
+            }
+            validate={(value) =>
+              resultAddType === "link" && !isWebUrl(value)
+                ? "http:// 또는 https://로 시작하는 링크를 입력해주세요."
+                : ""
+            }
+            onConfirm={(value) => handleAddResult(resultAddType, value)}
+            onClose={() => setResultAddType(null)}
+          />
         )}
 
         {/* 임시저장 모달 */}
         {isDraftSaveOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="draft-save-title"
-              className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-            >
-              <div className="mb-moaft-gap-l flex items-center justify-between">
-                <h2
-                  id="draft-save-title"
-                  className="typo-ko-label-1-medium text-fg-neutral-title"
-                >
-                  임시저장
-                </h2>
-
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  onClick={handleCloseDraftSave}
-                  className="flex size-6 items-center justify-center"
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <TextField
-                id="draft-title"
-                label="작업 제목"
-                placeholder="무제"
-                value={draftTitle}
-                onChange={setDraftTitle}
-                maxLength={40}
-                showCaption={false}
-              />
-
-              <div className="mt-moaft-gap-l">
-                <ActionButton
-                  label="저장"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftLoaded}
-                  onClick={handleDraftSave}
-                />
-              </div>
-            </section>
-          </div>
+          <DraftSaveModal
+            initialTitle={draftTitle}
+            onSave={handleDraftSave}
+            onClose={handleCloseDraftSave}
+            saveDisabled={!isDraftLoaded}
+          />
         )}
 
         {/* 작성 중 화면을 나갈 때 표시하는 확인 모달 */}
         {isExitDialogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="exit-dialog-title"
-              className="w-full max-w-[402px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-            >
-              <div className="mb-moaft-gap-s flex items-center justify-between">
-                <h2
-                  id="exit-dialog-title"
-                  className="typo-ko-label-1-medium text-fg-neutral-title"
-                >
-                  작성 중인 내용을 임시저장할까요?
-                </h2>
-
-                <button
-                  type="button"
-                  aria-label="닫기"
-                  onClick={() => setIsExitDialogOpen(false)}
-                  className="flex size-6 items-center justify-center"
-                >
-                  <img
-                    src={iconClose}
-                    alt=""
-                    aria-hidden="true"
-                    className="size-6"
-                  />
-                </button>
-              </div>
-
-              <p className="mb-moaft-gap-l typo-ko-label-2-regular text-fg-neutral-description">
-                저장하지 않고 나가면 작성 중인 내용이 사라져요.
-              </p>
-
-              <div className="flex flex-col items-center gap-moaft-gap-s">
-                <ActionButton
-                  label="임시저장하고 나가기"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftLoaded}
-                  onClick={handleSaveAndLeave}
-                />
-
-                <TextButton
-                  label="저장하지 않고 나가기"
-                  underline
-                  onClick={handleLeaveWithoutSaving}
-                />
-              </div>
-            </section>
-          </div>
+          <ExitDialog
+            onSaveAndExit={handleSaveAndLeave}
+            onLeaveWithoutSaving={handleLeaveWithoutSaving}
+            onClose={() => setIsExitDialogOpen(false)}
+            saveDisabled={!isDraftLoaded}
+          />
         )}
       </div>
     </div>

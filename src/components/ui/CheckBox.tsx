@@ -3,6 +3,7 @@ type CheckBoxProps = {
   label: string; // 체크박스와 함께 표시하며, 라벨을 숨겨도 접근성 이름으로 사용
   showLabel?: boolean; // false이면 화면의 라벨을 숨김
   disabled?: boolean; // true이면 체크박스를 조작할 수 없음
+  inverse?: boolean; // true이면 어두운 배경 위에서 쓰도록 라벨을 흰색으로 표시
   onChange: (checked: boolean) => void; // 체크 상태가 바뀌면 새 상태를 부모 컴포넌트에 전달
 };
 
@@ -11,6 +12,7 @@ export default function CheckBox({
   label,
   showLabel = true,
   disabled = false,
+  inverse = false,
   onChange,
 }: CheckBoxProps) {
   const boxClasses = checked
@@ -56,7 +58,11 @@ export default function CheckBox({
       {showLabel && label && (
         <span
           className={`typo-ko-label-1-regular ${
-            disabled ? "text-fg-neutral-weak" : "text-fg-neutral-title"
+            disabled
+              ? "text-fg-neutral-weak"
+              : inverse
+                ? "text-fg-neutral-inverse"
+                : "text-fg-neutral-title"
           }`}
         >
           {label}

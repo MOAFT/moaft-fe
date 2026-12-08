@@ -107,6 +107,7 @@
   --color-border-primary-default: var(--color-purple-400);
   --color-border-neutral-default: var(--color-gray-200);
   --color-border-neutral-weak: var(--color-gray-100);
+  --color-border-neutral-inverse: var(--color-gray-600);
   --color-border-system-error: var(--color-red-400);
 
   /* Surface */

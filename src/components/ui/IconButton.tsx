@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 type IconButtonProps = {
@@ -36,7 +35,8 @@ export default function IconButton({
   const variantClass =
     variant === "fill"
       ? "bg-gray-700 enabled:hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]"
-      : "bg-transparent enabled:hover:bg-fill-state-hover";
+      : // 버튼 크기는 그대로 두고, hover 배경만 아이콘보다 사방 4px 넓게 표시 (L 32px, S 28px)
+        "bg-transparent after:pointer-events-none after:absolute after:inset-[-4px] after:rounded-moaft-s after:content-[''] enabled:hover:after:bg-fill-state-hover";
 
   return (
     <button
@@ -59,7 +59,7 @@ export default function IconButton({
     >
       <span
         className={`
-          inline-flex items-center justify-center
+          relative z-[1] inline-flex items-center justify-center
           ${iconSizeClass}
           ${
             variant === "fill"

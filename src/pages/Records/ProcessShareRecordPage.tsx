@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import StepListItem from "../../components/common/StepListItem";
-import SumBox from "../../components/common/SumBox";
+import StepListItem from "../../components/record/StepListItem";
+import SumBox from "../../components/record/SumBox";
 import TagChip from "../../components/ui/TagChip";
-import PromptHeader from "../../components/common/PromptHeader";
-import PromptCard from "../../components/common/PromptCard";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import StepHeader from "../../components/record/StepHeader";
+import PromptCard from "../../components/record/cards/PromptCard";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TextButton from "../../components/ui/TextButton";
 
 import masterLogo from "../../assets/icons/MasterLogo.svg";
@@ -14,6 +14,7 @@ import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconViewOff from "../../assets/icons/IconView-off.svg";
 import iconSign from "../../assets/icons/IconSign.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 
 import type {
   ProcessRecordReviewState,
@@ -129,7 +130,7 @@ function useImageObjectUrl(file?: File) {
   return objectUrl;
 }
 
-export default function SharedRecordPage() {
+export default function ProcessShareRecordPage() {
   const navigate = useNavigate();
   const { shareId = "" } = useParams();
 
@@ -230,7 +231,7 @@ export default function SharedRecordPage() {
   if (isLoading) return null;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#ededf1]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface-subtle">
       <header className="flex h-[84px] shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-6 py-4">
         <img
           src={masterLogo}
@@ -284,7 +285,7 @@ export default function SharedRecordPage() {
                   className="mt-6"
                   category={record.category || "세부 카테고리"}
                   tools={tools}
-                  authorId="유저 아이디"
+                  authorId={MOCK_CURRENT_USER_ID}
                   authorAvatar={masterSymbol}
                   authorFallbackSrc={masterSymbol}
                   date={getDateLabel(updatedAt)}
@@ -370,7 +371,6 @@ export default function SharedRecordPage() {
 
                     <TextButton
                       label="최종 결과물 닫기"
-                      underline={false}
                       onClick={() =>
                         setSelectedStepId(processSteps[0]?.id ?? "")
                       }
@@ -415,7 +415,7 @@ export default function SharedRecordPage() {
                 </>
               ) : selectedStep ? (
                 <>
-                  <PromptHeader
+                  <StepHeader
                     mode="view"
                     titleValue={selectedStep.title}
                     stepNumber={selectedStepNumber}

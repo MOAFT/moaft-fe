@@ -1,4 +1,5 @@
 import IconButton from "../ui/IconButton";
+import TextButton from "../ui/TextButton";
 import AutoSaveIndicator from "../ui/AutoSaveIndicator";
 import Breadcrumb from "./Breadcrumb";
 
@@ -6,18 +7,19 @@ import iconBack from "../../assets/icons/IconBack.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
-  type?: "record" | "explore"; // 헤더 종류. 기본값은 record
-  title?: string; // 헤더 왼쪽에 표시할 제목
-  breadcrumbType?: "step1" | "step2" | "step3"; // 기록 작성의 현재 단계
-  onBackClick?: () => void; // 뒤로가기 버튼 클릭 시 실행할 함수
-  onSaveClick?: () => void; // 임시저장 버튼 클릭 시 실행할 함수
+  type?: "record" | "explore";
+  title?: string;
+  breadcrumbType?: "step1" | "step2" | "step3";
+  onBackClick?: () => void;
+  onSaveClick?: () => void;
   saveDisabled?: boolean;
   saveStatus?: "saving" | "saved" | null;
   savedAtText?: string;
-  onStep2Click?: () => void;
   onStep1Click?: () => void;
-  onMoreClick?: () => void; // 세부 액션 버튼 클릭 시 실행할 함수
-  className?: string; // 외부에서 전달할 추가 스타일
+  onStep2Click?: () => void;
+  onStep3Click?: () => void;
+  onMoreClick?: () => void;
+  className?: string;
 };
 
 export default function Header({
@@ -29,8 +31,9 @@ export default function Header({
   saveDisabled,
   saveStatus,
   savedAtText = "",
-  onStep2Click,
   onStep1Click,
+  onStep2Click,
+  onStep3Click,
   onMoreClick,
   className = "",
 }: HeaderProps) {
@@ -60,17 +63,18 @@ export default function Header({
         <div className="shrink-0">
           <Breadcrumb
             type={breadcrumbType}
-            step1Label="기록 정리"
-            step2Label="내용 편집"
+            step1Label="기록 정리하기"
+            step2Label="내용 편집하기"
             step3Label="설정 및 미리보기"
-            onStep2Click={onStep2Click}
             onStep1Click={onStep1Click}
+            onStep2Click={onStep2Click}
+            onStep3Click={onStep3Click}
           />
         </div>
       )}
 
       {/* 오른쪽 액션 영역 */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-m">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-l">
         {isRecord ? (
           <>
             {saveStatus && (
@@ -79,14 +83,12 @@ export default function Header({
                 savedAtText={savedAtText}
               />
             )}
-            <button
-              type="button"
-              onClick={onSaveClick}
+            <TextButton
+              label="임시저장"
+              color="primary"
               disabled={saveDisabled}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap border-0 bg-transparent typo-ko-label-2-medium text-fg-primary-default disabled:text-fg-primary-weak"
-            >
-              임시저장
-            </button>
+              onClick={onSaveClick}
+            />
           </>
         ) : (
           <IconButton

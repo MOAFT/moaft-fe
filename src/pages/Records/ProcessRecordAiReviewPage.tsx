@@ -5,35 +5,38 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import type { Ref } from "react";
 
 import Header from "../../components/layout/Header";
-import PromptHeader from "../../components/common/PromptHeader";
-import Sidebar from "../../components/layout/Sidebar";
-import PromptCard from "../../components/common/PromptCard";
-import StepListItem from "../../components/common/StepListItem";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import ImagePreviewModal from "../../components/record/modals/ImagePreviewModal";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
+import StepHeader from "../../components/record/StepHeader";
+import PromptCard from "../../components/record/cards/PromptCard";
+import StepListItem from "../../components/record/StepListItem";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
-import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
 import type {
+  ProcessPreviewStep as PreviewStep,
   ProcessRecordReviewState,
   ProcessStep,
   RecordInfo,
   ReviewCandidate,
-  PromptCardData,
 } from "../../types/recordCreation";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import {
+  MOCK_PROCESS_PREVIEW_STEPS as previewSteps,
+  MOCK_PROCESS_REVIEW_CANDIDATES as reviewCandidatesByStep,
+} from "../../mocks/processRecord";
+import { ROUTES } from "../../routes";
 
-type PreviewStep = {
-  id: string;
-  title: string;
-  tool: string;
-  isFinal?: boolean;
-};
 
 type SelectedCandidateByStep = Record<string, number>;
 
@@ -62,134 +65,6 @@ type SavedInputDraft = {
 };
 
 const INITIAL_STEP_ID = "step-1";
-
-// 분석 결과 확인 화면: 분석에서 정리된 단계와 후보 결과를 검토
-// 아래 데이터는 서버 분석 연결 전 화면을 확인하기 위한 예시
-const previewSteps: PreviewStep[] = [
-  {
-    id: "final",
-    title: "최종 결과물",
-    tool: "사용 도구",
-    isFinal: true,
-  },
-  { id: "step-1", title: "키워드 정리", tool: "사용 도구" },
-  { id: "step-2", title: "시안 생성", tool: "사용 도구" },
-  { id: "step-3", title: "레이아웃 조정", tool: "사용 도구" },
-  { id: "step-4", title: "타이포 보정", tool: "사용 도구" },
-  { id: "step-5", title: "정리", tool: "사용 도구" },
-];
-
-const createPromptCards = (
-  id: string,
-  description: string,
-  prompt: string,
-): PromptCardData[] => [
-  {
-    id: `${id}-prompt`,
-    type: "prompt",
-    description,
-    prompt,
-  },
-  {
-    id: `${id}-description`,
-    type: "description-only",
-    description,
-  },
-];
-
-// 서버 분석 기능을 연결하면 아래 예시 후보 대신 서버가 돌려준 후보를 사용
-const reviewCandidatesByStep: Record<string, ReviewCandidate[]> = {
-  "step-1": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "keyword-1",
-        "행사 성격과 대상을 기준으로 핵심 키워드를 좁히는 단계예요.",
-        "행사 포스터에 들어갈 핵심 키워드를 5개로 정리해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "keyword-2",
-        "행사의 핵심 메시지를 중심으로 키워드를 구성한 단계예요.",
-        "대학생 대상 행사 포스터에 사용할 키워드를 5개 제안해 주세요. 밝은 분위기를 유지하고 핵심 메시지도 드러나게 해 주세요.",
-      ),
-    },
-  ],
-  "step-2": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "concept-1",
-        "정리한 키워드를 바탕으로 포스터 시안을 만든 단계예요.",
-        "앞서 정리한 키워드를 활용해 대학생 행사 포스터 시안을 만들어 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "concept-2",
-        "밝고 경쾌한 분위기를 강조해 시안을 만든 단계예요.",
-        "대학생 행사의 활기찬 분위기가 느껴지도록 밝은 색상과 역동적인 구성을 사용해 포스터 시안을 만들어 주세요.",
-      ),
-    },
-  ],
-  "step-3": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "layout-1",
-        "포스터의 정보가 잘 읽히도록 요소를 배치한 단계예요.",
-        "제목, 일시, 장소가 잘 보이도록 포스터 요소의 우선순위를 정해 배치해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "layout-2",
-        "시선이 제목에서 행사 정보로 이어지도록 조정한 단계예요.",
-        "제목을 가장 먼저 보이게 하고, 행사 정보와 장식 요소가 자연스럽게 이어지도록 포스터 레이아웃을 조정해 주세요.",
-      ),
-    },
-  ],
-  "step-4": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "typography-1",
-        "포스터 분위기에 어울리도록 글꼴과 글자 크기를 보정한 단계예요.",
-        "행사 제목은 굵고 눈에 띄게, 상세 정보는 읽기 쉽게 글꼴과 크기를 조정해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "typography-2",
-        "제목과 상세 정보의 글자 대비를 조정한 단계예요.",
-        "제목과 본문이 구분되도록 글자 굵기와 크기를 조정하고, 전체 포스터의 밝은 분위기를 유지해 주세요.",
-      ),
-    },
-  ],
-  "step-5": [
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "final-1",
-        "전체 구성을 확인하고 포스터를 마무리한 단계예요.",
-        "포스터의 문구와 요소 배치를 확인하고, 어색한 부분을 정리해 최종 결과물을 완성해 주세요.",
-      ),
-    },
-    {
-      image: aiResultPlaceholder,
-      promptCards: createPromptCards(
-        "final-2",
-        "세부 요소를 정리해 최종 시안을 다듬은 단계예요.",
-        "글자와 이미지의 간격, 색상 조화를 점검하고 대학생 행사에 어울리는 포스터로 마무리해 주세요.",
-      ),
-    },
-  ],
-};
 
 type SortablePreviewStepProps = {
   step: PreviewStep;
@@ -239,7 +114,7 @@ function SortablePreviewStep({
   );
 }
 
-export default function AIAnalysisResultPage() {
+export default function ProcessRecordAiReviewPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = location.state as
@@ -577,14 +452,14 @@ export default function AIAnalysisResultPage() {
       return;
     }
 
-    navigate("/records/new/edit", {
+    navigate(ROUTES.process.edit, {
       state: {
         recordInfo,
         draftId,
         processSteps,
         selectedResultsByStep,
         stepOrder: processSteps.map((step) => step.id),
-        returnTo: "/records/new/ai-review",
+        returnTo: ROUTES.process.aiReview,
       },
     });
   };
@@ -619,9 +494,11 @@ export default function AIAnalysisResultPage() {
   };
 
   // 저장하지 않고 바로 이탈
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   // 헤더의 임시저장 버튼으로 모달 열기
@@ -638,23 +515,18 @@ export default function AIAnalysisResultPage() {
   };
 
   // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
-  const handleDraftSave = async () => {
-    if (!isDraftReady) return;
-    const title = draftTitle.trim() || "무제";
+  const handleDraftSave = async (title: string) => {
+    if (!isDraftReady || !draftId) throw new Error("임시저장 ID가 없습니다.");
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
 
-    if (!draftId) {
-      console.error("임시저장 ID가 없습니다.");
-      return;
-    }
     setSaveStatus("saving");
     try {
       await persistReview(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
       setSavedAtText("");
-      return;
+      throw error;
     }
 
     setSaveStatus("saved");
@@ -684,21 +556,12 @@ export default function AIAnalysisResultPage() {
 
   // ===== 화면 렌더링: 단계 목록, 후보 탭, 결과물/프롬프트, 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar
-        profileSrc={masterSymbol}
-        onItemNavigate={(href) => handleRequestExit(href)}
-      />
-
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           breadcrumbType="step1"
-          onBackClick={() =>
-            handleRequestExit(
-              `/records/new?draftId=${encodeURIComponent(draftId)}`,
-            )
-          }
+          onBackClick={() => handleRequestExit(ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveDisabled={!isDraftReady}
           saveStatus={saveStatus}
@@ -862,7 +725,7 @@ export default function AIAnalysisResultPage() {
           </aside>
 
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,
@@ -979,8 +842,8 @@ export default function AIAnalysisResultPage() {
             ) : selectedCandidate ? (
               <>
                 <div className="mt-moaft-gap-l">
-                  <PromptHeader
-                    mode="edit"
+                  <StepHeader
+                    mode="select"
                     titleValue={selectedStep.title}
                     models={["chatGpt", "Claude"]}
                     checked={
@@ -1034,38 +897,11 @@ export default function AIAnalysisResultPage() {
 
             {/* 결과물 확대 미리보기 */}
             {isImagePreviewOpen && selectedCandidate && (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="결과물 미리보기"
-                onClick={() => setIsImagePreviewOpen(false)}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-8"
-              >
-                <div
-                  className="relative flex max-h-full max-w-full items-center justify-center"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    aria-label="미리보기 닫기"
-                    onClick={() => setIsImagePreviewOpen(false)}
-                    className="absolute -right-12 -top-12 flex size-10 items-center justify-center rounded-full bg-surface-light"
-                  >
-                    <img
-                      src={iconClose}
-                      alt=""
-                      aria-hidden="true"
-                      className="size-6"
-                    />
-                  </button>
-
-                  <img
-                    src={selectedCandidate.image}
-                    alt={`${selectedStep.title} 결과물 확대 보기`}
-                    className="max-h-[85vh] max-w-[85vw] rounded-moaft-m object-contain"
-                  />
-                </div>
-              </div>
+              <ImagePreviewModal
+                src={selectedCandidate.image}
+                alt={`${selectedStep.title} 결과물 확대 보기`}
+                onClose={() => setIsImagePreviewOpen(false)}
+              />
             )}
           </main>
         </div>
@@ -1073,112 +909,22 @@ export default function AIAnalysisResultPage() {
 
       {/* 이탈 확인 모달 */}
       {isExitDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="exit-dialog-title"
-            className="w-full max-w-[568px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-s flex items-center justify-between">
-              <h2
-                id="exit-dialog-title"
-                className="typo-ko-heading-2-semibold text-fg-neutral-title"
-              >
-                작성 중인 내용을 임시저장할까요?
-              </h2>
-
-              <button
-                type="button"
-                aria-label="닫기"
-                onClick={handleCloseExitDialog}
-                className="flex size-6 shrink-0 items-center justify-center"
-              >
-                <img
-                  src={iconClose}
-                  alt=""
-                  aria-hidden="true"
-                  className="size-6"
-                />
-              </button>
-            </div>
-
-            <p className="mb-moaft-gap-l typo-ko-body-regular text-fg-neutral-description">
-              저장하지 않고 나가면 작성 중인 내용이 사라져요.
-            </p>
-
-            <ActionButton
-              label="임시저장하고 나가기"
-              size="M"
-              fullWidth
-              disabled={!isDraftReady}
-              onClick={handleSaveAndExit}
-            />
-
-            <div className="mt-moaft-gap-m flex justify-center">
-              <TextButton
-                label="저장하지 않고 나가기"
-                underline
-                onClick={handleLeaveWithoutSaving}
-              />
-            </div>
-          </section>
-        </div>
+        <ExitDialog
+          onSaveAndExit={handleSaveAndExit}
+          onLeaveWithoutSaving={handleLeaveWithoutSaving}
+          onClose={handleCloseExitDialog}
+          saveDisabled={!isDraftReady}
+        />
       )}
 
       {/* 임시저장 모달 */}
       {isDraftSaveOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="draft-save-title"
-            className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-l flex items-center justify-between">
-              <h2
-                id="draft-save-title"
-                className="typo-ko-label-1-medium text-fg-neutral-title"
-              >
-                임시저장
-              </h2>
-
-              <button
-                type="button"
-                aria-label="닫기"
-                onClick={handleCloseDraftSave}
-                className="flex size-6 items-center justify-center"
-              >
-                <img
-                  src={iconClose}
-                  alt=""
-                  aria-hidden="true"
-                  className="size-6"
-                />
-              </button>
-            </div>
-
-            <TextField
-              id="draft-title"
-              label="작업 제목"
-              placeholder="무제"
-              value={draftTitle}
-              onChange={setDraftTitle}
-              maxLength={40}
-              showCaption={false}
-            />
-
-            <div className="mt-moaft-gap-l">
-              <ActionButton
-                label="저장"
-                size="M"
-                fullWidth
-                disabled={!isDraftReady}
-                onClick={handleDraftSave}
-              />
-            </div>
-          </section>
-        </div>
+        <DraftSaveModal
+          initialTitle={draftTitle}
+          onSave={handleDraftSave}
+          onClose={handleCloseDraftSave}
+          saveDisabled={!isDraftReady}
+        />
       )}
     </div>
   );

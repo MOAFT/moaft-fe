@@ -3,24 +3,29 @@ import type { Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { getRecordDraft, updateRecordDraft } from "../../utils/recordDraftDB";
+import {
+  commitRecordDraft,
+  discardRecordDraft,
+  getRecordDraft,
+  updateRecordDraft,
+} from "../../utils/recordDraftDB";
 
 import Header from "../../components/layout/Header";
-import Sidebar from "../../components/layout/Sidebar";
-import SheetHeader from "../../components/ui/SheetHeader";
-import PromptCard from "../../components/common/PromptCard";
-import UploadZone from "../../components/common/UploadZone";
-import ResultFilePreview from "../../components/common/ResultFilePreview";
+import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import ExitDialog from "../../components/record/modals/ExitDialog";
+import Dialog from "../../components/ui/Dialog";
+import HashtagModal from "../../components/record/modals/HashtagModal";
+import PromptCard from "../../components/record/cards/PromptCard";
+import UploadZone from "../../components/record/UploadZone";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import ActionButton from "../../components/ui/ActionButton";
-import IconButton from "../../components/ui/IconButton";
-import iconCheck from "../../assets/icons/IconCheck.svg";
 import Combobox from "../../components/ui/Combobox";
 import Select from "../../components/ui/Select";
 import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
-import StepListItem from "../../components/common/StepListItem";
+import StepListItem from "../../components/record/StepListItem";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type {
@@ -29,12 +34,12 @@ import type {
   PromptCardData,
 } from "../../types/recordCreation";
 
-import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
-import iconClose from "../../assets/icons/IconClose.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
+import { ROUTES } from "../../routes";
+import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 
 type EditableStep = ProcessStep & {
   tool: string[];
@@ -245,8 +250,6 @@ export default function ProcessRecordEditPage() {
   );
   // 해시태그 추천 창과 단계 추가 메뉴
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
-  const [hashtagSearch, setHashtagSearch] = useState("");
-  const [draftHashtags, setDraftHashtags] = useState<string[]>([]);
   const [isPromptMenuOpen, setIsPromptMenuOpen] = useState(false);
   const [fileUploadError, setFileUploadError] = useState("");
   const [activeStepId, setActiveStepId] = useState<string | null>(null);
@@ -265,6 +268,8 @@ export default function ProcessRecordEditPage() {
   const [storedRecordInfo, setStoredRecordInfo] =
     useState<ProcessRecordReviewState["recordInfo"]>();
   const [pendingDestination, setPendingDestination] = useState<string>();
+  // 뒤로가기: 임시저장 여부 확인 / 기록 정리하기 탭: 기록 정리로 돌아갈지 확인
+  const [exitDialogType, setExitDialogType] = useState<"exit" | "backToOrganize">("exit");
   const originalInput = routeState?.recordInfo ?? storedRecordInfo;
 
   // 기록 내용 저장: 자동저장, 임시저장, 다음 화면 이동에서 함께 사용
@@ -302,20 +307,6 @@ export default function ProcessRecordEditPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef(new Set<string>());
-
-  // 화면 확인용 해시태그 추천 목록. 서버 추천 기능을 연결하면 이 목록을 검색 결과로 바꿈
-  const hashtagSuggestions = [
-    "브랜드매거진",
-    "브랜드",
-    "브랜딩",
-    "포스터",
-    "레이아웃",
-    "일러스트",
-  ];
-
-  const filteredHashtags = hashtagSuggestions.filter((tag) =>
-    tag.includes(hashtagSearch.trim().replace(/^#/, "")),
-  );
 
   const selectedStep =
     steps.find((step) => step.id === selectedStepId) ?? steps[0];
@@ -554,25 +545,11 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleOpenHashtagModal = () => {
-    setDraftHashtags(hashtags);
-    setHashtagSearch("");
     setIsHashtagModalOpen(true);
   };
 
-  const handleToggleDraftHashtag = (tag: string) => {
-    setDraftHashtags((current) => {
-      if (current.includes(tag)) {
-        return current.filter((item) => item !== tag);
-      }
-
-      if (current.length >= 5) return current;
-
-      return [...current, tag];
-    });
-  };
-
-  const handleRegisterHashtags = () => {
-    setHashtags(draftHashtags);
+  const handleRegisterHashtags = (nextHashtags: string[]) => {
+    setHashtags(nextHashtags);
     setIsHashtagModalOpen(false);
   };
 
@@ -609,7 +586,11 @@ export default function ProcessRecordEditPage() {
     setSelectedStepId(newStep.id);
   };
 
-  const handleRequestExit = (destination?: string) => {
+  const handleRequestExit = (
+    type: "exit" | "backToOrganize",
+    destination?: string,
+  ) => {
+    setExitDialogType(type);
     setPendingDestination(destination);
     setIsExitDialogOpen(true);
   };
@@ -631,19 +612,21 @@ export default function ProcessRecordEditPage() {
     }
 
     navigate(
-      routeState?.returnTo === "/records/new"
-        ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+      routeState?.returnTo === ROUTES.process.input
+        ? ROUTES.process.inputWithDraft(draftId)
         : (routeState?.returnTo ??
-            `/records/new?draftId=${encodeURIComponent(draftId)}`),
+            ROUTES.process.inputWithDraft(draftId)),
       {
         state: { ...(routeState ?? {}), draftId },
       },
     );
   };
 
+  // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigateAfterExit();
+    if (draftId) void discardRecordDraft(draftId);
   };
 
   const handleOpenDraftSave = () => {
@@ -657,28 +640,24 @@ export default function ProcessRecordEditPage() {
   };
 
   // 임시저장 버튼 동작: 현재 브라우저 저장소에 기록. 서버 임시저장 기능 연결 지점
-  const handleDraftSave = async () => {
-    if (!isDraftReady) return;
+  const handleDraftSave = async (title: string) => {
+    if (!isDraftReady || !draftId) throw new Error("임시저장 ID가 없습니다.");
     const shouldNavigateAfterSave = shouldLeaveAfterSave;
-
-    if (!draftId) {
-      console.error("임시저장 ID가 없습니다.");
-      return;
-    }
 
     setSaveStatus("saving");
 
     try {
-      await persistEdit(draftTitle);
+      await persistEdit(title);
+      await commitRecordDraft(draftId);
     } catch (error) {
-      console.error("임시저장에 실패했어요.", error);
       setSaveStatus(null);
       setSavedAtText("");
-      return;
+      throw error;
     }
 
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
+    setDraftTitle(title);
     setIsDraftSaveOpen(false);
     setShouldLeaveAfterSave(false);
 
@@ -830,7 +809,7 @@ export default function ProcessRecordEditPage() {
     setSaveStatus("saved");
     setSavedAtText("마지막 저장: 방금");
 
-    navigate("/records/new/settings", {
+    navigate(ROUTES.process.settings, {
       state: {
         ...(routeState ?? {}),
         draftId,
@@ -847,23 +826,22 @@ export default function ProcessRecordEditPage() {
 
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
   return (
-    <div className="flex h-dvh overflow-hidden bg-fill-tertiary-assistive">
-      <Sidebar profileSrc={masterSymbol} onItemNavigate={handleRequestExit} />
-
+    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
           breadcrumbType="step2"
-          onBackClick={() => handleRequestExit()}
+          onBackClick={() => handleRequestExit("exit", ROUTES.home)}
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
           onStep1Click={() =>
             handleRequestExit(
-              routeState?.returnTo === "/records/new"
-                ? `/records/new?draftId=${encodeURIComponent(draftId)}`
+              "backToOrganize",
+              routeState?.returnTo === ROUTES.process.input
+                ? ROUTES.process.inputWithDraft(draftId)
                 : (routeState?.returnTo ??
-                    `/records/new?draftId=${encodeURIComponent(draftId)}`),
+                    ROUTES.process.inputWithDraft(draftId)),
             )
           }
           saveDisabled={!isDraftReady}
@@ -1127,7 +1105,7 @@ export default function ProcessRecordEditPage() {
           </aside>
 
           <main
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-fill-tertiary-assistive px-moaft-padding-xxl py-moaft-padding-xl"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl"
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,
@@ -1147,6 +1125,7 @@ export default function ProcessRecordEditPage() {
                       value={selectedStep.tool}
                       onChange={handleStepToolsChange}
                       showCaption={false}
+                      freeEntry
                     />
 
                     <TextField
@@ -1161,7 +1140,7 @@ export default function ProcessRecordEditPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-[428px_440px] items-start gap-moaft-gap-l">
+                <div className="grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l">
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
@@ -1248,7 +1227,7 @@ export default function ProcessRecordEditPage() {
                     </div>
                   </section>
 
-                  <section className="flex w-[420px] flex-col gap-moaft-gap-m">
+                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       {selectedStep.isFinal
                         ? "AI 정리 자료"
@@ -1373,229 +1352,43 @@ export default function ProcessRecordEditPage() {
       </div>
 
       {/* 뒤로가기 시 이탈 확인 모달 */}
-      {isExitDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              pendingDestination
-                ? "작성 중인 내용을 임시저장할까요?"
-                : "기록 정리로 돌아가시겠어요?"
-            }
-            className={`w-full rounded-moaft-m bg-surface-light ${
-              pendingDestination
-                ? "max-w-[568px] p-moaft-padding-xl"
-                : "min-h-[204px] max-w-[400px] p-[24px]"
-            }`}
-          >
-            <div
-              className={pendingDestination ? "mb-moaft-gap-s" : "mb-[24px]"}
-            >
-              {pendingDestination ? (
-                <SheetHeader
-                  title="작성 중인 내용을 임시저장할까요?"
-                  showDescription={false}
-                  onClose={handleCloseExitDialog}
-                />
-              ) : (
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                  기록 정리로 돌아가시겠어요?
-                </h2>
-              )}
-            </div>
-
-            <p
-              className={`typo-ko-body-regular text-fg-neutral-description ${
-                pendingDestination ? "mb-moaft-gap-l" : "mb-[24px]"
-              }`}
-            >
-              {pendingDestination
-                ? "저장하지 않고 나가면 작성 중인 내용이 사라져요."
-                : "AI 분석 결과를 다시 확인할 수 있지만, 현재 내용은 편집"}
-              {!pendingDestination && <br />}
-              {!pendingDestination && "단계에서의 수정사항은 반영되지 않아요."}
-            </p>
-
-            {pendingDestination ? (
-              <>
-                <ActionButton
-                  label="임시저장하고 나가기"
-                  size="M"
-                  fullWidth
-                  disabled={!isDraftReady}
-                  onClick={handleSaveAndExit}
-                />
-
-                <div className="mt-moaft-gap-m flex justify-center">
-                  <TextButton
-                    label="저장하지 않고 나가기"
-                    underline
-                    onClick={handleLeaveWithoutSaving}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="flex gap-moaft-gap-s">
-                <ActionButton
-                  label="취소"
-                  size="M"
-                  variant="tertiary"
-                  fullWidth
-                  onClick={handleCloseExitDialog}
-                />
-                <ActionButton
-                  label="실행하기"
-                  size="M"
-                  variant="primary"
-                  fullWidth
-                  onClick={handleLeaveWithoutSaving}
-                />
-              </div>
-            )}
-          </section>
-        </div>
-      )}
+      {isExitDialogOpen &&
+        (exitDialogType === "exit" ? (
+          <ExitDialog
+            onSaveAndExit={handleSaveAndExit}
+            onLeaveWithoutSaving={handleLeaveWithoutSaving}
+            onClose={handleCloseExitDialog}
+            saveDisabled={!isDraftReady}
+          />
+        ) : (
+          <Dialog
+            type="confirm"
+            title="기록 정리로 돌아가시겠어요?"
+            description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+            primaryLabel="실행하기"
+            onPrimaryClick={handleLeaveWithoutSaving}
+            onClose={handleCloseExitDialog}
+          />
+        ))}
 
       {/* 임시저장 모달 */}
       {isDraftSaveOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="draft-save-title"
-            className="w-full max-w-[498px] rounded-moaft-m bg-surface-light p-moaft-padding-xl"
-          >
-            <div className="mb-moaft-gap-l flex items-center justify-between">
-              <h2
-                id="draft-save-title"
-                className="typo-ko-label-1-medium text-fg-neutral-title"
-              >
-                임시저장
-              </h2>
-
-              <IconButton
-                icon={<img src={iconClose} alt="" aria-hidden="true" />}
-                ariaLabel="닫기"
-                onClick={handleCloseDraftSave}
-                size="L"
-              />
-            </div>
-
-            <TextField
-              id="draft-title"
-              label="작업 제목"
-              placeholder="무제"
-              value={draftTitle}
-              onChange={setDraftTitle}
-              maxLength={40}
-              showCaption={false}
-            />
-
-            <div className="mt-moaft-gap-l">
-              <ActionButton
-                label="저장"
-                size="M"
-                fullWidth
-                disabled={!isDraftReady}
-                onClick={handleDraftSave}
-              />
-            </div>
-          </section>
-        </div>
+        <DraftSaveModal
+          initialTitle={draftTitle}
+          onSave={handleDraftSave}
+          onClose={handleCloseDraftSave}
+          saveDisabled={!isDraftReady}
+        />
       )}
 
       {/* 해시태그 등록 모달 */}
-      {isHashtagModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              handleCloseHashtagModal();
-            }
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="해시태그 등록하기"
-            className="flex w-full max-w-[480px] flex-col gap-moaft-gap-m rounded-moaft-l bg-surface-light p-moaft-padding-xl"
-          >
-            <SheetHeader
-              title="해시태그 등록하기"
-              showDescription={false}
-              onClose={handleCloseHashtagModal}
-            />
-
-            <TextField
-              id="hashtag-search"
-              value={hashtagSearch}
-              onChange={setHashtagSearch}
-              placeholder="해시태그를 검색하세요"
-              showLabel={false}
-              showCaption={false}
-            />
-
-            <div className="h-[200px] overflow-y-auto">
-              {filteredHashtags.map((tag) => {
-                const isSelected = draftHashtags.includes(tag);
-
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => handleToggleDraftHashtag(tag)}
-                    className={`flex w-full items-center justify-between rounded-moaft-s px-moaft-padding-m py-moaft-padding-s text-left ${
-                      isSelected
-                        ? "text-fg-primary-default"
-                        : "text-fg-neutral-title"
-                    }`}
-                  >
-                    <span>#{tag}</span>
-                    {isSelected && (
-                      <img
-                        src={iconCheck}
-                        alt=""
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-col gap-moaft-gap-s">
-              <div className="flex items-center justify-between">
-                <p className="typo-ko-label-2-medium text-fg-neutral-description">
-                  선택된 태그
-                </p>
-                <p className="typo-ko-caption-regular text-fg-neutral-caption">
-                  {draftHashtags.length}/5
-                </p>
-              </div>
-
-              <div className="flex max-w-full gap-moaft-gap-xs overflow-x-auto">
-                {draftHashtags.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    label={`#${tag}`}
-                    style="neutral"
-                    removeButton
-                    onRemove={() => handleToggleDraftHashtag(tag)}
-                    className="shrink-0"
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <ActionButton label="등록하기" onClick={handleRegisterHashtags} />
-            </div>
-          </section>
-        </div>
-      )}
+      <HashtagModal
+        open={isHashtagModalOpen}
+        confirmedHashtags={hashtags}
+        suggestions={MOCK_HASHTAG_SUGGESTIONS}
+        onConfirm={handleRegisterHashtags}
+        onClose={handleCloseHashtagModal}
+      />
     </div>
   );
 }
