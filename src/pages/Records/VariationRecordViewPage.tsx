@@ -156,6 +156,7 @@ export default function VariationRecordViewPage() {
 
         <div className="flex min-h-0 flex-1">
           <aside
+            data-lenis-prevent-wheel
             className="flex w-[400px] shrink-0 flex-col gap-moaft-gap-xl overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <VariationRecordInfo
@@ -178,7 +179,7 @@ export default function VariationRecordViewPage() {
             />
           </aside>
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl">
+          <main data-lenis-prevent-wheel className="min-h-0 min-w-0 flex-1 overflow-y-auto px-moaft-padding-xxl py-moaft-padding-xxl">
             <div className="grid grid-cols-2 gap-moaft-gap-l">
               <VariationCompareItem
                 variation={leftVariation}

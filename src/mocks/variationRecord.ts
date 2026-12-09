@@ -46,7 +46,7 @@ export const MOCK_VARIATION_RECORD = {
   type: "이미지",
   category: "일러스트",
   hashtags: ["브랜드매거진", "브랜드", "브랜딩"],
-  isPublic: true,
+  isPublic: false,
   allowCopy: false,
   variations: MOCK_VARIATION_ANALYSIS.slice(0, 3),
   date: "2026.12.23",
