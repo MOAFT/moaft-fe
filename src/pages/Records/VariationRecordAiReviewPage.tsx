@@ -13,10 +13,14 @@ import TextButton from "../../components/ui/TextButton";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
+import ResultFilePreview from "../../components/record/ResultFilePreview";
 import { MOCK_VARIATION_ANALYSIS } from "../../mocks/variationRecord";
 import {
   getActiveVariationDraftId,
   getVariationImageSrc,
+  getVariationResultType,
+  MIN_VARIATIONS,
+  MAX_VARIATIONS,
   loadVariationDraft,
   saveVariationDraft,
 } from "../../utils/variationDraft";
@@ -157,6 +161,7 @@ export default function VariationRecordAiReviewPage() {
     const checkedIds = analysis
       .filter((v) => checkedStepIds.has(v.id))
       .map((v) => v.id);
+    if (checkedIds.length < MIN_VARIATIONS || checkedIds.length > MAX_VARIATIONS) return;
     if (draftId) {
       const draft = await loadVariationDraft(draftId);
       const previousEdit = draft?.editState;
@@ -164,7 +169,7 @@ export default function VariationRecordAiReviewPage() {
         reviewState: { variations: analysis, checkedIds },
         editState: {
           title: previousEdit?.title ?? "",
-          type: previousEdit?.type ?? "이미지",
+          type: getVariationResultType(draft?.inputState?.files[0]) || previousEdit?.type || "이미지",
           category: previousEdit?.category ?? "",
           hashtags: previousEdit?.hashtags ?? [],
           representativeId: null,
@@ -255,6 +260,12 @@ export default function VariationRecordAiReviewPage() {
               </section>
             </div>
 
+            {checkedCount < MIN_VARIATIONS && (
+              <p role="status" className="px-moaft-padding-xl typo-ko-label-2-regular text-fg-neutral-description">
+                결과물을 2개 이상 선택해주세요.
+              </p>
+            )}
+
             {/* 하단 버튼 */}
             <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
               <ActionButton
@@ -267,7 +278,7 @@ export default function VariationRecordAiReviewPage() {
                 label="다음"
                 variant="primary"
                 fullWidth
-                disabled={checkedCount === 0}
+                disabled={checkedCount < MIN_VARIATIONS || checkedCount > MAX_VARIATIONS}
                 onClick={() => void handleNext()}
               />
             </div>
@@ -296,10 +307,11 @@ export default function VariationRecordAiReviewPage() {
                     결과물
                   </h3>
                   <div className="min-h-px flex-1 overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                    <img
-                      src={getVariationImageSrc(selectedStep)}
+                    <ResultFilePreview
+                      file={selectedStep.file}
+                      variationType={getVariationResultType(selectedStep.file)}
+                      src={selectedStep.file ? undefined : getVariationImageSrc(selectedStep)}
                       alt={`${selectedStep.title} 결과물`}
-                      className="size-full object-cover"
                     />
                   </div>
                 </section>

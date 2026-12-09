@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import TextButton from "../ui/TextButton";
 import CheckBox from "../ui/CheckBox";
+import { isWebUrl } from "../../utils/isWebUrl";
 
 type ResultFilePreviewProps = {
   file?: File;
+  variationType?: string;
   src?: string;
   alt?: string;
   className?: string;
@@ -16,7 +18,7 @@ type ResultFilePreviewProps = {
   };
 };
 
-type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file";
+type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file" | "link";
 
 const TEXT_PREVIEW_EXTENSIONS = new Set([
   "c",
@@ -50,6 +52,7 @@ const IMAGE_PREVIEW_EXTENSIONS = new Set([
   "avif",
   "bmp",
   "gif",
+  "ico",
   "jpeg",
   "jpg",
   "png",
@@ -109,6 +112,7 @@ function formatFileSize(size: number) {
 
 export default function ResultFilePreview({
   file,
+  variationType,
   src,
   alt = "결과물 미리보기",
   className = "",
@@ -121,7 +125,11 @@ export default function ResultFilePreview({
   const [isTextLoading, setIsTextLoading] = useState(false);
   const [textReadError, setTextReadError] = useState(false);
 
-  const previewKind = file ? getPreviewKind(file) : "image";
+  const previewKind = variationType === "결과물 링크"
+    ? "link"
+    : variationType === "텍스트"
+      ? "text"
+    : file ? getPreviewKind(file) : "image";
 
   useEffect(() => {
     if (!file || src) {
@@ -129,14 +137,17 @@ export default function ResultFilePreview({
       return;
     }
 
-    const objectUrl = URL.createObjectURL(file);
+    const previewFile = variationType && previewKind === "pdf"
+      ? new Blob([file], { type: "application/pdf" })
+      : file;
+    const objectUrl = URL.createObjectURL(previewFile);
     setCreatedSrc(objectUrl);
 
     return () => URL.revokeObjectURL(objectUrl);
-  }, [file, src]);
+  }, [file, src, variationType, previewKind]);
 
   useEffect(() => {
-    if (!file || previewKind !== "text") {
+    if (!file || (previewKind !== "text" && previewKind !== "link")) {
       setTextContent("");
       setIsTextLoading(false);
       setTextReadError(false);
@@ -144,6 +155,7 @@ export default function ResultFilePreview({
     }
 
     let isCurrent = true;
+    setTextContent("");
     setIsTextLoading(true);
     setTextReadError(false);
 
@@ -241,8 +253,26 @@ export default function ResultFilePreview({
     );
   }
 
+  const showFileDetails = variationType === "파일" || variationType === "텍스트";
+  const link = textContent.trim();
+
   return (
-    <div className={rootClassName}>
+    <div className={showFileDetails ? `${rootClassName} flex-col` : rootClassName}>
+      {showFileDetails && previewKind !== "file" && (
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-moaft-gap-s border-b border-border-neutral-weak p-moaft-padding-m">
+          <span className="min-w-0 flex-1 break-all">{file.name} · {formatFileSize(file.size)}</span>
+          {previewSrc && <a href={previewSrc} download={file.name} className="underline">다운로드</a>}
+        </div>
+      )}
+      {previewKind === "link" && (
+        <div className="min-w-0 break-all p-moaft-padding-xl">
+          {isWebUrl(link) ? (
+            <a href={link} target="_blank" rel="noopener noreferrer" className="text-fg-accent-strong underline">{link}</a>
+          ) : (
+            <p>{isTextLoading ? "링크를 읽는 중..." : "유효한 링크를 미리 볼 수 없어요."}</p>
+          )}
+        </div>
+      )}
       {previewKind === "image" &&
         previewSrc &&
         (onImageClick ? (

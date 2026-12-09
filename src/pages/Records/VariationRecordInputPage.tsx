@@ -35,12 +35,15 @@ import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks
 import { createMockVariationAnalysis } from "../../mocks/variationRecord";
 import {
   loadVariationDraft,
+  createVariationTextResult,
+  getVariationResultType,
+  MAX_VARIATIONS,
+  MIN_VARIATIONS,
   saveVariationDraft,
   setActiveVariationDraftId,
 } from "../../utils/variationDraft";
 import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
-const MAX_FILES = 10;
 const PREVIEW_LIMIT = 6;
 
 type AnalysisStatus = "idle" | "processing" | "failed" | "completed";
@@ -64,15 +67,6 @@ type UploadedFile = {
 // [추가하기] 메뉴로 넣은 텍스트·링크 결과물은 이 형식의 파일로 만들어 올린 파일과 함께 보관
 const TEXT_RESULT_TYPE = "text/plain";
 const LINK_RESULT_TYPE = "text/uri-list";
-
-function getFileType(file: File): string {
-  if (file.type === TEXT_RESULT_TYPE) return "텍스트";
-  if (file.type === LINK_RESULT_TYPE) return "결과물 링크";
-  if (file.type.startsWith("image/")) return "이미지";
-  if (file.type.startsWith("video/")) return "영상";
-  if (file.type === "application/pdf") return "PDF";
-  return "파일";
-}
 
 async function createPreviewSrc(file: File): Promise<string> {
   if (file.type === TEXT_RESULT_TYPE) return iconText;
@@ -103,7 +97,10 @@ export default function VariationRecordInputPage() {
     setActiveVariationDraftId(draftId);
   }, [draftId, searchParams, setSearchParams]);
 
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [{ files: uploadedFiles, notice: resultNotice }, setUploads] = useState<{
+    files: UploadedFile[];
+    notice: string;
+  }>({ files: [], notice: "" });
   const [showAllFiles, setShowAllFiles] = useState(false);
   const [organizeMode, setOrganizeMode] = useState<OrganizeMode | null>(null);
   const [aiSummary, setAiSummary] = useState("");
@@ -131,7 +128,7 @@ export default function VariationRecordInputPage() {
           })),
         );
         if (cancelled) return;
-        setUploadedFiles(restoredFiles);
+        setUploads({ files: restoredFiles, notice: "" });
         setOrganizeMode(input.organizeMode);
         setAiSummary(input.aiSummary);
         setAiRecords(input.aiRecords ?? []);
@@ -146,11 +143,13 @@ export default function VariationRecordInputPage() {
   }, [draftId]);
 
   const addMenuRef = useRef<HTMLDivElement>(null);
+  const resultFileInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuDropdownRef = useRef<HTMLDivElement>(null);
 
   const hasFiles = uploadedFiles.length > 0;
-  const isNearLimit = uploadedFiles.length >= MAX_FILES - 1;
+  const resultType = getVariationResultType(uploadedFiles[0]?.file);
+  const isNearLimit = uploadedFiles.length >= MAX_VARIATIONS - 1;
   const displayedFiles = showAllFiles
     ? uploadedFiles
     : uploadedFiles.slice(0, PREVIEW_LIMIT);
@@ -159,40 +158,48 @@ export default function VariationRecordInputPage() {
   // - 직접 정리하기: 고르면 바로 활성화
   // - AI와 함께 정리하기: AI 사용 기록이 1개 이상 있어야 활성화
   const canStart =
-    hasFiles &&
+    uploadedFiles.length >= MIN_VARIATIONS &&
+    uploadedFiles.length <= MAX_VARIATIONS &&
+    uploadedFiles.every(({ file }) => file.size > 0 && getVariationResultType(file) === resultType) &&
     (organizeMode === "manual" ||
       (organizeMode === "ai" && aiRecords.length > 0));
 
-  const handleFilesSelect = useCallback(
-    async (files: File[]) => {
-      const remaining = MAX_FILES - uploadedFiles.length;
-      const toAdd = files.slice(0, remaining);
-      const newUploads = await Promise.all(
-        toAdd.map(async (file) => ({
-          id: crypto.randomUUID(),
-          file,
-          previewSrc: await createPreviewSrc(file),
-        })),
-      );
-      setUploadedFiles((current) => [...current, ...newUploads]);
-    },
-    [uploadedFiles.length],
-  );
+  const handleFilesSelect = useCallback(async (files: File[]) => {
+    const type = getVariationResultType(files[0]);
+    if (files.some((file) => !file.size || getVariationResultType(file) !== type)) {
+      setUploads((current) => ({
+        ...current,
+        notice: "내용이 있는 같은 유형의 결과물만 등록할 수 있어요.",
+      }));
+      return;
+    }
+    const newUploads = await Promise.all(
+      files.slice(0, MAX_VARIATIONS).map(async (file) => ({
+        id: crypto.randomUUID(),
+        file,
+        previewSrc: await createPreviewSrc(file),
+      })),
+    );
+    setUploads((current) => {
+      if (current.files.length && getVariationResultType(current.files[0]?.file) !== type) {
+        return { ...current, notice: "같은 유형의 결과물만 등록할 수 있어요." };
+      }
+      const remaining = Math.max(0, MAX_VARIATIONS - current.files.length);
+      return {
+        files: [...current.files, ...newUploads.slice(0, remaining)],
+        notice: files.length > remaining ? "10개를 초과한 결과물은 등록하지 않았어요." : "",
+      };
+    });
+  }, []);
 
   // 텍스트·링크 결과물을 파일로 만들어 결과물 목록에 추가
   const handleAddResult = (type: ResultAddType, value: string) => {
-    const file =
-      type === "text"
-        ? new File([value], value.split("\n")[0].slice(0, 40), {
-            type: TEXT_RESULT_TYPE,
-          })
-        : new File([value], value, { type: LINK_RESULT_TYPE });
-    void handleFilesSelect([file]);
+    void handleFilesSelect([createVariationTextResult(type, value)]);
     setResultAddType(null);
   };
 
   const handleRemoveFile = (id: string) => {
-    setUploadedFiles((current) => current.filter((f) => f.id !== id));
+    setUploads((current) => ({ files: current.files.filter((file) => file.id !== id), notice: "" }));
     if (uploadedFiles.length - 1 <= PREVIEW_LIMIT) {
       setShowAllFiles(false);
     }
@@ -225,7 +232,7 @@ export default function VariationRecordInputPage() {
 
   const getInputState = useCallback(
     () => ({
-      organizeMode: organizeMode ?? ("ai" as const),
+      organizeMode,
       aiSummary,
       aiRecords,
       files: uploadedFiles.map((upload) => upload.file),
@@ -303,7 +310,7 @@ export default function VariationRecordInputPage() {
       inputState: getInputState(),
       editState: {
         title: "",
-        type: "이미지",
+        type: getVariationResultType(files[0]),
         category: "",
         hashtags: [],
         representativeId: null,
@@ -321,16 +328,13 @@ export default function VariationRecordInputPage() {
   };
 
   const handleStart = () => {
+    if (!canStart) return;
     if (organizeMode === "manual") {
       void goToEdit();
       return;
     }
-    if (aiRecords.length > 0) {
-      setAnalysisMessageIndex(0);
-      setAnalysisStatus("processing");
-      return;
-    }
-    void goToReview();
+    setAnalysisMessageIndex(0);
+    setAnalysisStatus("processing");
   };
 
   const handleDirectEdit = () => {
@@ -432,15 +436,43 @@ export default function VariationRecordInputPage() {
                           className="size-4 shrink-0"
                         />
                       )}
-                      <p className="typo-ko-label-2-regular text-fg-neutral-description whitespace-nowrap">
+                      <p
+                        className={`typo-ko-label-2-regular whitespace-nowrap ${
+                          isNearLimit ? "text-fg-system-default" : "text-fg-neutral-description"
+                        }`}
+                      >
                         10개까지 업로드할 수 있어요
                       </p>
                     </div>
                   </div>
-                  <ResultAddMenu
-                    disabled={uploadedFiles.length >= MAX_FILES}
-                    onSelect={setResultAddType}
-                  />
+                  <div className="flex flex-wrap justify-end gap-moaft-gap-s">
+                    {hasFiles && resultType !== "결과물 링크" && (
+                      <>
+                        <ActionButton
+                          label="파일 추가"
+                          variant="tertiary"
+                          size="S"
+                          disabled={uploadedFiles.length >= MAX_VARIATIONS}
+                          onClick={() => resultFileInputRef.current?.click()}
+                        />
+                        <input
+                          ref={resultFileInputRef}
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(event) => {
+                            const files = Array.from(event.currentTarget.files ?? []);
+                            event.currentTarget.value = "";
+                            if (files.length) void handleFilesSelect(files);
+                          }}
+                        />
+                      </>
+                    )}
+                    <ResultAddMenu
+                      disabled={uploadedFiles.length >= MAX_VARIATIONS}
+                      onSelect={setResultAddType}
+                    />
+                  </div>
                 </div>
 
                 {!hasFiles ? (
@@ -452,7 +484,7 @@ export default function VariationRecordInputPage() {
                         <FilePreviewCard
                           key={item.id}
                           fileName={item.file.name}
-                          fileType={getFileType(item.file)}
+                          fileType={item.file.type === "application/pdf" ? "PDF" : getVariationResultType(item.file)}
                           previewSrc={item.previewSrc}
                           onRemove={() => handleRemoveFile(item.id)}
                         />
@@ -482,6 +514,8 @@ export default function VariationRecordInputPage() {
                   </div>
                 )}
               </section>
+
+              {resultNotice && <p role="status" className="w-full text-fg-neutral-description">{resultNotice}</p>}
 
               {/* ===== 정리 방식 섹션 ===== */}
               <section className="flex w-full flex-col gap-moaft-gap-l">

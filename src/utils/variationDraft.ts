@@ -1,13 +1,57 @@
 import { getRecordDraft, updateRecordDraft } from "./recordDraftDB";
 import type { VariationItem } from "../types/recordCreation";
+import iconFile from "../assets/icons/IconFile.svg";
+import iconLink from "../assets/icons/IconLink.svg";
+import iconText from "../assets/icons/IconText.svg";
 import type { AiRecord } from "../components/record/AiRecordList";
 
 // 생성 모음 기록하기에서 지금 작성 중인 기록의 ID를 담아 두는 키 (탭을 닫으면 사라짐)
 const ACTIVE_VARIATION_DRAFT_ID_KEY = "moaft-active-variation-draft-id";
 
+export const MIN_VARIATIONS = 2;
+export const MAX_VARIATIONS = 10;
+
+export function getVariationResultType(file?: File): string {
+  if (!file) return "";
+  if (file.type === "text/uri-list") return "결과물 링크";
+  if (file.type === "text/plain" || (!file.type && /\.txt$/i.test(file.name))) return "텍스트";
+  if (file.type.startsWith("image/") || (!file.type && /\.(avif|gif|jpe?g|png|svg|webp|bmp|ico)$/i.test(file.name))) return "이미지";
+  if (file.type.startsWith("video/") || (!file.type && /\.(mp4|m4v|mov|webm|ogv)$/i.test(file.name))) return "영상";
+  return "파일";
+}
+
+export function createVariationTextResult(type: "text" | "link", value: string): File {
+  return type === "text"
+    ? new File([value], value.split("\n")[0].slice(0, 40), { type: "text/plain" })
+    : new File([value], value, { type: "text/uri-list" });
+}
+
+export function getVariationValidationErrors(
+  record: Pick<VariationEditState, "title" | "type" | "category" | "variations">,
+): string[] {
+  const errors: string[] = [];
+  if (!record.title.trim()) errors.push("작업 제목을 입력해주세요.");
+  if (!record.type) errors.push("결과물 유형을 확인해주세요.");
+  if (!record.category.trim()) errors.push("세부 카테고리를 선택해주세요.");
+  if (record.variations.length < MIN_VARIATIONS || record.variations.length > MAX_VARIATIONS) {
+    errors.push("결과물은 2~10개 등록해주세요.");
+  }
+  record.variations.forEach((variation, index) => {
+    const missing: string[] = [];
+    if (!variation.title.trim()) missing.push("이름");
+    if (!variation.file?.size) missing.push("결과물");
+    if (!variation.prompt.trim()) missing.push("프롬프트");
+    if (missing.length) errors.push(`결과물 ${index + 1}의 필수 항목을 입력해주세요. (${missing.join(", ")})`);
+    if (variation.file && getVariationResultType(variation.file) !== record.type) {
+      errors.push(`결과물 ${index + 1}의 유형을 ${record.type} 유형으로 맞춰주세요.`);
+    }
+  });
+  return errors;
+}
+
 // 입력 화면에서 저장하는 값
 export type VariationInputState = {
-  organizeMode: "ai" | "manual";
+  organizeMode: "ai" | "manual" | null;
   aiSummary: string;
   aiRecords: AiRecord[]; // AI 분석에 함께 쓸 자료 목록
   files: File[];
@@ -75,6 +119,12 @@ export function saveVariationDraft(
   return updateRecordDraft(id, (current) => ({
     ...current,
     ...patch,
+    ...(patch.settingsState && {
+      settingsState: {
+        ...(current.settingsState as VariationSettingsState | undefined),
+        ...patch.settingsState,
+      },
+    }),
     kind: "variation",
   }));
 }
@@ -84,6 +134,10 @@ const fileUrls = new WeakMap<File, string>();
 
 export function getVariationImageSrc(variation: VariationItem): string {
   if (!variation.file) return variation.imageSrc;
+  const type = getVariationResultType(variation.file);
+  if (type === "텍스트") return iconText;
+  if (type === "결과물 링크") return iconLink;
+  if (type !== "이미지") return iconFile;
   let url = fileUrls.get(variation.file);
   if (!url) {
     url = URL.createObjectURL(variation.file);
@@ -120,12 +174,12 @@ export async function loadVariationRecordView(
   const edit = draft?.editState;
   if (!draft || !edit) return null;
   return {
-    title: edit.title || "제목 없는 기록",
-    type: edit.type || "이미지",
+    title: edit.title,
+    type: edit.type,
     category: edit.category,
     hashtags: edit.hashtags,
     variations: edit.variations,
-    isPublic: draft.settingsState?.isPublic ?? true,
+    isPublic: draft.settingsState?.isPublic ?? false,
     allowCopy: draft.settingsState?.allowCopy ?? false,
     date: formatRecordDate(draft.settingsState?.uploadedAt ?? draft.updatedAt),
   };

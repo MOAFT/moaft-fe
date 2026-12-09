@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
+import Dialog from "../../components/ui/Dialog";
 import ActionButton from "../../components/ui/ActionButton";
 import TextButton from "../../components/ui/TextButton";
 import ToggleControl from "../../components/ui/ToggleControl";
@@ -17,6 +18,7 @@ import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
 import {
   clearActiveVariationDraftId,
   getActiveVariationDraftId,
+  getVariationValidationErrors,
   loadVariationRecordView,
   saveVariationDraft,
   type VariationRecordView,
@@ -36,7 +38,9 @@ export default function VariationRecordSettingsPage() {
   );
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
-  const [isPublic, setIsPublic] = useState(true);
+  const [isPublic, setIsPublic] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [allowCopy, setAllowCopy] = useState(false);
 
   // 내용 편집 화면에서 저장한 기록을 불러옴
@@ -54,7 +58,7 @@ export default function VariationRecordSettingsPage() {
         setRecord(next);
         setSelectedLeftId(next.variations[0]?.id ?? null);
         setSelectedRightId(next.variations[1]?.id ?? null);
-        setIsPublic(next.isPublic);
+        setIsPublic(saved?.isPublic ?? false);
         setAllowCopy(next.allowCopy);
         setLoadState("ready");
       })
@@ -104,31 +108,40 @@ export default function VariationRecordSettingsPage() {
 
   // [<] 작성 중인 내용을 임시저장할지 묻는 이탈 확인 모달 열기
   const handleRequestExit = () => setIsExitDialogOpen(true);
-
   // [임시저장하고 나가기]: 임시저장 모달로 이어지고, 저장을 마치면 홈으로 이동
   const handleSaveAndExit = () => {
     setIsExitDialogOpen(false);
     void openDraftSave(true);
   };
-
   // [저장하지 않고 나가기]: 마지막 임시저장 이후 작성한 내용은 버리고 홈으로 이동
-  // (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
     navigate(ROUTES.home);
     if (draftId) void discardRecordDraft(draftId);
   };
 
-  // [API 연결] 업로드 API. 지금은 브라우저 저장소에 업로드 시각을 남기고 기록 상세로 이동
+  const validateUpload = () => {
+    if (!draftId || !record) return false;
+    const errors = getVariationValidationErrors(record);
+    if (errors.length) setUploadError(errors.join("\n"));
+    return errors.length === 0;
+  };
+
   const handleUpload = async () => {
-    if (!draftId) return;
-    await saveVariationDraft(draftId, {
-      settingsState: { isPublic, allowCopy, uploadedAt: new Date().toISOString() },
-    });
-    // 업로드를 마친 내용을 저장된 기록으로 확정
-    await commitRecordDraft(draftId);
-    clearActiveVariationDraftId();
-    navigate(ROUTES.variation.detail(draftId), { state: { from: "creation" } });
+    if (!draftId || isUploading || !validateUpload()) return;
+    setIsUploading(true);
+    try {
+      await saveVariationDraft(draftId, {
+        settingsState: { isPublic, allowCopy, uploadedAt: new Date().toISOString() },
+      });
+      await commitRecordDraft(draftId);
+      clearActiveVariationDraftId();
+      navigate(ROUTES.variation.detail(draftId), { state: { from: "creation" } });
+    } catch {
+      setUploadError("기록을 저장하지 못했어요. 다시 시도해주세요.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   if (loadState !== "ready" || !record) {
@@ -229,7 +242,6 @@ export default function VariationRecordSettingsPage() {
                 onChange={setIsPublic}
               />
             </div>
-
             <div className="flex items-center gap-moaft-gap-l">
               <div>
                 <p className="typo-ko-body-medium text-fg-neutral-title">
@@ -246,10 +258,14 @@ export default function VariationRecordSettingsPage() {
               />
             </div>
           </div>
-
           <ActionButton label="업로드하기" size="L" onClick={() => void handleUpload()} />
         </footer>
       </div>
+
+      {uploadError && (
+        <Dialog type="alert" title="기록을 확인해주세요" description={uploadError} primaryLabel="확인"
+          onPrimaryClick={() => setUploadError("")} onClose={() => setUploadError("")} />
+      )}
 
       {/* 임시저장 모달 */}
       {draftSaveTitle !== null && (

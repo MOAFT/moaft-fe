@@ -6,6 +6,7 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 
 import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
+import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import ActionButton from "../../components/ui/ActionButton";
 import HashtagModal from "../../components/record/modals/HashtagModal";
@@ -30,10 +31,16 @@ import { MOCK_EMPTY_VARIATIONS } from "../../mocks/variationRecord";
 import {
   getActiveVariationDraftId,
   getVariationImageSrc,
+  createVariationTextResult,
+  getVariationResultType,
+  getVariationValidationErrors,
+  MIN_VARIATIONS,
+  MAX_VARIATIONS,
   loadVariationDraft,
   saveVariationDraft,
   type VariationEditState,
 } from "../../utils/variationDraft";
+import { isWebUrl } from "../../utils/isWebUrl";
 import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 const categoryOptionsByType: Record<string, string[]> = {
@@ -70,7 +77,7 @@ type SortableVariationProps = {
   index: number;
   active: boolean;
   onSelect: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 function SortableVariation({
@@ -98,7 +105,7 @@ function SortableVariation({
       thumbnailSrc={getVariationImageSrc(variation) || aiResultPlaceholder}
       onClick={onSelect}
       type="edit"
-      trailingAction
+      trailingAction={Boolean(onDelete)}
       onDelete={onDelete}
     />
   );
@@ -119,6 +126,10 @@ export default function VariationRecordEditPage() {
   const [type, setType] = useState("이미지");
   const [category, setCategory] = useState("");
   const [hashtags, setHashtags] = useState<string[]>([]);
+  const [resultInput, setResultInput] = useState<"text" | "link" | null>(null);
+  const [fileError, setFileError] = useState("");
+  const [showValidation, setShowValidation] = useState(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
   // [기록 정리하기] 탭을 눌렀을 때 표시하는 확인 모달
   const [isBackToOrganizeOpen, setIsBackToOrganizeOpen] = useState(false);
@@ -131,7 +142,7 @@ export default function VariationRecordEditPage() {
     setVariations(edit.variations);
     setSelectedVariationId(edit.variations[0]?.id ?? "");
     setTitle(edit.title);
-    setType(edit.type || "이미지");
+    setType(edit.type);
     setCategory(edit.category);
     setHashtags(edit.hashtags);
     setRepresentativeId(edit.representativeId);
@@ -143,8 +154,15 @@ export default function VariationRecordEditPage() {
     (draftId ? loadVariationDraft(draftId) : Promise.resolve(null))
       .then((draft) => {
         if (cancelled) return;
-        const edit =
-          draft?.editState ?? (import.meta.env.DEV ? EMPTY_EDIT_STATE : null);
+        const savedEdit = draft?.editState;
+        const inputType = getVariationResultType(draft?.inputState?.files[0]);
+        const edit = savedEdit
+          ? {
+              ...savedEdit,
+              type: inputType || savedEdit.type,
+              category: inputType && inputType !== savedEdit.type ? "" : savedEdit.category,
+            }
+          : import.meta.env.DEV ? EMPTY_EDIT_STATE : null;
         if (!edit) {
           setLoadState("empty");
           return;
@@ -226,7 +244,7 @@ export default function VariationRecordEditPage() {
   };
 
   const handleAddVariation = () => {
-    if (variations.length >= 10) return;
+    if (variations.length >= MAX_VARIATIONS) return;
     const newVariation: Variation = {
       id: crypto.randomUUID(),
       title: "",
@@ -239,6 +257,7 @@ export default function VariationRecordEditPage() {
   };
 
   const handleDeleteVariation = (id: string) => {
+    if (variations.length <= MIN_VARIATIONS) return;
     const idx = variations.findIndex((v) => v.id === id);
     const nextVariations = variations.filter((v) => v.id !== id);
     setVariations(nextVariations);
@@ -254,8 +273,49 @@ export default function VariationRecordEditPage() {
 
   // 편집한 내용을 저장하고 설정 및 미리보기 화면으로 이동
   const handleNext = async () => {
-    await saveEdit();
-    navigate(ROUTES.variation.settings);
+    const errors = getVariationValidationErrors({ title, type, category, variations });
+    if (errors.length) {
+      setShowValidation(true);
+      return;
+    }
+    if (!draftId || isAdvancing) return;
+    setIsAdvancing(true);
+    try {
+      await saveEdit();
+      navigate(ROUTES.variation.settings);
+    } catch (error) {
+      console.error("다음 단계로 이동하기 전에 저장하지 못했어요.", error);
+    } finally {
+      setIsAdvancing(false);
+    }
+  };
+
+  const validationErrors = getVariationValidationErrors({ title, type, category, variations });
+  const isFormValid = validationErrors.length === 0;
+  const titleError = showValidation && !title.trim() ? "작업 제목을 입력해주세요." : "";
+  const categoryError =
+    showValidation && !categoryOptionsByType[type]?.includes(category)
+      ? "세부 카테고리를 선택해주세요."
+      : "";
+  const selectedVariationFileError =
+    showValidation && !selectedVariation?.file?.size
+      ? "결과물을 등록해주세요."
+      : "";
+
+  const replaceResult = (file: File) => {
+    if (!selectedVariation) return;
+    if (!file.size || getVariationResultType(file) !== type) {
+      setFileError(`내용이 있는 ${type} 유형의 결과물을 등록해주세요.`);
+      return;
+    }
+    setFileError("");
+    updateVariation(selectedVariation.id, { file, imageSrc: "" });
+  };
+
+  const openResultInput = () => {
+    if (type === "텍스트") setResultInput("text");
+    else if (type === "결과물 링크") setResultInput("link");
+    else resultFileInputRef.current?.click();
   };
 
   if (loadState !== "ready") {
@@ -313,6 +373,7 @@ export default function VariationRecordEditPage() {
                   value={title}
                   onChange={setTitle}
                   maxLength={40}
+                  errorMessage={titleError}
                   showCaption
                 />
 
@@ -335,6 +396,7 @@ export default function VariationRecordEditPage() {
                     }))}
                     value={category || null}
                     onChange={setCategory}
+                    errorMessage={categoryError}
                   />
                 </div>
 
@@ -415,8 +477,11 @@ export default function VariationRecordEditPage() {
                         variation={variation}
                         index={index}
                         active={selectedVariationId === variation.id}
-                        onSelect={() => setSelectedVariationId(variation.id)}
-                        onDelete={() => handleDeleteVariation(variation.id)}
+                        onSelect={() => {
+                          setSelectedVariationId(variation.id);
+                          setFileError("");
+                        }}
+                        onDelete={variations.length > MIN_VARIATIONS ? () => handleDeleteVariation(variation.id) : undefined}
                       />
                     ))}
                   </div>
@@ -444,7 +509,7 @@ export default function VariationRecordEditPage() {
                   variant="tertiary"
                   size="S"
                   fullWidth
-                  disabled={variations.length >= 10}
+                  disabled={variations.length >= MAX_VARIATIONS}
                   onClick={handleAddVariation}
                   trailingIcon={
                     <img src={iconPlus} alt="" aria-hidden="true" className="size-5" />
@@ -464,6 +529,7 @@ export default function VariationRecordEditPage() {
                 label="다음"
                 variant="primary"
                 fullWidth
+                disabled={!draftId || isAdvancing || (showValidation && !isFormValid)}
                 onClick={() => void handleNext()}
               />
             </div>
@@ -499,6 +565,11 @@ export default function VariationRecordEditPage() {
                         updateVariation(selectedVariation.id, { title: value })
                       }
                       maxLength={40}
+                      errorMessage={
+                        showValidation && !selectedVariation.title.trim()
+                          ? "베리에이션 이름을 입력해주세요."
+                          : ""
+                      }
                       showCaption
                     />
                   </div>
@@ -509,54 +580,49 @@ export default function VariationRecordEditPage() {
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       결과물
                     </h3>
-                    <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
-                      {getVariationImageSrc(selectedVariation) ? (
-                        <>
-                          <ResultFilePreview
-                            src={getVariationImageSrc(selectedVariation)}
-                            alt={`${selectedVariation.title || "베리에이션"} 결과물`}
-                            onChangeFile={() => resultFileInputRef.current?.click()}
-                            representative={{
-                              checked: representativeId === selectedVariation.id,
-                              onChange: (checked) =>
-                                setRepresentativeId(
-                                  checked ? selectedVariation.id : null,
-                                ),
-                            }}
-                          />
-                          <input
-                            ref={resultFileInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(event) => {
-                              const file = event.currentTarget.files?.[0];
-                              if (file) {
-                                updateVariation(selectedVariation.id, {
-                                  file,
-                                  imageSrc: "",
-                                });
-                              }
-                              event.currentTarget.value = "";
-                            }}
-                          />
-                        </>
+                    <div className={`h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive ${
+                      selectedVariationFileError ? "border border-fg-system-default" : ""
+                    }`}>
+                      {selectedVariation.file || selectedVariation.imageSrc ? (
+                        <ResultFilePreview
+                          file={selectedVariation.file}
+                          src={selectedVariation.file ? undefined : selectedVariation.imageSrc}
+                          variationType={getVariationResultType(selectedVariation.file)}
+                          alt={`${selectedVariation.title || "베리에이션"} 결과물`}
+                          onChangeFile={openResultInput}
+                          representative={{
+                            checked: representativeId === selectedVariation.id,
+                            onChange: (checked) => setRepresentativeId(checked ? selectedVariation.id : null),
+                          }}
+                        />
+                      ) : type === "텍스트" || type === "결과물 링크" ? (
+                        <div className="flex h-full items-center justify-center">
+                          <ActionButton label={type === "텍스트" ? "텍스트 내용 추가" : "링크 추가"} onClick={openResultInput} />
+                        </div>
                       ) : (
                         <UploadZone
-                          title="결과물 이미지를 업로드하세요"
-                          description="JPG, PNG, GIF, WebP 파일을 지원해요"
-                          accept="image/*"
-                          onFilesSelect={(files) => {
-                            const file = files[0];
-                            if (!file) return;
-                            updateVariation(selectedVariation.id, {
-                              file,
-                              imageSrc: "",
-                            });
+                          title="결과물을 업로드하세요"
+                          onFilesSelect={([file]) => {
+                            if (file) replaceResult(file);
                           }}
                         />
                       )}
                     </div>
+                    <input
+                      ref={resultFileInputRef}
+                      type="file"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        if (file) replaceResult(file);
+                        event.currentTarget.value = "";
+                      }}
+                    />
+                    {(selectedVariationFileError || fileError) && (
+                      <p role="alert" className="typo-ko-label-2-regular text-fg-system-default">
+                        {selectedVariationFileError || fileError}
+                      </p>
+                    )}
                   </section>
 
                   <section className="flex w-[500px] flex-col gap-moaft-gap-m">
@@ -572,6 +638,11 @@ export default function VariationRecordEditPage() {
                         updateVariation(selectedVariation.id, { prompt: value })
                       }
                       placeholder="프롬프트를 입력하세요"
+                      errorMessage={
+                        showValidation && !selectedVariation.prompt.trim()
+                          ? "프롬프트를 입력해주세요."
+                          : ""
+                      }
                       showCaption
                     />
                   </section>
@@ -581,6 +652,20 @@ export default function VariationRecordEditPage() {
           </main>
         </div>
       </div>
+
+      {resultInput && (
+        <AiMaterialInputModal
+          type={resultInput}
+          description={resultInput === "link" ? "결과물 링크를 추가해주세요" : "결과물 텍스트를 입력해주세요"}
+          validate={(value) => resultInput === "link" && !isWebUrl(value)
+            ? "http:// 또는 https://로 시작하는 링크를 입력해주세요." : ""}
+          onConfirm={(value) => {
+            replaceResult(createVariationTextResult(resultInput, value));
+            setResultInput(null);
+          }}
+          onClose={() => setResultInput(null)}
+        />
+      )}
 
       {isBackToOrganizeOpen && (
         <Dialog
