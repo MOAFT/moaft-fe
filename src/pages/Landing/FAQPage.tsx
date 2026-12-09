@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import LandingHeader from "./LandingHeader";
-import LoginModal from "../auth/LoginModal";
+import LoginModal from "../../components/auth/LoginModal";
 
 import chevronDown from "../../assets/landing/faq-chevron-down.svg";
 

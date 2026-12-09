@@ -2,11 +2,11 @@
 import { useState } from "react";
 
 import LandingHeader from "./LandingHeader";
-import LoginModal from "../auth/LoginModal";
+import LoginModal from "../../components/auth/LoginModal";
 
 import FilterChip from "../../components/ui/FilterChip";
 import ActionButton from "../../components/ui/ActionButton";
-import RecordCard from "../../components/common/RecordCard";
+import RecordCard from "../../components/record/cards/RecordCard";
 
 const FILTERS = ["전체", "이미지", "영상", "글", "프로젝트"] as const;
 
@@ -196,7 +196,6 @@ export default function DiscoverPage() {
                 thumbnailSrc={record.thumbnailSrc}
                 categoryLabel={record.category}
                 statusLabel=""
-                fullWidth
                 onBookmark={openLogin}
               />
             ))}
