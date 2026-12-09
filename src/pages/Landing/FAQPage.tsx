@@ -184,24 +184,22 @@ export default function FAQPage() {
   };
 
   const handleHoverStart = (index: number) => {
-    clearHoverTimer();
+  clearHoverTimer();
 
-    if (
-      openIndex === index ||
-      Date.now() < hoverLockedUntil.current
-    ) {
-      return;
-    }
+  if (openIndex === index) return;
 
-    hoverTimer.current = setTimeout(() => {
-      hoverTimer.current = null;
+  const remainingLock = Math.max(
+    0,
+    hoverLockedUntil.current - Date.now()
+  );
 
-      if (Date.now() < hoverLockedUntil.current) return;
+  hoverTimer.current = setTimeout(() => {
+    hoverTimer.current = null;
 
-      setOpenIndex(index);
-      lockHover();
-    }, 150);
-  };
+    setOpenIndex(index);
+    lockHover();
+  }, Math.max(150, remainingLock));
+};
 
   const handleToggle = (index: number) => {
     clearHoverTimer();
