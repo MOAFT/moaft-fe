@@ -235,9 +235,9 @@ export default function ProcessRecordSettingsPage() {
         allowCopy,
       }));
 
-      if (!nextIsPublic && typeof BroadcastChannel !== "undefined") {
+      if (typeof BroadcastChannel !== "undefined") {
         const channel = new BroadcastChannel("moaft-record-visibility");
-        channel.postMessage({ draftId, isPublic: false });
+        channel.postMessage({ draftId, isPublic: nextIsPublic });
         channel.close();
       }
       

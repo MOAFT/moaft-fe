@@ -190,8 +190,13 @@ export default function ProcessRecordViewPage() {
 
     const channel = new BroadcastChannel("moaft-record-visibility");
     channel.onmessage = ({ data }) => {
-      if (data?.draftId === recordId && data.isPublic === false) {
-        setRecord((current) => current && { ...current, isPublic: false });
+      if (
+        data?.draftId === recordId &&
+        typeof data.isPublic === "boolean"
+      ) {
+        setRecord((current) =>
+          current ? { ...current, isPublic: data.isPublic } : current,
+        );
       }
     };
 
