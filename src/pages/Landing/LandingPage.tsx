@@ -1,5 +1,14 @@
+
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useScroll, useTransform, useMotionValueEvent, type MotionValue } from 'framer-motion';
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+  useInView,
+  useReducedMotion,
+  type MotionValue,
+} from 'framer-motion';
 import heroLogo from '../../assets/landing/hero-logo.svg';
 import problemVisual from '../../assets/landing/problem-visual.png';
 import howGraphicText from '../../assets/landing/how-graphic-text.png';
@@ -39,9 +48,11 @@ function AnalysisGauge({ progress }: { progress: MotionValue<number> }) {
   const circumference = 2 * Math.PI * r;
   const strokeDashoffset = useTransform(progress, [0, 100], [circumference, 0]);
   const [count, setCount] = useState(0);
+
   useMotionValueEvent(progress, 'change', (v) => {
     setCount(Math.round(Math.min(100, Math.max(0, v))));
   });
+
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="absolute inset-0" style={{ transform: 'rotate(-90deg)' }} aria-hidden>
@@ -67,48 +78,97 @@ function AnalysisGauge({ progress }: { progress: MotionValue<number> }) {
 }
 
 const PROBLEM_ITEMS = [
-  { icon: cyclerImageIcon,    label: '이미지' },
-  { icon: cyclerVideoIcon,    label: '영상' },
-  { icon: cyclerDocumentIcon, label: '문서' },
-  { icon: cyclerCodeIcon,     label: '코드' },
+  { icon: cyclerImageIcon, label: '이미지를', width: 301 },
+  { icon: cyclerVideoIcon, label: '영상을', width: 246 },
+  { icon: cyclerDocumentIcon, label: '문서를', width: 246 },
+  { icon: cyclerCodeIcon, label: '프로젝트를', width: 355 },
 ];
 
 function ProblemCycler() {
+  const titleRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(titleRef, {
+    margin: '-97px 0px 0px 0px',
+  });
+  const prefersReduced = useReducedMotion();
+
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
+  // 제목이 화면에 들어오면 2초마다 자동 전환
+  // Hover, Focus, Reduced Motion 상태에서는 일시정지
   useEffect(() => {
-    if (paused || prefersReduced) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % PROBLEM_ITEMS.length), 2000);
-    return () => clearInterval(id);
-  }, [paused, prefersReduced]);
+    if (!isInView || isHovered || isFocused || prefersReduced) {
+      return;
+    }
 
-  const item = PROBLEM_ITEMS[index];
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % PROBLEM_ITEMS.length);
+    }, 2000);
+
+    return () => window.clearInterval(id);
+  }, [isInView, isHovered, isFocused, prefersReduced]);
+
+  const item = PROBLEM_ITEMS[prefersReduced ? 0 : index];
 
   return (
-    <motion.div
-      key={index}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="inline-flex items-center justify-center gap-moaft-gap-s w-55 pr-moaft-gap-s"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+    <div
+      ref={titleRef}
+      className="flex flex-col gap-moaft-gap-s items-start"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
       tabIndex={0}
-      aria-live="polite"
-      aria-label={`결과물 유형: ${item.label}`}
     >
-      <img alt="" className="shrink-0 size-20 object-contain" src={item.icon} />
-      <span className="typo-ko-display-1-bold text-fill-primary-default whitespace-nowrap">
-        {item.label}
-      </span>
-    </motion.div>
+      <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap">
+        결과는 남았는데,
+      </p>
+
+      <div className="flex gap-moaft-gap-m items-center">
+        <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap shrink-0">
+          어떻게
+        </p>
+
+        {/* 단어 길이에 따라 슬롯 너비 변경 */}
+        <motion.div
+          initial={false}
+          animate={{ width: item.width }}
+          transition={{
+            duration: prefersReduced ? 0 : 0.3,
+            ease: 'easeInOut',
+          }}
+          className="flex h-20 shrink-0 items-center overflow-hidden"
+          aria-live="polite"
+        >
+          <motion.div
+            key={item.label}
+            initial={
+              prefersReduced ? false : { opacity: 0, y: 10 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReduced ? 0 : 0.25,
+              ease: 'easeOut',
+            }}
+            className="inline-flex h-20 shrink-0 items-center"
+          >
+            <img
+              alt=""
+              className="shrink-0 size-20 object-contain"
+              src={item.icon}
+            />
+            <span className="typo-ko-display-1-bold text-fill-primary-default whitespace-nowrap">
+              {item.label}
+            </span>
+          </motion.div>
+        </motion.div>
+
+        <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap shrink-0">
+          만들었는지는 사라집니다
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -289,20 +349,9 @@ export default function Landing() {
       >
         <section className="sticky top-24.25 h-[calc(100vh-97px)] flex flex-col items-start pt-30 px-37 pb-0 overflow-hidden">
           <div className="flex flex-col gap-moaft-gap-xxl items-start">
-            <div className="flex flex-col gap-moaft-gap-s items-start">
-              <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap">
-                결과는 남았는데,
-              </p>
-              <div className="flex gap-moaft-gap-l items-center">
-                <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap">
-                  어떻게
-                </p>
-                <ProblemCycler />
-                <p className="typo-ko-display-1-bold text-fg-neutral-title whitespace-nowrap">
-                  만들었는지는 사라집니다
-                </p>
-              </div>
-            </div>
+
+            <ProblemCycler />
+
             <div className="flex flex-col gap-moaft-gap-s items-start font-ko-brand font-moaft-regular text-moaft-20 leading-moaft-28 tracking-moaft-normal text-fg-neutral-title whitespace-nowrap">
               <motion.p style={{ opacity: l1Opacity, y: l1Y }}>
                 AI 대화가 길어질수록 최종 프롬프트를 다시 찾기 어렵고,
