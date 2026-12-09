@@ -297,6 +297,10 @@ export default function VariationRecordEditPage() {
     showValidation && !categoryOptionsByType[type]?.includes(category)
       ? "세부 카테고리를 선택해주세요."
       : "";
+  const selectedVariationFileError =
+    showValidation && !selectedVariation?.file?.size
+      ? "결과물을 등록해주세요."
+      : "";
 
   const replaceResult = (file: File) => {
     if (!selectedVariation) return;
@@ -576,7 +580,9 @@ export default function VariationRecordEditPage() {
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       결과물
                     </h3>
-                    <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive">
+                    <div className={`h-[540px] w-full overflow-hidden rounded-moaft-m bg-fill-tertiary-assistive ${
+                      selectedVariationFileError ? "border border-fg-system-default" : ""
+                    }`}>
                       {selectedVariation.file || selectedVariation.imageSrc ? (
                         <ResultFilePreview
                           file={selectedVariation.file}
@@ -612,7 +618,11 @@ export default function VariationRecordEditPage() {
                         event.currentTarget.value = "";
                       }}
                     />
-                    {fileError && <p role="alert" className="typo-ko-label-2-regular text-fg-neutral-description">{fileError}</p>}
+                    {(selectedVariationFileError || fileError) && (
+                      <p role="alert" className="typo-ko-label-2-regular text-fg-system-default">
+                        {selectedVariationFileError || fileError}
+                      </p>
+                    )}
                   </section>
 
                   <section className="flex w-[500px] flex-col gap-moaft-gap-m">

@@ -52,6 +52,7 @@ const IMAGE_PREVIEW_EXTENSIONS = new Set([
   "avif",
   "bmp",
   "gif",
+  "ico",
   "jpeg",
   "jpg",
   "png",
@@ -126,6 +127,8 @@ export default function ResultFilePreview({
 
   const previewKind = variationType === "결과물 링크"
     ? "link"
+    : variationType === "텍스트"
+      ? "text"
     : file ? getPreviewKind(file) : "image";
 
   useEffect(() => {
@@ -250,7 +253,7 @@ export default function ResultFilePreview({
     );
   }
 
-  const showFileDetails = variationType === "파일";
+  const showFileDetails = variationType === "파일" || variationType === "텍스트";
   const link = textContent.trim();
 
   return (
