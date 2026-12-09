@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Lottie } from "lottie-react";
 import spinnerAnimation from "../../assets/animations/spinner.json";
-import checkRoundIcon from "../../assets/icons/IconCheckRound.svg";
+import iconCheck from "../../assets/icons/IconCheck.svg";
+import iconOffline from "../../assets/icons/IconOffline.svg";
 
 type AutoSaveIndicatorProps = {
-  status: "saving" | "saved"; // 현재 저장 상태
+  status: "saving" | "saved" | null; // 현재 저장 상태
   savedAtText: string; // 저장 시각을 불러오기 전 표시할 문구
+  isOffline?: boolean; // 브라우저의 오프라인 여부
 };
 
 function getRelativeSavedAtText(savedAt: number, now: number) {
@@ -24,6 +26,7 @@ function getRelativeSavedAtText(savedAt: number, now: number) {
 export default function AutoSaveIndicator({
   status,
   savedAtText,
+  isOffline = false,
 }: AutoSaveIndicatorProps) {
   const isSaving = status === "saving";
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -47,15 +50,20 @@ export default function AutoSaveIndicator({
     return () => window.clearInterval(intervalId);
   }, [status, savedAt]);
 
+  // 온라인이고 아직 저장한 적이 없으면 표시할 상태가 없음
+  if (!isOffline && status === null) return null;
+
   const savedTimeLabel =
     savedAt === null ? savedAtText : getRelativeSavedAtText(savedAt, now);
 
   return (
     <div
-      className="flex shrink-0 items-center justify-end gap-moaft-gap-xs"
+      className="flex shrink-0 items-center justify-end gap-moaft-gap-xs text-fg-neutral-caption"
       aria-live="polite"
     >
-      {isSaving ? (
+      {isOffline ? (
+        <img src={iconOffline} alt="" className="h-4 w-4 shrink-0" />
+      ) : isSaving ? (
         <span className="h-4 w-4 shrink-0" aria-hidden="true">
           <Lottie
             src={spinnerAnimation}
@@ -65,16 +73,18 @@ export default function AutoSaveIndicator({
           />
         </span>
       ) : (
-        <img
-          src={checkRoundIcon}
-          alt=""
+        <span
           aria-hidden="true"
-          className="h-4 w-4 shrink-0"
+          className="h-4 w-4 shrink-0 bg-current"
+          style={{
+            mask: `url("${iconCheck}") center / contain no-repeat`,
+            WebkitMask: `url("${iconCheck}") center / contain no-repeat`,
+          }}
         />
       )}
 
-      <p className="typo-ko-caption-medium text-fg-neutral-caption">
-        {isSaving ? "저장 중..." : savedTimeLabel}
+      <p className="typo-ko-caption-medium">
+        {isOffline ? "오프라인 상태입니다" : isSaving ? "저장 중..." : savedTimeLabel}
       </p>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import IconButton from "../ui/IconButton";
 import TextButton from "../ui/TextButton";
 import AutoSaveIndicator from "../ui/AutoSaveIndicator";
@@ -38,6 +39,20 @@ export default function Header({
   className = "",
 }: HeaderProps) {
   const isRecord = type === "record";
+  const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
+
+  // 네트워크 연결이 끊기거나 복구되면 헤더의 상태 표시를 갱신
+  useEffect(() => {
+    const updateNetworkStatus = () => setIsOffline(!navigator.onLine);
+
+    window.addEventListener("online", updateNetworkStatus);
+    window.addEventListener("offline", updateNetworkStatus);
+
+    return () => {
+      window.removeEventListener("online", updateNetworkStatus);
+      window.removeEventListener("offline", updateNetworkStatus);
+    };
+  }, []);
 
   return (
     <header
@@ -77,12 +92,12 @@ export default function Header({
       <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-l">
         {isRecord ? (
           <>
-            {saveStatus && (
-              <AutoSaveIndicator
-                status={saveStatus}
-                savedAtText={savedAtText}
-              />
-            )}
+            <AutoSaveIndicator
+              status={saveStatus ?? null}
+              savedAtText={savedAtText}
+              isOffline={isOffline}
+            />
+
             <TextButton
               label="임시저장"
               color="primary"

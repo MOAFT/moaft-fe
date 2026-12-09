@@ -734,58 +734,58 @@ export default function ProcessRecordAiReviewPage() {
             }}
           >
             {/* 선택한 단계의 후보 탭 */}
-            <div className="flex h-[46px] items-center gap-moaft-gap-s">
-              {Array.from(
-                { length: stepCandidates.length },
-                (_, index) => index,
-              ).map((index) => {
-                const isSelected = selectedCandidateIndex === index;
+            {!selectedStep.isFinal && (
+              <div className="flex h-[46px] items-center gap-moaft-gap-s">
+                {Array.from(
+                  { length: stepCandidates.length },
+                  (_, index) => index,
+                ).map((index) => {
+                  const isSelected = selectedCandidateIndex === index;
 
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedCandidateIndex(index)}
-                    className={`flex h-[46px] items-center gap-moaft-gap-xs border-0 border-b-2 bg-transparent px-moaft-padding-s typo-ko-heading-2-semibold ${
-                      isSelected
-                        ? "border-border-primary-default text-fg-neutral-title"
-                        : "border-transparent text-fg-neutral-weak"
-                    }`}
-                  >
-                    후보{String(index + 1).padStart(2, "0")}
-                    {selectedCandidateForEditIndex === index && (
-                      <img
-                        src={iconCheckRound}
-                        alt="선택됨"
-                        className="size-6"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedCandidateIndex(index)}
+                      className={`flex h-[46px] items-center gap-moaft-gap-xs border-0 border-b-2 bg-transparent px-moaft-padding-s typo-ko-heading-2-semibold ${
+                        isSelected
+                          ? "border-border-primary-default text-fg-neutral-title"
+                          : "border-transparent text-fg-neutral-weak"
+                      }`}
+                    >
+                      후보{String(index + 1).padStart(2, "0")}
+                      {selectedCandidateForEditIndex === index && (
+                        <img
+                          src={iconCheckRound}
+                          alt="선택됨"
+                          className="size-6"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* 후보가 있을 때만 후보 정보와 결과물 표시 */}
             {selectedStep.isFinal ? (
-              <div className="mt-moaft-gap-xl grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
-                <section className="flex h-[576px] min-w-0 flex-col gap-moaft-gap-m">
-                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
-                  </h3>
+              <div className="flex w-full flex-col gap-[40px]">
+                <StepHeader mode="view" titleValue="최종 결과물" showNumber={false} models={[]} />
 
+                <section className="aspect-[976/581] w-full">
                   {finalResultFile ? (
                     <ResultFilePreview
                       file={finalResultFile}
                       alt="최종 결과물 미리보기"
-                      className="h-[540px]"
+                      className="h-full"
                     />
                   ) : finalResultText?.trim() ? (
-                    <div className="h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-moaft-m bg-surface-light p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
+                    <div className="h-full overflow-auto whitespace-pre-wrap break-words rounded-moaft-m bg-surface-light p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
                       {finalResultText}
                     </div>
                   ) : finalResultUrl?.trim() ? (
-                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light p-moaft-padding-l">
+                    <div className="flex h-full items-center justify-center rounded-moaft-m bg-surface-light p-moaft-padding-l">
                       <a
                         href={finalResultUrl}
                         target="_blank"
@@ -796,44 +796,9 @@ export default function ProcessRecordAiReviewPage() {
                       </a>
                     </div>
                   ) : (
-                    <div className="flex h-[540px] items-center justify-center rounded-moaft-m bg-surface-light">
+                    <div className="flex h-full items-center justify-center rounded-moaft-m bg-surface-light">
                       <p className="typo-ko-body-regular text-fg-neutral-description">
                         등록된 최종 결과물이 없어요.
-                      </p>
-                    </div>
-                  )}
-                </section>
-
-                <section className="flex w-[420px] flex-col gap-moaft-gap-m">
-                  <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                    AI 정리 자료
-                  </h3>
-
-                  {recordInfo?.aiMaterials?.length ? (
-                    <div className="flex flex-col gap-moaft-gap-m">
-                      {recordInfo.aiMaterials.map((material) => (
-                        <div
-                          key={material.id}
-                          className="rounded-moaft-m bg-surface-light p-moaft-padding-m"
-                        >
-                          <p className="mb-moaft-gap-xs typo-ko-caption-medium text-fg-neutral-description">
-                            {material.type === "image"
-                              ? "파일"
-                              : material.type === "link"
-                                ? "링크"
-                                : "텍스트"}
-                          </p>
-
-                          <p className="break-all whitespace-pre-wrap typo-ko-body-regular text-fg-neutral-title">
-                            {material.value}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-moaft-m bg-surface-light p-moaft-padding-m">
-                      <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                        최종 결과물은 처음 입력한 내용을 보여줘요.
                       </p>
                     </div>
                   )}

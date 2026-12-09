@@ -162,7 +162,7 @@ export default function ProcessRecordViewPage() {
           selectedResultsByStep:
             review?.selectedResultsByStep ?? data.selectedResultsByStep,
           stepOrder: review?.stepOrder ?? data.stepOrder,
-          isPublic: settings?.isPublic ?? data.isPublic ?? true,
+          isPublic: data.isPublic ?? settings?.isPublic ?? false,
           allowCopy: settings?.allowCopy ?? data.allowCopy ?? false,
         };
 
@@ -183,6 +183,25 @@ export default function ProcessRecordViewPage() {
       cancelled = true;
     };
   }, [record, recordId]);
+
+  // 다른 탭에서 이 기록을 비공개로 바꾸면 열린 상세 화면에도 반영
+  useEffect(() => {
+    if (!recordId || typeof BroadcastChannel === "undefined") return;
+
+    const channel = new BroadcastChannel("moaft-record-visibility");
+    channel.onmessage = ({ data }) => {
+      if (
+        data?.draftId === recordId &&
+        typeof data.isPublic === "boolean"
+      ) {
+        setRecord((current) =>
+          current ? { ...current, isPublic: data.isPublic } : current,
+        );
+      }
+    };
+
+    return () => channel.close();
+  }, [recordId]);
 
   // 최종 결과물과 제작 단계 미리보기 데이터
   const processSteps = useMemo(
@@ -246,6 +265,29 @@ export default function ProcessRecordViewPage() {
     window.setTimeout(() => setCopiedMessage(""), 2000);
   };
 
+  const canShare = record?.isPublic === true;
+
+  const handleShare = async () => {
+    if (!canShare) return;
+
+    if (!navigator.share) {
+      await handleCopyLink();
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title: record?.title || "제작 과정 기록",
+        url: `${window.location.origin}${ROUTES.process.share(recordId)}`,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+
+      setCopiedMessage("공유 창을 열지 못했어요.");
+      window.setTimeout(() => setCopiedMessage(""), 2000);
+    }
+  };
+
   if (isLoading) {
     return (
       <main className="min-h-dvh bg-surface-subtle p-moaft-padding-xl">
@@ -280,11 +322,11 @@ export default function ProcessRecordViewPage() {
         {/* [API 연결] 작성자 여부는 서버 응답으로 판단합니다. */}
         <RecordViewHeader
           title={record.title}
-          isPrivate={record.isPublic === false}
+          isPrivate={!canShare}
           bookmarkCount={MOCK_BOOKMARK_COUNT}
           isMine
           onBackClick={handleBack}
-          onShareClick={handleCopyLink}
+          onShareClick={handleShare}
           onDuplicateClick={() => {
             // [API 연결] 기록 복제 API
           }}
