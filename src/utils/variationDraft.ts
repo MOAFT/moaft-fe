@@ -171,8 +171,33 @@ export async function loadVariationRecordView(
 ): Promise<VariationRecordView | null> {
   if (!id) return null;
   const draft = await loadVariationDraft(id);
-  const edit = draft?.editState;
-  if (!draft || !edit) return null;
+  return draft ? toVariationRecordView(draft, draft.updatedAt) : null;
+}
+
+// 공유 화면은 업로드가 확정된 공개 기록만 조회합니다.
+export async function loadSharedVariationRecord(
+  id: string,
+): Promise<VariationRecordView | null> {
+  if (!id) return null;
+  const saved = await getRecordDraft<VariationDraft>(id, "saved");
+  const draft = saved?.data;
+  if (
+    !draft ||
+    draft.kind !== "variation" ||
+    !draft.settingsState?.uploadedAt ||
+    !draft.settingsState.isPublic
+  ) {
+    return null;
+  }
+  return toVariationRecordView(draft, saved.updatedAt);
+}
+
+function toVariationRecordView(
+  draft: VariationDraft,
+  updatedAt: string,
+): VariationRecordView | null {
+  const edit = draft.editState;
+  if (!edit) return null;
   return {
     title: edit.title,
     type: edit.type,
@@ -181,6 +206,6 @@ export async function loadVariationRecordView(
     variations: edit.variations,
     isPublic: draft.settingsState?.isPublic ?? false,
     allowCopy: draft.settingsState?.allowCopy ?? false,
-    date: formatRecordDate(draft.settingsState?.uploadedAt ?? draft.updatedAt),
+    date: formatRecordDate(draft.settingsState?.uploadedAt ?? updatedAt),
   };
 }

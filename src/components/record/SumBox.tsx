@@ -7,6 +7,7 @@ type SumBoxProps = {
   authorAvatar: string; // 작성자 프로필 이미지 주소
   authorFallbackSrc: string; // 기본 프로필 이미지 주소
   date: string; // 표시할 날짜 문구
+  showAuthorDivider?: boolean;
   className?: string; // 바깥 영역에 추가할 클래스
 };
 
@@ -17,6 +18,7 @@ export default function SumBox({
   authorAvatar,
   authorFallbackSrc,
   date,
+  showAuthorDivider = false,
   className = "",
 }: SumBoxProps) {
   return (
@@ -40,6 +42,10 @@ export default function SumBox({
           {tools.join(", ")}
         </p>
       </div>
+
+      {showAuthorDivider && (
+        <div aria-hidden="true" className="h-px w-full bg-border-neutral-default" />
+      )}
 
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-moaft-gap-s">
