@@ -6,7 +6,8 @@ import { getVariationResultType } from "../../utils/variationDraft";
 
 type VariationCompareItemProps = {
   variation: VariationItem | null; // 보여줄 베리에이션. 고르지 않았으면 null
-  order: number; // 베리에이션 목록에서의 순서 (1부터)
+  order?: number; // 베리에이션 목록에서의 순서 (1부터). 생략하면 번호를 숨김
+  coverImage?: boolean;
   copyButton?: boolean; // 프롬프트 복사 버튼 표시 여부
 };
 
@@ -14,6 +15,7 @@ type VariationCompareItemProps = {
 export default function VariationCompareItem({
   variation,
   order,
+  coverImage = false,
   copyButton = false,
 }: VariationCompareItemProps) {
   if (!variation) {
@@ -32,11 +34,13 @@ export default function VariationCompareItem({
         mode="view"
         titleValue={variation.title}
         stepNumber={order}
+        showNumber={order !== undefined}
         models={variation.tools}
       />
       <div className="flex flex-col gap-moaft-gap-m">
         <div className="h-[465px] overflow-hidden rounded-moaft-m bg-surface-light">
           <ResultFilePreview
+            className={coverImage ? "[&>img]:object-cover" : undefined}
             file={variation.file}
             src={variation.file ? undefined : variation.imageSrc}
             variationType={getVariationResultType(variation.file)}

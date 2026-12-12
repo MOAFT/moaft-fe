@@ -36,7 +36,7 @@ export const ROUTES = {
     detail: (recordId: string) => `/records/variation/${recordId}`,
     recordEdit: (recordId: string) => `/records/variation/${recordId}/edit`,
 
-    // 다른 사람에게 보내는 공유 기록 (화면 준비 전까지 임시 화면 연결)
+    // 다른 사람에게 보내는 공유 기록
     sharePattern: "/share/variation/:shareId",
     share: (shareId: string) => `/share/variation/${shareId}`,
   },
