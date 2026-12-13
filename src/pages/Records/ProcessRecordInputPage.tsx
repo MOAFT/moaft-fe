@@ -875,15 +875,9 @@ export default function ProcessRecordInputPage() {
 
               {/* 정리 방식 선택 */}
               <section className="flex flex-col gap-moaft-gap-l">
-                <div className="flex flex-wrap items-center gap-x-moaft-gap-s gap-y-1">
-                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                    정리 방식
-                  </h2>
-                  <p className="typo-ko-label-2-regular text-fg-neutral-description">
-                    AI와의 대화기록 또는 기존 기록을 분석해서 여러 결과물을
-                    모아드려요
-                  </p>
-                </div>
+                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                  정리 방식
+                </h2>
 
                 <div className="flex gap-moaft-gap-xs">
                   <FilterChip

@@ -8,11 +8,13 @@ import StepHeader from "../../components/record/StepHeader";
 import PromptCard from "../../components/record/cards/PromptCard";
 import ResultFilePreview from "../../components/record/ResultFilePreview";
 import TextButton from "../../components/ui/TextButton";
+import ActionButton from "../../components/ui/ActionButton";
 
-import masterLogo from "../../assets/icons/MasterLogo.svg";
+import masterLogo from "../../assets/icons/MasterLogoGuestShare.svg";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 import iconViewOff from "../../assets/icons/IconView-off.svg";
-import iconSign from "../../assets/icons/IconSign.svg";
+import iconInfo from "../../assets/icons/IconInfo.svg";
+import iconForward from "../../assets/icons/IconForwardStrong.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
 
@@ -43,6 +45,7 @@ type SharedRecord = ProcessRecordReviewState & {
 };
 
 type StoredShareDraft = Partial<SharedRecord> & {
+  isCompleted?: boolean;
   draftTitle?: string;
   updatedAt?: string;
   reviewState?: Partial<ProcessRecordReviewState> & {
@@ -56,7 +59,7 @@ type StoredShareDraft = Partial<SharedRecord> & {
 
 // 저장 데이터에서 화면에 필요한 기록 정보 추출
 function toSharedRecord(data?: StoredShareDraft): SharedRecord | null {
-  if (!data) return null;
+  if (data?.isCompleted !== true) return null;
 
   const settings = data.settingsState ?? data;
   const review = data.reviewState;
@@ -66,7 +69,7 @@ function toSharedRecord(data?: StoredShareDraft): SharedRecord | null {
       ? settings.steps
       : review?.steps) ?? [];
 
-  const isPublic = settings.isPublic ?? data.isPublic ?? false;
+  const isPublic = data.isPublic ?? settings.isPublic ?? false;
 
   if (!Array.isArray(steps) || !isPublic) return null;
 
@@ -232,20 +235,15 @@ export default function ProcessShareRecordPage() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface-subtle">
-      <header className="flex h-[84px] shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-6 py-4">
-        <img
-          src={masterLogo}
-          alt="moaft"
-          className="size-[88px] shrink-0 object-contain"
-        />
+      <header className="flex h-[84px] shrink-0 items-center justify-between gap-moaft-gap-s border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl">
+        <div className="grid size-[88px] shrink-0 place-items-center">
+          <img src={masterLogo} alt="Moaft" />
+        </div>
 
-        <button
-          type="button"
-          onClick={() => navigate("/login")}
-          className="h-12 rounded-moaft-s bg-fill-primary-default px-6 typo-ko-label-1-medium text-fg-neutral-inverse"
-        >
-          로그인
-        </button>
+        <div className="flex items-center gap-moaft-gap-l">
+          <TextButton label="다른 노하우 보기" onClick={() => navigate("/discover")} />
+          <ActionButton label="로그인하고 저장하기" href="/login" />
+        </div>
       </header>
 
       {record ? (
@@ -269,7 +267,7 @@ export default function ProcessShareRecordPage() {
                   {record.title}
                 </h2>
 
-                <div className="mt-6 flex flex-wrap gap-1">
+                <div className="mt-6 flex flex-wrap gap-x-moaft-gap-xs gap-y-moaft-gap-s">
                   {record.hashtags.map((tag, index) => (
                     <TagChip
                       key={`${tag}-${index}`}
@@ -289,6 +287,7 @@ export default function ProcessShareRecordPage() {
                   authorAvatar={masterSymbol}
                   authorFallbackSrc={masterSymbol}
                   date={getDateLabel(updatedAt)}
+                  showAuthorDivider
                 />
               </section>
 
@@ -299,14 +298,7 @@ export default function ProcessShareRecordPage() {
                       단계 확인
                     </h3>
 
-                    <span className="relative size-6 shrink-0">
-                      <img
-                        src={iconSign}
-                        alt=""
-                        aria-hidden="true"
-                        className="absolute left-1/2 top-1/2 size-11 max-w-none -translate-x-1/2 -translate-y-1/2"
-                      />
-                    </span>
+                    <img src={iconInfo} alt="" className="size-6 shrink-0" />
                   </div>
 
                   <span className="typo-ko-label-2-regular text-fg-neutral-description">
@@ -332,6 +324,7 @@ export default function ProcessShareRecordPage() {
                     handle={false}
                     trailingAction={false}
                     thumbnailSrc={finalThumbnailSrc}
+                    className="shrink-0 py-moaft-padding-xs!"
                     onClick={() => setSelectedStepId("final")}
                   />
 
@@ -346,6 +339,7 @@ export default function ProcessShareRecordPage() {
                       showCheckmark={false}
                       handle={false}
                       trailingAction={false}
+                      className="shrink-0"
                       onClick={() => setSelectedStepId(step.id)}
                     />
                   ))}
@@ -361,28 +355,19 @@ export default function ProcessShareRecordPage() {
             }}
             className="h-full min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
           >
-            <div className="mx-auto w-full max-w-[1040px] px-8 pb-8 pt-[60px]">
+            <div
+              className={`mx-auto w-full max-w-[1040px] px-8 pb-8 ${selectedStepId === "final" ? "pt-moaft-gap-xl" : "pt-[60px]"}`}
+            >
               {selectedStepId === "final" ? (
                 <>
-                  <div className="flex min-h-[60px] items-center justify-between rounded-moaft-m bg-surface-light px-moaft-padding-l">
+                  <div className="rounded-moaft-m bg-surface-light p-moaft-padding-l">
                     <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                       최종 결과물
                     </h2>
-
-                    <TextButton
-                      label="최종 결과물 닫기"
-                      onClick={() =>
-                        setSelectedStepId(processSteps[0]?.id ?? "")
-                      }
-                    />
                   </div>
 
-                  <section className="mt-10">
-                    <h3 className="mb-3 typo-ko-body-regular text-fg-neutral-description">
-                      최종 결과물
-                    </h3>
-
-                    <div className="h-[540px] w-full max-w-[532px] overflow-hidden rounded-moaft-m bg-surface-light">
+                  <section className="mt-moaft-gap-xl">
+                    <div className="h-[581px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
                       {record.recordInfo?.finalResultText ? (
                         <pre className="size-full overflow-auto whitespace-pre-wrap p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
                           {record.recordInfo.finalResultText}
@@ -407,7 +392,7 @@ export default function ProcessShareRecordPage() {
                                 : finalStep?.image || aiResultPlaceholder
                           }
                           alt={`${record.title} 최종 결과물`}
-                          className="h-full w-full"
+                          className="[&>img]:object-cover"
                         />
                       )}
                     </div>
@@ -479,8 +464,8 @@ export default function ProcessShareRecordPage() {
           </section>
         </main>
       ) : (
-        <main className="flex min-h-0 flex-1 items-center justify-center">
-          <div className="flex w-[297px] flex-col items-center text-center">
+        <main className="flex min-h-0 flex-1 items-center justify-center px-moaft-padding-xl">
+          <div className="flex w-full max-w-[297px] flex-col items-center gap-moaft-gap-l text-center">
             <div className="flex size-[42px] items-center justify-center rounded-full bg-surface-light">
               <img
                 src={iconViewOff}
@@ -490,36 +475,23 @@ export default function ProcessShareRecordPage() {
               />
             </div>
 
-            <div className="mt-6 flex flex-col gap-2">
-              <p className="typo-ko-heading-2-semibold text-fg-neutral-title">
+            <div className="flex flex-col gap-moaft-gap-s">
+              <h1 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                 볼 수 없는 기록이에요
-              </p>
+              </h1>
 
               <p className="typo-ko-body-regular text-fg-neutral-description">
                 작성자가 공개를 중단했거나 삭제한 기록이에요.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate("/discover")}
-              className="mt-6 inline-flex h-9 w-40 items-center justify-center gap-1 rounded-moaft-s border-0 bg-fill-tertiary-assistive px-4 py-2 typo-ko-label-2-medium text-fg-neutral-title"
-            >
-              <span>다른 작업 둘러보기</span>
-              <svg
-                aria-hidden="true"
-                className="size-5 shrink-0"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <path
-                  d="M9 4L16.6519 11.6519C16.8441 11.8441 16.8441 12.1559 16.6519 12.3481L9 20"
-                  stroke="#212227"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+            <ActionButton
+              label="다른 작업 둘러보기"
+              href="/discover"
+              variant="tertiary"
+              size="S"
+              trailingIcon={<img src={iconForward} alt="" />}
+            />
           </div>
         </main>
       )}

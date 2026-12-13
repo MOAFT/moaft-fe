@@ -10,6 +10,7 @@ import TagChip from "../../components/ui/TagChip";
 import IconButton from "../../components/ui/IconButton";
 import RecordViewHeader from "../../components/record/RecordViewHeader";
 import TextButton from "../../components/ui/TextButton";
+import Sidebar from "../../components/layout/Sidebar";
 
 import type {
   ProcessRecordReviewState,
@@ -318,6 +319,11 @@ export default function ProcessRecordViewPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
+      <Sidebar
+        profileSrc={masterSymbol}
+        onBrandClick={() => navigate(ROUTES.home)}
+        onProfileClick={() => navigate("/mypage")}
+      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* [API 연결] 작성자 여부는 서버 응답으로 판단합니다. */}
         <RecordViewHeader
@@ -365,7 +371,7 @@ export default function ProcessRecordViewPage() {
                 {record.title}
               </h2>
 
-              <div className="mt-6 flex flex-wrap gap-1">
+              <div className="mt-6 flex flex-wrap gap-x-moaft-gap-xs gap-y-moaft-gap-s">
                 {record.hashtags.map((tag, index) => (
                   <TagChip
                     key={`${tag}-${index}`}
@@ -384,6 +390,7 @@ export default function ProcessRecordViewPage() {
                 authorAvatar={masterSymbol}
                 authorFallbackSrc={masterSymbol}
                 date={recordDate}
+                showAuthorDivider
               />
 
               <section className="mt-9">

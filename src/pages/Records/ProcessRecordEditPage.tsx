@@ -600,6 +600,16 @@ export default function ProcessRecordEditPage() {
     setIsExitDialogOpen(false);
   };
 
+  const handleBackToOrganize = () => {
+    const returnTo =
+      routeState?.returnTo ??
+      (originalInput?.method === "ai" ? ROUTES.process.aiReview : ROUTES.process.input);
+    handleRequestExit(
+      "backToOrganize",
+      returnTo === ROUTES.process.input ? ROUTES.process.inputWithDraft(draftId) : returnTo,
+    );
+  };
+
   const handleSaveAndExit = () => {
     setIsExitDialogOpen(false);
     setShouldLeaveAfterSave(true);
@@ -628,6 +638,29 @@ export default function ProcessRecordEditPage() {
     setIsExitDialogOpen(false);
     navigateAfterExit();
     if (draftId) void discardRecordDraft(draftId);
+  };
+
+  const handleConfirmBackToOrganize = async () => {
+    if (draftId && location.pathname === ROUTES.process.edit) {
+      try {
+        await updateRecordDraft(draftId, (current) => {
+          if (current.isCompleted) return undefined;
+          const next = { ...current };
+          for (const key of ["title", "type", "category", "hashtags", "steps", "selectedStepId"]) {
+            delete next[key];
+          }
+          return next;
+        });
+      } catch (error) {
+        console.error("편집 내용을 정리하지 못했어요.", error);
+        return;
+      }
+      setIsExitDialogOpen(false);
+      navigateAfterExit();
+      return;
+    }
+
+    handleLeaveWithoutSaving();
   };
 
   const handleOpenDraftSave = () => {
@@ -826,6 +859,8 @@ export default function ProcessRecordEditPage() {
   };
 
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
+  const showPrevious = location.pathname === ROUTES.process.edit && isFormValid;
+
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -836,15 +871,7 @@ export default function ProcessRecordEditPage() {
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
-          onStep1Click={() =>
-            handleRequestExit(
-              "backToOrganize",
-              routeState?.returnTo === ROUTES.process.input
-                ? ROUTES.process.inputWithDraft(draftId)
-                : (routeState?.returnTo ??
-                    ROUTES.process.inputWithDraft(draftId)),
-            )
-          }
+          onStep1Click={handleBackToOrganize}
           saveDisabled={!isDraftReady}
         />
 
@@ -1089,10 +1116,10 @@ export default function ProcessRecordEditPage() {
 
               <div className="flex gap-moaft-gap-s">
                 <ActionButton
-                  label="초기화"
+                  label={showPrevious ? "이전" : "초기화"}
                   variant="tertiary"
                   fullWidth
-                  onClick={handleReset}
+                  onClick={showPrevious ? handleBackToOrganize : handleReset}
                 />
                 <ActionButton
                   label="다음"
@@ -1347,7 +1374,7 @@ export default function ProcessRecordEditPage() {
             title="기록 정리로 돌아가시겠어요?"
             description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
             primaryLabel="실행하기"
-            onPrimaryClick={handleLeaveWithoutSaving}
+            onPrimaryClick={() => void handleConfirmBackToOrganize()}
             onClose={handleCloseExitDialog}
           />
         ))}

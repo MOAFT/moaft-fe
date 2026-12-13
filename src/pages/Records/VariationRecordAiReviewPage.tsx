@@ -150,9 +150,9 @@ export default function VariationRecordAiReviewPage() {
     });
   };
 
-  const handleReset = () => {
-    setSelectedStepId(analysis[0]?.id ?? "");
-    setCheckedStepIds(new Set(analysis.map((s) => s.id)));
+  const handlePrevious = async () => {
+    if (draftId && !(await saveNow())) return;
+    navigate(ROUTES.variation.input);
   };
 
   // 선택한 베리에이션만 내용 편집 화면으로 넘김
@@ -269,10 +269,10 @@ export default function VariationRecordAiReviewPage() {
             {/* 하단 버튼 */}
             <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
               <ActionButton
-                label="초기화"
+                label="이전"
                 variant="tertiary"
                 fullWidth
-                onClick={handleReset}
+                onClick={() => void handlePrevious()}
               />
               <ActionButton
                 label="다음"

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import ActionButton from "../../components/ui/ActionButton";
-import IconButton from "../../components/ui/IconButton";
+import TextButton from "../../components/ui/TextButton";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
@@ -12,12 +12,9 @@ import {
   type VariationRecordView,
 } from "../../utils/variationDraft";
 
-import masterLogo from "../../assets/icons/MasterLogo.svg";
 import masterLogoGuestShare from "../../assets/icons/MasterLogoGuestShare.svg";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
-import iconDuplicate from "../../assets/icons/IconDuplicateDisabled.svg";
 import iconForward from "../../assets/icons/IconForwardStrong.svg";
-import iconShare from "../../assets/icons/IconShareDisabled.svg";
 import iconViewOff from "../../assets/icons/IconView-off.svg";
 
 function SharedVariationDetail({ record }: { record: VariationRecordView }) {
@@ -83,6 +80,7 @@ function SharedVariationDetail({ record }: { record: VariationRecordView }) {
 }
 
 function VariationShareRecord({ shareId }: { shareId: string }) {
+  const navigate = useNavigate();
   const [record, setRecord] = useState<VariationRecordView | null>();
 
   useEffect(() => {
@@ -103,18 +101,13 @@ function VariationShareRecord({ shareId }: { shareId: string }) {
 
   return (
     <div className="flex h-dvh flex-col bg-surface-subtle">
-      <header className="flex h-[84px] shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl">
-        {record ? (
-          <div className="grid size-[88px] shrink-0 place-items-center">
-            <img src={masterLogoGuestShare} alt="Moaft" />
-          </div>
-        ) : (
-          <img src={masterLogo} alt="Moaft" className="size-[88px] shrink-0" />
-        )}
+      <header className="flex h-[84px] shrink-0 items-center justify-between gap-moaft-gap-s border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl">
+        <div className="grid size-[88px] shrink-0 place-items-center">
+          <img src={masterLogoGuestShare} alt="Moaft" />
+        </div>
         <div className="flex items-center gap-moaft-gap-l">
-          <IconButton icon={<img src={iconShare} alt="" />} ariaLabel="공유" disabled />
-          <IconButton icon={<img src={iconDuplicate} alt="" />} ariaLabel="복제" disabled />
-          <ActionButton label="로그인" href="/login" />
+          <TextButton label="다른 노하우 보기" onClick={() => navigate("/discover")} />
+          <ActionButton label="로그인하고 저장하기" href="/login" />
         </div>
       </header>
 
