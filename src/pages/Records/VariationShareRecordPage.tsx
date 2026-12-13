@@ -70,7 +70,7 @@ function SharedVariationDetail({ record }: { record: VariationRecordView }) {
         <div className="grid gap-moaft-gap-l sm:grid-cols-2">
           {[leftId, rightId].map((id, index) => (
             <VariationCompareItem
-              key={index}
+              key={`${index}:${id}`}
               variation={variations.find((variation) => variation.id === id) ?? null}
               coverImage
               copyButton={record.allowCopy}
