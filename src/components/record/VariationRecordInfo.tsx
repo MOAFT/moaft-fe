@@ -11,6 +11,7 @@ type VariationRecordInfoProps = {
   authorId: string;
   authorAvatar: string;
   date: string; // 2026.12.23 형식
+  showAuthorDivider?: boolean;
   className?: string;
 };
 
@@ -24,6 +25,7 @@ export default function VariationRecordInfo({
   authorId,
   authorAvatar,
   date,
+  showAuthorDivider,
   className = "",
 }: VariationRecordInfoProps) {
   return (
@@ -53,6 +55,7 @@ export default function VariationRecordInfo({
         authorAvatar={authorAvatar}
         authorFallbackSrc={authorAvatar}
         date={date}
+        showAuthorDivider={showAuthorDivider}
       />
     </section>
   );

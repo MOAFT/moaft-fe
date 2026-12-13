@@ -8,9 +8,12 @@ import { getVariationImageSrc } from "../../utils/variationDraft";
 import iconInfo from "../../assets/icons/IconInfo.svg";
 import iconForward from "../../assets/icons/IconForward.svg";
 
+const EMPTY_THUMBNAIL_SOURCES: ReadonlyMap<string, string> = new Map();
+
 type VariationCompareListProps = {
   label: string; // 목록 제목 (결과01, 결과02)
   variations: VariationItem[];
+  thumbnailSources: ReadonlyMap<string, string>;
   selectedId: string | null; // 선택한 베리에이션 id. 없으면 null
   onSelect: (id: string) => void;
 };
@@ -19,6 +22,7 @@ type VariationCompareListProps = {
 function VariationCompareList({
   label,
   variations,
+  thumbnailSources,
   selectedId,
   onSelect,
 }: VariationCompareListProps) {
@@ -62,7 +66,7 @@ function VariationCompareList({
               key={variation.id}
               title={variation.title || "이름 없음"}
               description={variation.tools[0] ?? ""}
-              thumbnailSrc={getVariationImageSrc(variation)}
+              thumbnailSrc={thumbnailSources.get(variation.id)}
               selected={selectedId === variation.id}
               onClick={() => onSelect(variation.id)}
             />
@@ -113,6 +117,39 @@ export default function VariationComparePanel({
   onInfoClick,
   className = "",
 }: VariationComparePanelProps) {
+  const [thumbnails, setThumbnails] = useState<{
+    variations: VariationItem[];
+    sources: ReadonlyMap<string, string>;
+  }>();
+
+  useEffect(() => {
+    // 두 목록은 같은 URL을 사용하므로 비교 패널에서 함께 관리합니다.
+    const fileUrls = new Map<File, string>();
+    const sources = new Map(
+      variations.map((variation) => [
+        variation.id,
+        getVariationImageSrc(variation, (file) => {
+          const existingUrl = fileUrls.get(file);
+          if (existingUrl) return existingUrl;
+          const url = URL.createObjectURL(file);
+          fileUrls.set(file, url);
+          return url;
+        }),
+      ]),
+    );
+    // Object URLs are allocated in the effect so abandoned renders cannot leak them.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setThumbnails({ variations, sources });
+
+    return () => {
+      fileUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [variations]);
+
+  const thumbnailSources = thumbnails?.variations === variations
+    ? thumbnails.sources
+    : EMPTY_THUMBNAIL_SOURCES;
+
   return (
     <section className={`flex flex-col gap-moaft-gap-l ${className}`}>
       <div className="flex items-center justify-between">
@@ -135,12 +172,14 @@ export default function VariationComparePanel({
         <VariationCompareList
           label="결과01"
           variations={variations}
+          thumbnailSources={thumbnailSources}
           selectedId={leftId}
           onSelect={onLeftChange}
         />
         <VariationCompareList
           label="결과02"
           variations={variations}
+          thumbnailSources={thumbnailSources}
           selectedId={rightId}
           onSelect={onRightChange}
         />

@@ -160,6 +160,7 @@ export function discardRecordDraft(id: string): Promise<void> {
 
 export async function getRecordDraft<T>(
   id: string,
+  source: "working" | "saved" = "working",
 ): Promise<StoredDraft<T> | null> {
   const db = await openDraftDB();
 
@@ -170,10 +171,14 @@ export async function getRecordDraft<T>(
     request.onsuccess = () => {
       db.close();
       const saved = request.result as StoredDraft<DraftData> | undefined;
-      // 화면에는 작성 중인 내용(data)만 넘김
+      const data = source === "saved" ? saved?.savedData : saved?.data;
       resolve(
-        saved
-          ? { id: saved.id, updatedAt: saved.updatedAt, data: withDraftSections(saved.data) as T }
+        saved && data
+          ? {
+              id: saved.id,
+              updatedAt: (source === "saved" ? saved.savedAt : saved.updatedAt) ?? saved.updatedAt,
+              data: withDraftSections(data) as T,
+            }
           : null,
       );
     };
