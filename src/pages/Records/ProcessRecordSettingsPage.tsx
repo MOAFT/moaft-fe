@@ -114,14 +114,15 @@ export default function ProcessRecordSettingsPage() {
     let cancelled = false;
 
     if (!draftId) {
-      setPageState({
-        ...MOCK_PROCESS_RECORD,
-        steps: MOCK_PROCESS_RECORD.steps.map((s) => ({
-          ...s,
-          image: s.image ?? "",
-          promptCards: s.promptCards ?? [],
-        })),
-      });
+      const mockSteps = MOCK_PROCESS_RECORD.steps.map((s) => ({
+        ...s,
+        image: s.image ?? "",
+        promptCards: s.promptCards ?? [],
+      }));
+      setPageState({ ...MOCK_PROCESS_RECORD, steps: mockSteps });
+      setSelectedStepId(
+        mockSteps.find((s) => !s.isFinal)?.id ?? mockSteps[0]?.id ?? "",
+      );
       setIsSettingsReady(true);
       return;
     }
