@@ -174,6 +174,8 @@ export default function VariationRecordSettingsPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step3"
           onBackClick={handleRequestExit}
+          onStep1Click={() => navigate(ROUTES.variation.aiReview)}
+          onStep2Click={() => navigate(ROUTES.variation.edit)}
           onSaveClick={() => void openDraftSave()}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
