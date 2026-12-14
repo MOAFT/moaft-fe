@@ -58,7 +58,7 @@ export default function VariationRecordSettingsPage() {
         setRecord(next);
         setSelectedLeftId(next.variations[0]?.id ?? null);
         setSelectedRightId(next.variations[1]?.id ?? null);
-        setIsPublic(saved?.isPublic ?? false);
+        setIsPublic(next.isPublic ?? false);
         setAllowCopy(next.allowCopy);
         setLoadState("ready");
       })
