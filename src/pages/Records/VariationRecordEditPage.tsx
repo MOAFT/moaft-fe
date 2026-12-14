@@ -27,7 +27,7 @@ import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
-import { MOCK_EMPTY_VARIATIONS } from "../../mocks/variationRecord";
+import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
 import {
   getActiveVariationDraftId,
   getVariationImageSrc,
@@ -62,13 +62,13 @@ const toolOptions = [
 
 type Variation = VariationItem;
 
-// 개발 모드에서 저장된 기록 없이 열었을 때 쓰는 편집 초기값
+// 저장된 기록 없이 열었을 때 쓰는 편집 초기값
 const EMPTY_EDIT_STATE: VariationEditState = {
-  title: "",
-  type: "이미지",
-  category: "",
-  hashtags: [],
-  variations: MOCK_EMPTY_VARIATIONS,
+  title: MOCK_VARIATION_RECORD.title,
+  type: MOCK_VARIATION_RECORD.type,
+  category: MOCK_VARIATION_RECORD.category,
+  hashtags: MOCK_VARIATION_RECORD.hashtags,
+  variations: MOCK_VARIATION_RECORD.variations,
   representativeId: null,
 };
 

@@ -41,6 +41,7 @@ import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import { ROUTES } from "../../routes";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
+import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
 type EditableStep = ProcessStep & {
   tool: string[];
@@ -187,6 +188,7 @@ export default function ProcessRecordEditPage() {
     routeState?.draftId ??
     sessionStorage.getItem("moaft-active-record-draft-id") ??
     "";
+  const useMock = !draftId && !routeState;
   const initialResultFile = routeState?.recordInfo?.finalResultFile;
   const initialFinalResultPreviewRef = useRef("");
   const initialSteps: EditableStep[] = (routeState?.processSteps ?? []).map(
@@ -208,19 +210,18 @@ export default function ProcessRecordEditPage() {
     .map((id) => initialSteps.find((step) => step.id === id))
     .filter((step): step is EditableStep => Boolean(step));
 
+  const mockEditableSteps: EditableStep[] = MOCK_PROCESS_RECORD.steps
+    .filter((s) => !s.isFinal)
+    .map((s) => ({ ...s, image: s.image ?? "", promptCards: s.promptCards ?? [] }));
+
   // 이전 화면에서 분석 단계가 전달되지 않은 경우 새 작업 단계 하나를 준비
-  const editableSteps: EditableStep[] =
-    orderedSteps.length > 0
+  const editableSteps: EditableStep[] = useMock
+    ? mockEditableSteps
+    : orderedSteps.length > 0
       ? orderedSteps
-      : [
-          {
-            id: "step-1",
-            title: "",
-            tool: [],
-            image: "",
-            promptCards: [],
-          },
-        ];
+      : [{ id: "step-1", title: "", tool: [], image: "", promptCards: [] }];
+
+  const mockFinalStep = MOCK_PROCESS_RECORD.steps.find((s) => s.isFinal);
 
   // 편집할 단계와 제목·유형·카테고리·해시태그
   const [steps, setSteps] = useState<EditableStep[]>(() => [
@@ -228,7 +229,7 @@ export default function ProcessRecordEditPage() {
       id: "final",
       title: "최종 결과물",
       tool: [],
-      image: "",
+      image: useMock ? (mockFinalStep?.image ?? "") : "",
       file: initialResultFile,
       finalResultText: routeState?.recordInfo?.finalResultText,
       finalResultUrl: routeState?.recordInfo?.finalResultUrl,
@@ -241,13 +242,17 @@ export default function ProcessRecordEditPage() {
   const [selectedStepId, setSelectedStepId] = useState(
     () => editableSteps[0]?.id ?? "final",
   );
-  const [title, setTitle] = useState(routeState?.recordInfo?.title ?? "");
-  const [type, setType] = useState(routeState?.recordInfo?.type ?? "");
+  const [title, setTitle] = useState(
+    useMock ? MOCK_PROCESS_RECORD.title : (routeState?.recordInfo?.title ?? ""),
+  );
+  const [type, setType] = useState(
+    useMock ? MOCK_PROCESS_RECORD.type : (routeState?.recordInfo?.type ?? ""),
+  );
   const [category, setCategory] = useState(
-    routeState?.recordInfo?.category ?? "",
+    useMock ? MOCK_PROCESS_RECORD.category : (routeState?.recordInfo?.category ?? ""),
   );
   const [hashtags, setHashtags] = useState(
-    routeState?.recordInfo?.hashtags ?? [],
+    useMock ? MOCK_PROCESS_RECORD.hashtags : (routeState?.recordInfo?.hashtags ?? []),
   );
   // 해시태그 추천 창과 단계 추가 메뉴
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
