@@ -7,6 +7,7 @@ import VariationCompareItem from "../../components/record/VariationCompareItem";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
+import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
 import {
   loadSharedVariationRecord,
   type VariationRecordView,
@@ -88,10 +89,10 @@ function VariationShareRecord({ shareId }: { shareId: string }) {
 
     void loadSharedVariationRecord(shareId)
       .then((saved) => {
-        if (!cancelled) setRecord(saved);
+        if (!cancelled) setRecord(saved ?? MOCK_VARIATION_RECORD);
       })
       .catch(() => {
-        if (!cancelled) setRecord(null);
+        if (!cancelled) setRecord(MOCK_VARIATION_RECORD);
       });
 
     return () => {
