@@ -18,7 +18,7 @@ export default function SelectMenu({
     <div
       data-lenis-prevent
       className={`
-        flex w-[320px] max-w-full max-h-[256px]
+        flex w-[320px] min-w-[180px] max-w-full max-h-[256px]
         flex-col items-stretch overflow-y-auto
         rounded-moaft-m
         border border-border-neutral-weak

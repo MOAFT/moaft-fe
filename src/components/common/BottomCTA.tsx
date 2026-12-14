@@ -11,6 +11,7 @@ type BottomCTAProps = {
   secondaryDisabled?: boolean; // 보조 버튼 비활성화 여부
   onPrimaryClick?: () => void; // 주요 버튼 클릭 시 실행
   onSecondaryClick?: () => void; // 보조 버튼 클릭 시 실행
+  fixed?: boolean; // true이면 화면 하단에 고정. 모달 안처럼 흐름 안에 둘 때는 false. 기본값은 true
 };
 
 export default function BottomCTA({
@@ -24,6 +25,7 @@ export default function BottomCTA({
   secondaryDisabled = false,
   onPrimaryClick,
   onSecondaryClick,
+  fixed = true,
 }: BottomCTAProps) {
   const primaryButton = (
     <ActionButton
@@ -45,7 +47,11 @@ export default function BottomCTA({
     />
   );
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 flex w-full flex-col gap-moaft-gap-m bg-surface-light">
+    <div
+      className={`flex w-full flex-col gap-moaft-gap-m bg-surface-light ${
+        fixed ? "fixed inset-x-0 bottom-0 z-50" : ""
+      }`}
+    >
       {showCaption && caption && (
         <p className="typo-ko-caption-medium text-center text-fg-neutral-description">
           {caption}

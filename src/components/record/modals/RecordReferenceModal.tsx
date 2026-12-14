@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-import SheetHeader from "../ui/SheetHeader";
-import SearchBar from "../ui/SearchBar";
-import ActionButton from "../ui/ActionButton";
-import IconButton from "../ui/IconButton";
-import RecordCard from "./RecordCard";
+import SheetHeader from "../../ui/SheetHeader";
+import SearchBar from "../../ui/SearchBar";
+import ActionButton from "../../ui/ActionButton";
+import IconButton from "../../ui/IconButton";
+import RecordCard from "../cards/RecordCard";
 
-import iconForward from "../../assets/icons/IconForward.svg";
+import iconForward from "../../../assets/icons/IconForward.svg";
 
 export type ReferenceRecord = {
   id: string;

@@ -1,104 +1,74 @@
-import {
-  BrowserRouter,
-  Route,
-  Routes,
-  useSearchParams,
-} from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LandingPage from "./pages/Landing/LandingPage";
 import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
-import ProcessRecordAIAnalysisResultPage from "./pages/Records/ProcessRecordAIAnalysisResultPage";
+import ProcessRecordAiReviewPage from "./pages/Records/ProcessRecordAiReviewPage";
 import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
 import VariationRecordSettingsPage from "./pages/Records/VariationRecordSettingsPage";
 import ProcessRecordViewPage from "./pages/Records/ProcessRecordViewPage";
-import ShareRecordPage from "./pages/Records/ShareRecordPage";
-import SignUpPage from "./pages/auth/SignUpPage";
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <main>
-      <h1>{title}</h1>
-      <p>라우팅 확인용 임시 화면입니다.</p>
-    </main>
-  );
-}
-
-function LibraryPlaceholder() {
-  const [searchParams] = useSearchParams();
-  const tab = searchParams.get("tab");
-
-  const title =
-    tab === "saved" ? "내가 저장한 기록" : "내가 작성한 기록·복제한 기록";
-
-  return <PlaceholderPage title={title} />;
-}
+import VariationRecordViewPage from "./pages/Records/VariationRecordViewPage";
+import ProcessShareRecordPage from "./pages/Records/ProcessShareRecordPage";
+import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
+import SignUpPage from "./pages/Auth/SignUpPage";
+import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
+import LibraryPlaceholderPage from "./pages/Placeholder/LibraryPlaceholderPage";
+import { ROUTES } from "./routes";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* ===== 랜딩·인증 ===== */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<PlaceholderPage title="로그인" />} />
         <Route path="/signup" element={<SignUpPage />} />
-        <Route path="/home" element={<PlaceholderPage title="홈" />} />
-
         <Route path="/discover" element={<DiscoverPage />} />
         <Route path="/faq" element={<FAQPage />} />
 
-        <Route path="/library" element={<LibraryPlaceholder />} />
+        {/* ===== 메인 ===== */}
+        <Route path="/home" element={<PlaceholderPage title="홈" />} />
+        <Route path="/library" element={<LibraryPlaceholderPage />} />
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
-        <Route path="/records/new" element={<ProcessRecordInputPage />} />
-        <Route path="/records/variation/new" element={<VariationRecordInputPage />} />
-        <Route
-          path="/records/new/ai-review"
-          element={<ProcessRecordAIAnalysisResultPage />}
-        />
-        <Route
-          path="/records/variation/new/ai-review"
-          element={<VariationRecordAiReviewPage />}
-        />
-        <Route path="/records/new/edit" element={<ProcessRecordEditPage />} />
-        <Route
-          path="/records/variation/new/edit"
-          element={<VariationRecordEditPage />}
-        />
-        <Route
-          path="/records/new/settings"
-          element={<ProcessRecordSettingsPage />}
-        />
-        <Route
-          path="/records/variation/new/settings"
-          element={<VariationRecordSettingsPage />}
-        />
-        <Route
-          path="/records/:recordId/edit"
-          element={<ProcessRecordEditPage />}
-        />
-        <Route path="/records/:recordId" element={<ProcessRecordViewPage />} />
-        <Route
-          path="/share/:shareId"
-          element={<ShareRecordPage />}
-        />
+        {/* ===== 제작 과정 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
+        <Route path={ROUTES.process.input}>
+          <Route index element={<ProcessRecordInputPage />} />
+          <Route path={ROUTES.process.aiReview} element={<ProcessRecordAiReviewPage />} />
+          <Route path={ROUTES.process.edit} element={<ProcessRecordEditPage />} />
+          <Route path={ROUTES.process.settings} element={<ProcessRecordSettingsPage />} />
+        </Route>
 
+        {/* ===== 생성 모음 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
+        <Route path={ROUTES.variation.input}>
+          <Route index element={<VariationRecordInputPage />} />
+          <Route path={ROUTES.variation.aiReview} element={<VariationRecordAiReviewPage />} />
+          <Route path={ROUTES.variation.edit} element={<VariationRecordEditPage />} />
+          <Route path={ROUTES.variation.settings} element={<VariationRecordSettingsPage />} />
+        </Route>
+
+        {/* ===== 저장된 기록 상세·수정, 공유 ===== */}
+        <Route path={ROUTES.process.detailPattern} element={<ProcessRecordViewPage />} />
+        <Route path={ROUTES.process.editPattern} element={<ProcessRecordEditPage />} />
+        <Route path={ROUTES.variation.detailPattern} element={<VariationRecordViewPage />} />
+        <Route
+          path={ROUTES.variation.editPattern}
+          element={<PlaceholderPage title="생성 모음 기록 수정" />}
+        />
+        <Route path={ROUTES.process.sharePattern} element={<ProcessShareRecordPage />} />
+        <Route path={ROUTES.variation.sharePattern} element={<VariationShareRecordPage />} />
+
+        {/* ===== 제작자·마이페이지 ===== */}
         <Route
           path="/creators/:creatorId"
           element={<PlaceholderPage title="제작자 프로필" />}
         />
-
-        <Route
-          path="/mypage"
-          element={<PlaceholderPage title="마이페이지" />}
-        />
-        <Route
-          path="/mypage/edit"
-          element={<PlaceholderPage title="프로필 수정" />}
-        />
+        <Route path="/mypage" element={<PlaceholderPage title="마이페이지" />} />
+        <Route path="/mypage/edit" element={<PlaceholderPage title="프로필 수정" />} />
         <Route
           path="/mypage/preview"
           element={<PlaceholderPage title="프로필 미리보기" />}
@@ -108,6 +78,7 @@ export default function App() {
           element={<PlaceholderPage title="프로필 공개 설정" />}
         />
 
+        {/* ===== 설정 ===== */}
         <Route
           path="/settings/login-info"
           element={<PlaceholderPage title="로그인 정보" />}

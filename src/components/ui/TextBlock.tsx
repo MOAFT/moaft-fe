@@ -77,7 +77,6 @@ export default function TextBlock({
           <div className="relative z-20 flex h-8 shrink-0 justify-end">
             <TextButton
               label={isExpanded ? "접기" : "전체보기"}
-              underline={false}
               trailingIcon={
                 <img
                   src={isExpanded ? iconUp : iconDown}
@@ -95,7 +94,6 @@ export default function TextBlock({
         <div className="flex w-full justify-end [&_button>span:first-child]:transition-colors [&_button>span:last-child]:transition-opacity [&_button:active>span:first-child]:text-fg-neutral-caption [&_button:active>span:last-child]:opacity-50">
           <TextButton
             label="복사"
-            underline={false}
             trailingIcon={
               <img
                 src={isCopied ? checkIcon : iconCopy}

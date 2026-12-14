@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import IconButton from '../../components/ui/IconButton';
+import IconButton from '../ui/IconButton';
 import googleLogo from '../../assets/landing/login-google.svg';
 import kakaoLogo from '../../assets/landing/login-kakao.svg';
 import closeIcon from '../../assets/landing/login-close.svg';

@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import TextButton from "../ui/TextButton";
+import CheckBox from "../ui/CheckBox";
+import { isWebUrl } from "../../utils/isWebUrl";
 
 type ResultFilePreviewProps = {
   file?: File;
+  variationType?: string;
   src?: string;
   alt?: string;
   className?: string;
   onChangeFile?: () => void;
   onImageClick?: () => void;
+  // 전달하면 마우스를 올렸을 때 어두운 오버레이와 [대표] 체크박스·[파일 변경]을 표시 (생성 모음 편집)
+  representative?: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+  };
 };
 
-type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file";
+type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "file" | "link";
 
 const TEXT_PREVIEW_EXTENSIONS = new Set([
   "c",
@@ -44,6 +52,7 @@ const IMAGE_PREVIEW_EXTENSIONS = new Set([
   "avif",
   "bmp",
   "gif",
+  "ico",
   "jpeg",
   "jpg",
   "png",
@@ -103,18 +112,24 @@ function formatFileSize(size: number) {
 
 export default function ResultFilePreview({
   file,
+  variationType,
   src,
   alt = "결과물 미리보기",
   className = "",
   onChangeFile,
   onImageClick,
+  representative,
 }: ResultFilePreviewProps) {
   const [createdSrc, setCreatedSrc] = useState("");
   const [textContent, setTextContent] = useState("");
   const [isTextLoading, setIsTextLoading] = useState(false);
   const [textReadError, setTextReadError] = useState(false);
 
-  const previewKind = file ? getPreviewKind(file) : "image";
+  const previewKind = variationType === "결과물 링크"
+    ? "link"
+    : variationType === "텍스트"
+      ? "text"
+    : file ? getPreviewKind(file) : "image";
 
   useEffect(() => {
     if (!file || src) {
@@ -122,14 +137,17 @@ export default function ResultFilePreview({
       return;
     }
 
-    const objectUrl = URL.createObjectURL(file);
+    const previewFile = variationType && previewKind === "pdf"
+      ? new Blob([file], { type: "application/pdf" })
+      : file;
+    const objectUrl = URL.createObjectURL(previewFile);
     setCreatedSrc(objectUrl);
 
     return () => URL.revokeObjectURL(objectUrl);
-  }, [file, src]);
+  }, [file, src, variationType, previewKind]);
 
   useEffect(() => {
-    if (!file || previewKind !== "text") {
+    if (!file || (previewKind !== "text" && previewKind !== "link")) {
       setTextContent("");
       setIsTextLoading(false);
       setTextReadError(false);
@@ -137,6 +155,7 @@ export default function ResultFilePreview({
     }
 
     let isCurrent = true;
+    setTextContent("");
     setIsTextLoading(true);
     setTextReadError(false);
 
@@ -165,19 +184,48 @@ export default function ResultFilePreview({
       ? "right-moaft-padding-m top-moaft-padding-m"
       : "bottom-moaft-padding-m right-moaft-padding-m";
 
+  // 파일 변경 버튼·대표 체크박스·오버레이는 마우스를 올리거나 키보드로 포커스했을 때만 표시
+  const hoverOnlyClass =
+    "opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100";
+
+  // 조작할 버튼이 있을 때 마우스를 올리면 결과물 위에 어두운 오버레이를 깜
+  const hoverOverlay =
+    onChangeFile || representative ? (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 bg-fill-layer-overlay ${hoverOnlyClass}`}
+      />
+    ) : null;
+
   const changeFileButton = onChangeFile ? (
     <div
-      className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light`}
+      className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light ${hoverOnlyClass}`}
     >
-      <TextButton label="파일 변경" underline={false} onClick={onChangeFile} />
+      <TextButton label="파일 변경" onClick={onChangeFile} />
     </div>
   ) : null;
 
+  const representativeControl = representative ? (
+    <>
+      <div
+        className={`absolute left-moaft-padding-l top-moaft-padding-l z-10 ${hoverOnlyClass}`}
+      >
+        <CheckBox
+          label="대표"
+          inverse
+          checked={representative.checked}
+          onChange={representative.onChange}
+        />
+      </div>
+    </>
+  ) : null;
+
+  // 결과물 영역의 공통 틀: 파일 종류와 상관없이 흰 배경으로 통일
+  const rootClassName = `group relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`;
+
   if (!file) {
     return (
-      <div
-        className={`relative h-full w-full overflow-hidden rounded-moaft-m ${className}`}
-      >
+      <div className={rootClassName}>
         {src ? (
           onImageClick ? (
             <button
@@ -192,21 +240,39 @@ export default function ResultFilePreview({
             <img src={src} alt={alt} className="size-full object-contain" />
           )
         ) : (
-          <div className="flex size-full items-center justify-center bg-surface-light">
+          <div className="flex size-full items-center justify-center">
             <p className="typo-ko-body-regular text-fg-neutral-description">
               미리볼 파일이 없어요.
             </p>
           </div>
         )}
+        {hoverOverlay}
+        {representativeControl}
         {changeFileButton}
       </div>
     );
   }
 
+  const showFileDetails = variationType === "파일" || variationType === "텍스트";
+  const link = textContent.trim();
+
   return (
-    <div
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-moaft-m bg-surface-light ${className}`}
-    >
+    <div className={showFileDetails ? `${rootClassName} flex-col` : rootClassName}>
+      {showFileDetails && previewKind !== "file" && (
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-moaft-gap-s border-b border-border-neutral-weak p-moaft-padding-m">
+          <span className="min-w-0 flex-1 break-all">{file.name} · {formatFileSize(file.size)}</span>
+          {previewSrc && <a href={previewSrc} download={file.name} className="underline">다운로드</a>}
+        </div>
+      )}
+      {previewKind === "link" && (
+        <div className="min-w-0 break-all p-moaft-padding-xl">
+          {isWebUrl(link) ? (
+            <a href={link} target="_blank" rel="noopener noreferrer" className="text-fg-accent-strong underline">{link}</a>
+          ) : (
+            <p>{isTextLoading ? "링크를 읽는 중..." : "유효한 링크를 미리 볼 수 없어요."}</p>
+          )}
+        </div>
+      )}
       {previewKind === "image" &&
         previewSrc &&
         (onImageClick ? (
@@ -308,6 +374,8 @@ export default function ResultFilePreview({
         </div>
       )}
 
+      {hoverOverlay}
+      {representativeControl}
       {changeFileButton}
     </div>
   );

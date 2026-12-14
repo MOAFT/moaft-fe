@@ -3,16 +3,17 @@ import { Link } from "react-router-dom";
 import iconForward from "../../assets/icons/icon-forward.svg";
 
 type BreadcrumbProps = {
-  type?: "step1" | "step2" | "step3"; // 현재 단계
-  step1Label?: string; // 첫 번째 단계 이름
-  step2Label?: string; // 두 번째 단계 이름
-  step3Label?: string; // 세 번째 단계 이름
-  step1To?: string; // 첫 번째 단계 이동 경로
-  step2To?: string; // 두 번째 단계 이동 경로
-  step3To?: string; // 세 번째 단계 이동 경로
-  onStep1Click?: () => void; // 첫 번째 단계 클릭 시 실행할 함수
-  onStep2Click?: () => void; // 두 번째 단계 클릭 시 실행할 함수
-  className?: string; // 외부에서 전달할 추가 스타일
+  type?: "step1" | "step2" | "step3";
+  step1Label?: string;
+  step2Label?: string;
+  step3Label?: string;
+  step1To?: string;
+  step2To?: string;
+  step3To?: string;
+  onStep1Click?: () => void;
+  onStep2Click?: () => void;
+  onStep3Click?: () => void;
+  className?: string;
 };
 
 export default function Breadcrumb({
@@ -25,6 +26,7 @@ export default function Breadcrumb({
   step3To,
   onStep1Click,
   onStep2Click,
+  onStep3Click,
   className = "",
 }: BreadcrumbProps) {
   const steps = [
@@ -44,9 +46,13 @@ export default function Breadcrumb({
       type: "step3" as const,
       label: step3Label,
       to: step3To,
-      onClick: undefined,
+      onClick: onStep3Click,
     },
   ];
+
+  const currentIndex = steps.findIndex(
+    (step) => step.type === type,
+  );
 
   return (
     <nav
@@ -54,42 +60,61 @@ export default function Breadcrumb({
       className={`flex items-center gap-moaft-gap-s ${className}`}
     >
       {steps.map((step, index) => {
-        const isCurrent = step.type === type;
+        const isCurrent = index === currentIndex;
+        const isPrevious = index < currentIndex;
 
-        const textClass = isCurrent
-          ? "typo-ko-label-2-semibold text-fg-neutral-title"
-          : "typo-ko-label-2-medium text-fg-neutral-caption";
+        const isDisabled =
+          !isCurrent &&
+          (!isPrevious || (!step.to && !step.onClick));
 
-        const classNames = `
-          shrink-0 whitespace-nowrap
-          ${textClass}
+        const baseClass = `
+          inline-flex h-[32px] shrink-0 items-center
+          justify-center whitespace-nowrap rounded-moaft-s
+          px-moaft-padding-s
+        `;
+
+        const stateClass = isCurrent
+          ? "typo-ko-label-2-semibold bg-fill-primary-assistive text-fg-primary-default"
+          : isDisabled
+            ? "typo-ko-label-2-medium text-fg-neutral-weak"
+            : "typo-ko-label-2-medium text-fg-neutral-description";
+
+        const classNames = `${baseClass} ${stateClass}`;
+
+        const interactiveClassNames = `
+          ${classNames}
+          cursor-pointer hover:bg-fill-state-hover
         `;
 
         return (
           <Fragment key={step.type}>
-            {step.to ? (
-              <Link
-                to={step.to}
-                aria-current={isCurrent ? "step" : undefined}
-                className={classNames}
-              >
-                {step.label}
-              </Link>
-            ) : step.onClick && !isCurrent ? (
-              <button
-                type="button"
-                onClick={step.onClick}
-                className={`${classNames} cursor-pointer border-0 bg-transparent p-0`}
-              >
-                {step.label}
-              </button>
-            ) : (
+            {isCurrent ? (
               <span
-                aria-current={isCurrent ? "step" : undefined}
-                className={classNames}
+                aria-current="step"
+                className={`${classNames} hover:[background-image:linear-gradient(var(--color-fill-state-hover),var(--color-fill-state-hover))]`}
               >
                 {step.label}
               </span>
+            ) : !isDisabled && step.to ? (
+              <Link
+                to={step.to}
+                className={interactiveClassNames}
+              >
+                {step.label}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={step.onClick}
+                disabled={isDisabled}
+                className={`border-0 bg-transparent ${
+                  isDisabled
+                    ? `${classNames} cursor-not-allowed`
+                    : interactiveClassNames
+                }`}
+              >
+                {step.label}
+              </button>
             )}
 
             {index < steps.length - 1 && (
@@ -97,7 +122,7 @@ export default function Breadcrumb({
                 src={iconForward}
                 alt=""
                 aria-hidden="true"
-                className="size-[24px] shrink-0"
+                className="size-[20px] shrink-0"
               />
             )}
           </Fragment>
