@@ -45,7 +45,7 @@ export default function VariationRecordViewPage() {
     loadVariationRecordView(recordId)
       .then((saved) => {
         if (cancelled) return;
-        const next = saved ?? (import.meta.env.DEV ? MOCK_VARIATION_RECORD : null);
+        const next = saved ?? MOCK_VARIATION_RECORD;
         if (!next) {
           setLoadState("empty");
           return;
