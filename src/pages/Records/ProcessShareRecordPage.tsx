@@ -17,6 +17,7 @@ import iconInfo from "../../assets/icons/IconInfo.svg";
 import iconForward from "../../assets/icons/IconForwardStrong.svg";
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
+import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
 import type {
   ProcessRecordReviewState,
@@ -165,7 +166,14 @@ export default function ProcessShareRecordPage() {
 
         if (!isActive) return;
 
-        const nextRecord = toSharedRecord(saved?.data);
+        const nextRecord = toSharedRecord(saved?.data) ?? {
+          ...MOCK_PROCESS_RECORD,
+          steps: MOCK_PROCESS_RECORD.steps,
+          recordInfo: undefined,
+          processSteps: undefined,
+          selectedResultsByStep: undefined,
+          stepOrder: undefined,
+        };
 
         setRecord(nextRecord);
         setUpdatedAt(saved?.updatedAt ?? "");

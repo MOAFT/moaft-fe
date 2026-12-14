@@ -31,6 +31,7 @@ import SumBox from "../../components/record/SumBox";
 import StepHeader from "../../components/record/StepHeader";
 import { ROUTES } from "../../routes";
 import { MOCK_CURRENT_USER_ID } from "../../mocks/common";
+import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
 type PreviewStep = ProcessStep & {
   tool: string[];
@@ -112,7 +113,18 @@ export default function ProcessRecordSettingsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    if (!draftId) return;
+    if (!draftId) {
+      setPageState({
+        ...MOCK_PROCESS_RECORD,
+        steps: MOCK_PROCESS_RECORD.steps.map((s) => ({
+          ...s,
+          image: s.image ?? "",
+          promptCards: s.promptCards ?? [],
+        })),
+      });
+      setIsSettingsReady(true);
+      return;
+    }
 
     getRecordDraft<SavedSettingsDraft>(draftId)
       .then((saved) => {

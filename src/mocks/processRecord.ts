@@ -23,7 +23,7 @@ export const MOCK_PROCESS_RECORD = {
   type: "이미지",
   category: "포스터",
   hashtags: ["축제", "포스터", "브랜딩"],
-  isPublic: false,
+  isPublic: true,
   allowCopy: true,
   steps: [
     {

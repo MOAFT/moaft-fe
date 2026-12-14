@@ -162,7 +162,7 @@ export default function VariationRecordEditPage() {
               type: inputType || savedEdit.type,
               category: inputType && inputType !== savedEdit.type ? "" : savedEdit.category,
             }
-          : import.meta.env.DEV ? EMPTY_EDIT_STATE : null;
+          : EMPTY_EDIT_STATE;
         if (!edit) {
           setLoadState("empty");
           return;
