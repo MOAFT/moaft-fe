@@ -123,8 +123,7 @@ export default function ProcessRecordViewPage() {
 
         const data = saved?.data;
 
-        // 개발 모드에서 저장된 기록이 없으면 화면 확인용 예시 데이터를 보여줌
-        if (!data && import.meta.env.DEV) {
+        if (!data) {
           const mockRecord: RecordViewState = {
             ...MOCK_PROCESS_RECORD,
             draftId: recordId,
