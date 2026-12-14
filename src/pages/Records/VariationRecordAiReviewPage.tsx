@@ -55,13 +55,11 @@ export default function VariationRecordAiReviewPage() {
         const review = draft?.reviewState;
         if (review) {
           applyResult(review.variations, review.checkedIds);
-        } else if (import.meta.env.DEV) {
+        } else {
           applyResult(
             MOCK_VARIATION_ANALYSIS,
             MOCK_VARIATION_ANALYSIS.map((v) => v.id),
           );
-        } else {
-          setLoadState("empty");
         }
       })
       .catch((error) => {
