@@ -26,6 +26,8 @@ export const ROUTES = {
   // 생성 모음 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기
   variation: {
     input: "/records/variation/new",
+    inputWithDraft: (draftId: string) =>
+      `/records/variation/new?draftId=${encodeURIComponent(draftId)}`,
     aiReview: "/records/variation/new/ai-review",
     edit: "/records/variation/new/edit",
     settings: "/records/variation/new/settings",

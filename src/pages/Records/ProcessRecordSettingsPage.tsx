@@ -601,6 +601,7 @@ export default function ProcessRecordSettingsPage() {
                   .split("-")
                   .join(".")}
                 className="mt-moaft-gap-l"
+                showAuthorDivider
               />
 
               <section className="mt-moaft-gap-xl">
@@ -646,7 +647,7 @@ export default function ProcessRecordSettingsPage() {
               event.stopPropagation();
             }}
           >
-            <div className={selectedStep?.isFinal ? "w-full" : "rounded-moaft-m bg-surface-light p-moaft-padding-l"}>
+            <div className="w-full">
               {selectedStep ? (
                 <StepHeader
                   mode="view"
@@ -659,7 +660,8 @@ export default function ProcessRecordSettingsPage() {
                           .filter((step) => !step.isFinal)
                           .findIndex((step) => step.id === selectedStep.id) + 1
                   }
-                  models={selectedStep.isFinal ? [] : ["chatGpt", "Claude"]}
+                  models={selectedStep.isFinal ? [] : selectedStep.tool}
+                  wrapModels
                 />
               ) : (
                 <p className="typo-ko-body-regular text-fg-neutral-description">
@@ -673,7 +675,7 @@ export default function ProcessRecordSettingsPage() {
                 className={
                   selectedStep.isFinal
                     ? "mt-[40px] w-full"
-                    : "mt-[40px] grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l"
+                    : "mt-[40px] grid items-start gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]"
                 }
               >
                 <section className="flex min-w-0 flex-col gap-moaft-gap-m">
@@ -721,7 +723,7 @@ export default function ProcessRecordSettingsPage() {
                 </section>
 
                 {!selectedStep.isFinal && (
-                  <section className="flex w-[500px] flex-col gap-moaft-gap-m">
+                  <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     <h3 className="typo-ko-body-regular text-fg-neutral-description">
                       프롬프트 및 설명
                     </h3>

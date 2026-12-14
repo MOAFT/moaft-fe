@@ -185,6 +185,9 @@ export default function VariationRecordSettingsPage() {
             className="flex min-h-0 w-[400px] shrink-0 flex-col overflow-y-auto overscroll-y-contain bg-surface-light px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
+            <p className="mb-moaft-gap-l typo-ko-caption-medium text-fg-neutral-caption">
+              미리보기를 확인하세요
+            </p>
             <VariationRecordInfo
               title={record.title}
               type={record.type}
@@ -194,6 +197,7 @@ export default function VariationRecordSettingsPage() {
               authorId={MOCK_CURRENT_USER_ID}
               authorAvatar={masterSymbol}
               date={record.date}
+              showAuthorDivider
             />
 
             <VariationComparePanel
@@ -212,14 +216,8 @@ export default function VariationRecordSettingsPage() {
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             <div className="grid grid-cols-2 gap-moaft-gap-l">
-              <VariationCompareItem
-                variation={leftVariation}
-                order={VARIATIONS.findIndex((v) => v.id === selectedLeftId) + 1}
-              />
-              <VariationCompareItem
-                variation={rightVariation}
-                order={VARIATIONS.findIndex((v) => v.id === selectedRightId) + 1}
-              />
+              <VariationCompareItem variation={leftVariation} />
+              <VariationCompareItem variation={rightVariation} />
             </div>
           </main>
         </div>

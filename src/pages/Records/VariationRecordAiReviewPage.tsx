@@ -93,6 +93,7 @@ export default function VariationRecordAiReviewPage() {
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+  const [previousSaveFailed, setPreviousSaveFailed] = useState(false);
 
   // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
   // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
@@ -150,9 +151,13 @@ export default function VariationRecordAiReviewPage() {
     });
   };
 
-  const handleReset = () => {
-    setSelectedStepId(analysis[0]?.id ?? "");
-    setCheckedStepIds(new Set(analysis.map((s) => s.id)));
+  const handlePrevious = async () => {
+    setPreviousSaveFailed(false);
+    if (draftId && !(await saveNow())) {
+      setPreviousSaveFailed(true);
+      return;
+    }
+    navigate(draftId ? ROUTES.variation.inputWithDraft(draftId) : ROUTES.variation.input);
   };
 
   // 선택한 베리에이션만 내용 편집 화면으로 넘김
@@ -266,13 +271,19 @@ export default function VariationRecordAiReviewPage() {
               </p>
             )}
 
+            {previousSaveFailed && (
+              <p role="alert" className="px-moaft-padding-xl typo-ko-label-2-regular text-fg-system-strong">
+                선택 내용을 저장하지 못했어요. 이전 버튼을 눌러 다시 시도해주세요.
+              </p>
+            )}
+
             {/* 하단 버튼 */}
             <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
               <ActionButton
-                label="초기화"
+                label="이전"
                 variant="tertiary"
                 fullWidth
-                onClick={handleReset}
+                onClick={() => void handlePrevious()}
               />
               <ActionButton
                 label="다음"

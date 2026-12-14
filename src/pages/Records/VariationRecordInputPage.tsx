@@ -417,7 +417,7 @@ export default function VariationRecordInputPage() {
             event.currentTarget.scrollBy({ top: event.deltaY, behavior: "auto" });
           }}
         >
-          <div className="mx-auto flex w-[856px] flex-col gap-moaft-gap-xl">
+          <div className="mx-auto flex w-full max-w-[920px] flex-col gap-moaft-gap-xl px-moaft-padding-xxl">
             <div className="flex flex-col items-end gap-moaft-gap-xl">
               {/* ===== 결과물 업로드 섹션 ===== */}
               <section className="flex w-full flex-col gap-moaft-gap-l">
@@ -550,7 +550,7 @@ export default function VariationRecordInputPage() {
 
                 {/* AI 모드 추가 필드 */}
                 {organizeMode === "ai" && (
-                  <div className="flex w-[640px] flex-col gap-moaft-gap-l">
+                  <div className="flex w-full max-w-[640px] flex-col gap-moaft-gap-l">
                     <TextField
                       id="ai-summary"
                       label="AI 분석용 작업 한 줄 요약 (선택)"

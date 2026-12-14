@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import RecordViewHeader from "../../components/record/RecordViewHeader";
+import Sidebar from "../../components/layout/Sidebar";
 import VariationRecordInfo from "../../components/record/VariationRecordInfo";
 import VariationComparePanel from "../../components/record/VariationComparePanel";
 import VariationCompareItem from "../../components/record/VariationCompareItem";
@@ -141,6 +142,11 @@ export default function VariationRecordViewPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
+      <Sidebar
+        profileSrc={masterSymbol}
+        onBrandClick={() => navigate(ROUTES.home)}
+        onProfileClick={() => navigate("/mypage")}
+      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <RecordViewHeader
           title={record.title}
@@ -168,6 +174,7 @@ export default function VariationRecordViewPage() {
               authorId={MOCK_CURRENT_USER_ID}
               authorAvatar={masterSymbol}
               date={record.date}
+              showAuthorDivider
             />
 
             <VariationComparePanel
@@ -183,12 +190,10 @@ export default function VariationRecordViewPage() {
             <div className="grid grid-cols-2 gap-moaft-gap-l">
               <VariationCompareItem
                 variation={leftVariation}
-                order={VARIATIONS.findIndex((v) => v.id === selectedLeftId) + 1}
                 copyButton={record.allowCopy}
               />
               <VariationCompareItem
                 variation={rightVariation}
-                order={VARIATIONS.findIndex((v) => v.id === selectedRightId) + 1}
                 copyButton={record.allowCopy}
               />
             </div>
