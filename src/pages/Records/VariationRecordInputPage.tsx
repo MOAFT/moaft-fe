@@ -550,7 +550,7 @@ export default function VariationRecordInputPage() {
 
                 {/* AI 모드 추가 필드 */}
                 {organizeMode === "ai" && (
-                  <div className="flex w-[640px] flex-col gap-moaft-gap-l">
+                  <div className="flex w-full max-w-[640px] flex-col gap-moaft-gap-l">
                     <TextField
                       id="ai-summary"
                       label="AI 분석용 작업 한 줄 요약 (선택)"

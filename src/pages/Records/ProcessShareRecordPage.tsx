@@ -235,12 +235,12 @@ export default function ProcessShareRecordPage() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface-subtle">
-      <header className="flex h-[84px] shrink-0 items-center justify-between gap-moaft-gap-s border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl">
-        <div className="grid size-[88px] shrink-0 place-items-center">
+      <header className="flex min-h-[84px] shrink-0 flex-wrap items-center justify-between gap-moaft-gap-s border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl py-moaft-padding-s sm:h-[84px] sm:flex-nowrap sm:py-0">
+        <div className="grid h-12 w-[88px] shrink-0 place-items-center sm:h-[88px]">
           <img src={masterLogo} alt="Moaft" />
         </div>
 
-        <div className="flex items-center gap-moaft-gap-l">
+        <div className="flex flex-wrap items-center gap-x-moaft-gap-l gap-y-moaft-gap-xs sm:flex-nowrap">
           <TextButton label="다른 노하우 보기" onClick={() => navigate("/discover")} />
           <ActionButton label="로그인하고 저장하기" href="/login" />
         </div>
@@ -392,7 +392,6 @@ export default function ProcessShareRecordPage() {
                                 : finalStep?.image || aiResultPlaceholder
                           }
                           alt={`${record.title} 최종 결과물`}
-                          className="[&>img]:object-cover"
                         />
                       )}
                     </div>

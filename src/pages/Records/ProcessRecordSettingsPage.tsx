@@ -661,6 +661,7 @@ export default function ProcessRecordSettingsPage() {
                           .findIndex((step) => step.id === selectedStep.id) + 1
                   }
                   models={selectedStep.isFinal ? [] : selectedStep.tool}
+                  wrapModels
                 />
               ) : (
                 <p className="typo-ko-body-regular text-fg-neutral-description">

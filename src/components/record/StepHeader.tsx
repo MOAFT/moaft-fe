@@ -12,6 +12,7 @@ type StepHeaderProps = {
   stepNumber?: number; // 읽기용 모드(mode="view")에서 표시할 단계 번호
   showNumber?: boolean; // 읽기용 모드에서 단계 번호를 표시할지. 표시하면 stepNumber를 전달해야 함
   models: string[]; // 사용한 모델 태그 목록
+  wrapModels?: boolean;
   checked?: boolean; // 기록 체크박스 선택 상태
   checkboxLabel?: string;
   onCheckedChange?: (checked: boolean) => void; // 체크 상태 변경 시 호출
@@ -31,6 +32,7 @@ export default function StepHeader({
   stepNumber,
   showNumber = true,
   models,
+  wrapModels = false,
   checked,
   onCheckedChange,
   className = "",
@@ -108,14 +110,16 @@ export default function StepHeader({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-moaft-gap-xs">
+          <div className={`flex items-center gap-moaft-gap-xs ${wrapModels ? "min-w-0 max-w-1/2 flex-wrap justify-end" : "shrink-0"}`}>
             {models.map((model) => (
               <TagChip
                 key={model}
                 label={model}
                 style="neutral"
                 removeButton={false}
-                className="!h-7"
+                className={wrapModels
+                  ? "min-h-7 max-w-full !h-auto !whitespace-normal [overflow-wrap:anywhere]"
+                  : "!h-7"}
               />
             ))}
           </div>

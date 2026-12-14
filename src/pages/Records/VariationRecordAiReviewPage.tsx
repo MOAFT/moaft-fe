@@ -93,6 +93,7 @@ export default function VariationRecordAiReviewPage() {
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+  const [previousSaveFailed, setPreviousSaveFailed] = useState(false);
 
   // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
   // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
@@ -151,8 +152,12 @@ export default function VariationRecordAiReviewPage() {
   };
 
   const handlePrevious = async () => {
-    if (draftId && !(await saveNow())) return;
-    navigate(ROUTES.variation.input);
+    setPreviousSaveFailed(false);
+    if (draftId && !(await saveNow())) {
+      setPreviousSaveFailed(true);
+      return;
+    }
+    navigate(draftId ? ROUTES.variation.inputWithDraft(draftId) : ROUTES.variation.input);
   };
 
   // 선택한 베리에이션만 내용 편집 화면으로 넘김
@@ -263,6 +268,12 @@ export default function VariationRecordAiReviewPage() {
             {checkedCount < MIN_VARIATIONS && (
               <p role="status" className="px-moaft-padding-xl typo-ko-label-2-regular text-fg-neutral-description">
                 결과물을 2개 이상 선택해주세요.
+              </p>
+            )}
+
+            {previousSaveFailed && (
+              <p role="alert" className="px-moaft-padding-xl typo-ko-label-2-regular text-fg-system-strong">
+                선택 내용을 저장하지 못했어요. 이전 버튼을 눌러 다시 시도해주세요.
               </p>
             )}
 

@@ -516,7 +516,7 @@ export default function ProcessRecordViewPage() {
                     models={selectedStep.tool}
                   />
 
-                  <div className="mt-10 grid grid-cols-[minmax(0,1fr)_420px] gap-moaft-gap-l">
+                  <div className="mt-10 grid grid-cols-1 gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]">
                     <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                       <h3 className="typo-ko-label-1-regular text-fg-neutral-description">
                         {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
