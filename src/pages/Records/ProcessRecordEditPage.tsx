@@ -54,6 +54,30 @@ type EditableStep = ProcessStep & {
   isFinal?: boolean;
 };
 
+function getResetComparisonSteps(steps: EditableStep[], ignoreEmptySteps: boolean) {
+  return steps.flatMap((step) => {
+    const promptCards = step.promptCards
+      .map(({ type, description, prompt }) => ({ type, description, prompt: prompt ?? "" }))
+      .filter((card) => !ignoreEmptySteps || card.description.trim() || card.prompt.trim());
+    if (
+      ignoreEmptySteps && !step.isFinal && !step.title.trim() &&
+      !step.tool.length && !step.image && !step.file && !promptCards.length
+    ) return [];
+
+    const { file } = step;
+    return [{
+      id: step.id,
+      title: step.title,
+      tool: step.tool,
+      image: file ? "" : step.image,
+      file: file ? [file.name, file.size, file.type, file.lastModified] : null,
+      finalResultText: step.finalResultText ?? "",
+      finalResultUrl: step.finalResultUrl ?? "",
+      promptCards,
+    }];
+  });
+}
+
 type SavedEditDraft = {
   draftTitle?: string;
   title: string;
@@ -759,55 +783,56 @@ export default function ProcessRecordEditPage() {
     setIsPromptMenuOpen(false);
   };
 
-  const handleReset = () => {
-    setTitle(
-      originalInput?.title ??
-        (originalInput ? "" : (restoredDraft?.title ?? "")),
-    );
-    setType(originalInput?.type ?? restoredDraft?.type ?? "");
-    setCategory(
-      originalInput
-        ? (originalInput.category ?? "")
-        : (restoredDraft?.category ?? ""),
-    );
-    setHashtags(
-      originalInput
-        ? (originalInput.hashtags ?? [])
-        : (restoredDraft?.hashtags ?? []),
-    );
-    setHasAttemptedNext(false);
-    setFileUploadError("");
-    const restoredResult = restoredDraft?.steps.find((step) => step.isFinal);
-    const baselineResult: EditableStep = {
+  const resetTitle = originalInput?.title ??
+    (originalInput ? "" : (restoredDraft?.title ?? ""));
+  const resetType = originalInput?.type ?? restoredDraft?.type ?? "";
+  const resetCategory = originalInput
+    ? (originalInput.category ?? "")
+    : (restoredDraft?.category ?? "");
+  const resetHashtags = originalInput
+    ? (originalInput.hashtags ?? [])
+    : (restoredDraft?.hashtags ?? []);
+  const hasOriginalResult = Boolean(
+    originalInput &&
+    (originalInput.finalResultFile ||
+      originalInput.finalResultText !== undefined ||
+      originalInput.finalResultUrl !== undefined),
+  );
+  const resetFinalStep: EditableStep = hasOriginalResult
+    ? {
+        id: "final",
+        title: "최종 결과물",
+        tool: [],
+        image: "",
+        promptCards: [],
+        isFinal: true,
+        file: originalInput?.finalResultFile,
+        finalResultText: originalInput?.finalResultText,
+        finalResultUrl: originalInput?.finalResultUrl,
+      }
+    : (restoredDraft?.steps.find((step) => step.isFinal) ?? {
       id: "final",
       title: "최종 결과물",
       tool: [],
       image: "",
       promptCards: [],
       isFinal: true,
-    };
-    const hasOriginalResult =
-      originalInput &&
-      (originalInput.finalResultFile ||
-        originalInput.finalResultText !== undefined ||
-        originalInput.finalResultUrl !== undefined);
-    if (hasOriginalResult) {
-      const file = originalInput.finalResultFile;
-      const image = file
-        ? initialFinalResultPreviewRef.current || URL.createObjectURL(file)
-        : "";
-      if (image) previewUrlsRef.current.add(image);
-      Object.assign(baselineResult, {
-        image,
-        file,
-        finalResultText: originalInput.finalResultText,
-        finalResultUrl: originalInput.finalResultUrl,
-      });
+    });
+
+  const handleReset = () => {
+    setTitle(resetTitle);
+    setType(resetType);
+    setCategory(resetCategory);
+    setHashtags(resetHashtags);
+    setHasAttemptedNext(false);
+    setFileUploadError("");
+    let result = resetFinalStep;
+    if (hasOriginalResult && result.file) {
+      const image = initialFinalResultPreviewRef.current || URL.createObjectURL(result.file);
+      previewUrlsRef.current.add(image);
+      result = { ...result, image };
     }
-    setSteps([
-      hasOriginalResult ? baselineResult : (restoredResult ?? baselineResult),
-      ...editableSteps,
-    ]);
+    setSteps([result, ...editableSteps]);
     setSelectedStepId(editableSteps[0]?.id ?? "final");
   };
 
@@ -866,6 +891,15 @@ export default function ProcessRecordEditPage() {
 
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
   const isCreationEdit = location.pathname === ROUTES.process.edit;
+  const isManual = originalInput?.method === "manual";
+  const showReset = isCreationEdit && isDraftReady && (
+    (isManual ? title.trim() : title) !== resetTitle ||
+    type !== resetType ||
+    category !== resetCategory ||
+    JSON.stringify(hashtags) !== JSON.stringify(resetHashtags) ||
+    JSON.stringify(getResetComparisonSteps(steps, isManual)) !==
+      JSON.stringify(getResetComparisonSteps([resetFinalStep, ...editableSteps], isManual))
+  );
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
@@ -914,7 +948,7 @@ export default function ProcessRecordEditPage() {
                     단계별로 작업 내용을 정리해주세요
                   </p>
                 </div>
-                {isCreationEdit && (
+                {showReset && (
                   <div className="shrink-0 [&_button>span:first-child]:text-fg-neutral-caption">
                     <TextButton
                       label="초기화"
