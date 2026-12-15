@@ -25,6 +25,7 @@ import TagChip from "../../components/ui/TagChip";
 import TextArea from "../../components/ui/TextArea";
 import TextField from "../../components/ui/TextField";
 import TextButton from "../../components/ui/TextButton";
+import iconReset from "../../assets/icons/IconReset.svg";
 import StepHeader from "../../components/record/StepHeader";
 import StepListItem from "../../components/record/StepListItem";
 import Menu from "../../components/ui/Menu";
@@ -864,7 +865,7 @@ export default function ProcessRecordEditPage() {
   };
 
   // ===== 화면 렌더링: 기본정보/단계 편집, 결과물/프롬프트, 등록 모달 =====
-  const showPrevious = location.pathname === ROUTES.process.edit && isFormValid;
+  const isCreationEdit = location.pathname === ROUTES.process.edit;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
@@ -904,13 +905,24 @@ export default function ProcessRecordEditPage() {
                 });
               }}
             >
-              <div className="flex flex-col gap-moaft-gap-s">
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                  전체 편집
-                </h2>
-                <p className="typo-ko-body-regular text-fg-neutral-weak">
-                  단계별로 작업 내용을 정리해주세요
-                </p>
+              <div className="flex items-start justify-between gap-moaft-gap-s">
+                <div className="flex flex-col gap-moaft-gap-s">
+                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                    전체 편집
+                  </h2>
+                  <p className="typo-ko-body-regular text-fg-neutral-weak">
+                    단계별로 작업 내용을 정리해주세요
+                  </p>
+                </div>
+                {isCreationEdit && (
+                  <div className="shrink-0 [&_button>span:first-child]:text-fg-neutral-caption">
+                    <TextButton
+                      label="초기화"
+                      trailingIcon={<img src={iconReset} alt="" />}
+                      onClick={handleReset}
+                    />
+                  </div>
+                )}
               </div>
 
               <section className="mt-[40px] flex flex-col gap-[24px]">
@@ -1121,10 +1133,10 @@ export default function ProcessRecordEditPage() {
 
               <div className="flex gap-moaft-gap-s">
                 <ActionButton
-                  label={showPrevious ? "이전" : "초기화"}
+                  label={isCreationEdit ? "이전" : "초기화"}
                   variant="tertiary"
                   fullWidth
-                  onClick={showPrevious ? handleBackToOrganize : handleReset}
+                  onClick={isCreationEdit ? handleBackToOrganize : handleReset}
                 />
                 <ActionButton
                   label="다음"

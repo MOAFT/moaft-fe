@@ -114,8 +114,7 @@ function SortableVariation({
 export default function VariationRecordEditPage() {
   const navigate = useNavigate();
   const [draftId] = useState(getActiveVariationDraftId);
-  // 화면에 들어왔을 때의 편집 값. [초기화]를 누르면 이 값으로 되돌림
-  const [initialEdit, setInitialEdit] = useState<VariationEditState | null>(null);
+  const [isManualMode, setIsManualMode] = useState(false);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
     "loading",
   );
@@ -167,7 +166,7 @@ export default function VariationRecordEditPage() {
           setLoadState("empty");
           return;
         }
-        setInitialEdit(edit);
+        setIsManualMode(draft?.inputState?.organizeMode === "manual");
         applyEditState(edit);
         setLoadState("ready");
       })
@@ -267,8 +266,12 @@ export default function VariationRecordEditPage() {
     }
   };
 
-  const handleReset = () => {
-    if (initialEdit) applyEditState(initialEdit);
+  const handlePrevious = () => {
+    if (isManualMode) {
+      navigate(draftId ? ROUTES.variation.inputWithDraft(draftId) : ROUTES.variation.input);
+      return;
+    }
+    setIsBackToOrganizeOpen(true);
   };
 
   // 편집한 내용을 저장하고 설정 및 미리보기 화면으로 이동
@@ -520,10 +523,10 @@ export default function VariationRecordEditPage() {
 
             <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
               <ActionButton
-                label="초기화"
+                label="이전"
                 variant="tertiary"
                 fullWidth
-                onClick={handleReset}
+                onClick={handlePrevious}
               />
               <ActionButton
                 label="다음"

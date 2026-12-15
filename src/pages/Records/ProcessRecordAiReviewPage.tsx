@@ -194,6 +194,7 @@ export default function ProcessRecordAiReviewPage() {
     null,
   );
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
+  const [previousSaveFailed, setPreviousSaveFailed] = useState(false);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftReady, setIsDraftReady] = useState(false);
   const [draftLoadFailed, setDraftLoadFailed] = useState(false);
@@ -423,14 +424,16 @@ export default function ProcessRecordAiReviewPage() {
     });
   };
 
-  // 단계 순서와 후보 선택 상태를 초기값으로 되돌림
-  const handleReset = () => {
-    setSelectedStepId(INITIAL_STEP_ID);
-    setSelectedCandidateIndex(0);
-    setSelectedCandidateByStep({});
-    setSteps([...previewSteps]);
-    setActiveStepId(null);
-    setIsImagePreviewOpen(false);
+  const handlePrevious = async () => {
+    if (!draftId || !isDraftReady) return;
+    setPreviousSaveFailed(false);
+    try {
+      await persistReview(draftTitle.trim());
+      navigate(ROUTES.process.inputWithDraft(draftId));
+    } catch (error) {
+      console.error("분석 결과를 저장하지 못했어요.", error);
+      setPreviousSaveFailed(true);
+    }
   };
 
   // 기록 내용 편집 화면으로 이동하기 전에 후보 선택과 단계 순서를 저장
@@ -706,12 +709,18 @@ export default function ProcessRecordAiReviewPage() {
               </section>
             </div>
 
+            {previousSaveFailed && (
+              <p role="alert" className="px-moaft-padding-xl typo-ko-label-2-regular text-fg-system-strong">
+                선택 내용을 저장하지 못했어요. 이전 버튼을 눌러 다시 시도해주세요.
+              </p>
+            )}
             <div className="flex gap-moaft-gap-s bg-surface-light px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-m">
               <ActionButton
-                label="초기화"
+                label="이전"
                 variant="tertiary"
                 fullWidth
-                onClick={handleReset}
+                disabled={!draftId || !isDraftReady}
+                onClick={() => void handlePrevious()}
               />
 
               <ActionButton
