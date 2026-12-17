@@ -1,3 +1,4 @@
+import ProcessWorkDescription from "../../components/record/ProcessWorkDescription";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type {
@@ -47,6 +48,7 @@ type ProcessRecordSettingsState = ProcessRecordReviewState & {
   draftId?: string;
   draftTitle?: string;
   title: string;
+  workDescription?: string;
   type: string;
   category: string;
   hashtags: string[];
@@ -204,6 +206,7 @@ export default function ProcessRecordSettingsPage() {
                   "무제",
                 recordInfo: pageState.recordInfo,
                 title: pageState.title,
+                workDescription: pageState.workDescription,
                 type: pageState.type,
                 category: pageState.category,
                 hashtags: pageState.hashtags,
@@ -587,9 +590,11 @@ export default function ProcessRecordSettingsPage() {
                 )}
               </div>
 
-              <h1 className="mt-moaft-gap-s typo-ko-title-2-semibold text-fg-neutral-title">
+              <h1 className="mt-moaft-gap-s break-words typo-ko-title-2-semibold text-fg-neutral-title">
                 {pageState.title}
               </h1>
+
+              <ProcessWorkDescription value={pageState.workDescription} />
 
               <div className="mt-moaft-gap-l flex flex-wrap gap-moaft-gap-xs">
                 {pageState.hashtags.map((tag) => (

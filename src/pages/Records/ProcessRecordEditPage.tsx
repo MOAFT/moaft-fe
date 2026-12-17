@@ -44,6 +44,12 @@ import { ROUTES } from "../../routes";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
+const NAME_MAX_LENGTH = 30;
+
+function limitName(value: string) {
+  return value.slice(0, NAME_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 type EditableStep = ProcessStep & {
   tool: string[];
   image: string;
@@ -81,6 +87,7 @@ function getResetComparisonSteps(steps: EditableStep[], ignoreEmptySteps: boolea
 type SavedEditDraft = {
   draftTitle?: string;
   title: string;
+  workDescription?: string;
   type: string;
   category: string;
   hashtags: string[];
@@ -205,6 +212,7 @@ export default function ProcessRecordEditPage() {
   const routeState = location.state as
     | (ProcessRecordReviewState & {
         draftId?: string;
+        workDescription?: string;
         returnTo?: string;
       })
     | null;
@@ -222,6 +230,7 @@ export default function ProcessRecordEditPage() {
 
       return {
         ...step,
+        title: limitName(step.title),
         tool: step.tool,
         image: candidate?.image ?? "",
         promptCards: candidate?.promptCards ?? [],
@@ -237,7 +246,7 @@ export default function ProcessRecordEditPage() {
 
   const mockEditableSteps: EditableStep[] = MOCK_PROCESS_RECORD.steps
     .filter((s) => !s.isFinal)
-    .map((s) => ({ ...s, image: s.image ?? "", promptCards: s.promptCards ?? [] }));
+    .map((s) => ({ ...s, title: limitName(s.title), image: s.image ?? "", promptCards: s.promptCards ?? [] }));
 
   // 이전 화면에서 분석 단계가 전달되지 않은 경우 새 작업 단계 하나를 준비
   const editableSteps: EditableStep[] = useMock
@@ -268,8 +277,12 @@ export default function ProcessRecordEditPage() {
     () => editableSteps[0]?.id ?? "final",
   );
   const [title, setTitle] = useState(
-    useMock ? MOCK_PROCESS_RECORD.title : (routeState?.recordInfo?.title ?? ""),
+    limitName(useMock ? MOCK_PROCESS_RECORD.title : (routeState?.recordInfo?.title ?? "")),
   );
+  const [workDescription, setWorkDescription] = useState(routeState?.workDescription ?? "");
+  const [activeSection, setActiveSection] = useState<"info" | "steps">("info");
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const stepSectionRef = useRef<HTMLElement>(null);
   const [type, setType] = useState(
     useMock ? MOCK_PROCESS_RECORD.type : (routeState?.recordInfo?.type ?? ""),
   );
@@ -317,6 +330,7 @@ export default function ProcessRecordEditPage() {
         draftTitle: draftName.trim() || title.trim() || "무제",
         recordInfo: originalInput ?? current.recordInfo,
         title,
+        workDescription,
         type,
         category,
         hashtags,
@@ -328,6 +342,7 @@ export default function ProcessRecordEditPage() {
       draftId,
       originalInput,
       title,
+      workDescription,
       type,
       category,
       hashtags,
@@ -438,17 +453,20 @@ export default function ProcessRecordEditPage() {
         }
 
         const restoredSteps = data.steps.map((step) => {
-          if (!step.file) return step;
+          const restoredStep = { ...step, title: limitName(step.title) };
+          if (!step.file) return restoredStep;
 
           const image = URL.createObjectURL(step.file);
           previewUrlsRef.current.add(image);
 
-          return { ...step, image };
+          return { ...restoredStep, image };
         });
+        const restoredTitle = limitName(data.title);
 
-        setRestoredDraft({ ...data, steps: restoredSteps });
+        setRestoredDraft({ ...data, title: restoredTitle, steps: restoredSteps });
         setDraftTitle(data.draftTitle ?? "");
-        setTitle(data.title);
+        setTitle(restoredTitle);
+        setWorkDescription(data.workDescription ?? "");
         setType(data.type);
         setCategory(data.category);
         setHashtags(data.hashtags);
@@ -676,7 +694,7 @@ export default function ProcessRecordEditPage() {
         await updateRecordDraft(draftId, (current) => {
           if (current.isCompleted) return undefined;
           const next = { ...current };
-          for (const key of ["title", "type", "category", "hashtags", "steps", "selectedStepId"]) {
+          for (const key of ["title", "workDescription", "type", "category", "hashtags", "steps", "selectedStepId"]) {
             delete next[key];
           }
           return next;
@@ -783,8 +801,11 @@ export default function ProcessRecordEditPage() {
     setIsPromptMenuOpen(false);
   };
 
-  const resetTitle = originalInput?.title ??
-    (originalInput ? "" : (restoredDraft?.title ?? ""));
+  const resetTitle = limitName(originalInput?.title ??
+    (originalInput ? "" : (restoredDraft?.title ?? "")));
+  const resetWorkDescription = originalInput && location.pathname === ROUTES.process.edit
+    ? ""
+    : (restoredDraft?.workDescription ?? routeState?.workDescription ?? "");
   const resetType = originalInput?.type ?? restoredDraft?.type ?? "";
   const resetCategory = originalInput
     ? (originalInput.category ?? "")
@@ -821,6 +842,7 @@ export default function ProcessRecordEditPage() {
 
   const handleReset = () => {
     setTitle(resetTitle);
+    setWorkDescription(resetWorkDescription);
     setType(resetType);
     setCategory(resetCategory);
     setHashtags(resetHashtags);
@@ -881,6 +903,7 @@ export default function ProcessRecordEditPage() {
         recordInfo: originalInput,
         draftTitle: draftTitle.trim() || title.trim() || "무제",
         title,
+        workDescription,
         type,
         category,
         hashtags,
@@ -894,6 +917,7 @@ export default function ProcessRecordEditPage() {
   const isManual = originalInput?.method === "manual";
   const showReset = isCreationEdit && isDraftReady && (
     (isManual ? title.trim() : title) !== resetTitle ||
+    workDescription !== resetWorkDescription ||
     type !== resetType ||
     category !== resetCategory ||
     JSON.stringify(hashtags) !== JSON.stringify(resetHashtags) ||
@@ -930,15 +954,7 @@ export default function ProcessRecordEditPage() {
 
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
-            <div
-              className="min-h-0 flex-1 overflow-y-auto px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl"
-              onWheel={(event) => {
-                event.currentTarget.scrollBy({
-                  top: event.deltaY,
-                  behavior: "auto",
-                });
-              }}
-            >
+            <div className="shrink-0 bg-surface-light px-moaft-padding-xl pt-moaft-padding-xxl pb-moaft-padding-s">
               <div className="flex items-start justify-between gap-moaft-gap-s">
                 <div className="flex flex-col gap-moaft-gap-s">
                   <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
@@ -959,15 +975,64 @@ export default function ProcessRecordEditPage() {
                 )}
               </div>
 
-              <section className="mt-[40px] flex flex-col gap-[24px]">
+              <nav aria-label="편집 영역" className="mt-moaft-gap-m flex gap-moaft-gap-xs py-moaft-padding-xs">
+                {([
+                  ["info", "작업 정보"],
+                  ["steps", "단계 편집"],
+                ] as const).map(([section, label]) => (
+                  <button
+                    key={section}
+                    type="button"
+                    aria-pressed={activeSection === section}
+                    className={`h-10 rounded-moaft-full px-moaft-padding-l typo-ko-body-medium ${activeSection === section ? "bg-fill-tertiary-default text-fg-neutral-inverse" : "bg-surface-light text-fg-neutral-description"}`}
+                    onClick={() => {
+                      const container = sidebarScrollRef.current;
+                      const target = stepSectionRef.current;
+                      if (!container || !target) return;
+                      container.scrollTo({
+                        top: section === "info" ? 0 : container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - 40,
+                        behavior: "instant",
+                      });
+                      setActiveSection(section);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+
+            <div
+              ref={sidebarScrollRef}
+              data-lenis-prevent-wheel
+              className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-m"
+              onScroll={(event) => {
+                const target = stepSectionRef.current;
+                if (!target) return;
+                const container = event.currentTarget;
+                setActiveSection(container.scrollTop > 0 && target.getBoundingClientRect().top <= container.getBoundingClientRect().top + 41 ? "steps" : "info");
+              }}
+            >
+              <section className="flex flex-col gap-[24px]">
                 <TextField
                   id="record-title"
                   label="작업 제목"
                   value={title}
                   onChange={setTitle}
-                  maxLength={40}
+                  maxLength={NAME_MAX_LENGTH}
                   showCaption
                   errorMessage={titleError}
+                />
+
+                <TextArea
+                  id="work-description"
+                  label="작업 설명"
+                  placeholder="간략한 설명을 작성해보세요"
+                  value={workDescription}
+                  onChange={setWorkDescription}
+                  maxLength={200}
+                  showCaption={false}
+                  className="[&_textarea]:min-h-[160px] [&_label]:text-fg-neutral-description [&_span]:text-fg-neutral-caption"
                 />
 
                 <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-moaft-gap-s">
@@ -1038,123 +1103,124 @@ export default function ProcessRecordEditPage() {
                   </div>
                 </section>
 
-                <section className="mt-[40px] flex min-h-0 flex-1 flex-col gap-moaft-gap-m">
-                  <div className="flex items-center justify-between">
-                    <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
-                      제작 과정
-                    </h3>
-                    <span className="typo-ko-caption-regular text-fg-neutral-caption">
-                      {steps.filter((step) => !step.isFinal).length}/10
-                    </span>
+              </section>
+
+              <section ref={stepSectionRef} className="mt-[40px] flex min-h-full flex-col gap-moaft-gap-m">
+                <div className="flex items-center justify-between">
+                  <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
+                    제작 과정
+                  </h3>
+                  <span className="typo-ko-caption-regular text-fg-neutral-caption">
+                    {steps.filter((step) => !step.isFinal).length}/10
+                  </span>
+                </div>
+
+                <DragDropProvider
+                  key={steps.map((step) => step.id).join("-")}
+                  onDragStart={(event) => {
+                    const source = event.operation.source;
+                    if (!source) return;
+
+                    setActiveStepId(String(source.id));
+                  }}
+                  onDragEnd={(event) => {
+                    setActiveStepId(null);
+
+                    if (event.canceled) return;
+
+                    const { source } = event.operation;
+                    if (!isSortable(source)) return;
+
+                    const { initialIndex, index } = source;
+
+                    // 최종 결과물 단계는 이동할 수 없음
+                    if (
+                      initialIndex === index ||
+                      initialIndex === 0 ||
+                      index === 0
+                    ) {
+                      return;
+                    }
+
+                    setSteps((currentSteps) => {
+                      const movedStep = currentSteps[initialIndex];
+
+                      if (!movedStep) return currentSteps;
+
+                      const remainingSteps = currentSteps.filter(
+                        (_, stepIndex) => stepIndex !== initialIndex,
+                      );
+
+                      return [
+                        ...remainingSteps.slice(0, index),
+                        movedStep,
+                        ...remainingSteps.slice(index),
+                      ];
+                    });
+                  }}
+                >
+                  <div className="flex flex-col gap-moaft-gap-s">
+                    {steps.map((step, index) => (
+                      <SortableEditStep
+                        key={step.id}
+                        step={step}
+                        index={index}
+                        active={selectedStepId === step.id}
+                        showError={
+                          hasAttemptedNext &&
+                          !step.isFinal &&
+                          !step.title.trim()
+                        }
+                        onSelect={() => setSelectedStepId(step.id)}
+                        onDelete={() => handleDeleteStep(step.id)}
+                      />
+                    ))}
                   </div>
 
-                  <DragDropProvider
-                    key={steps.map((step) => step.id).join("-")}
-                    onDragStart={(event) => {
-                      const source = event.operation.source;
-                      if (!source) return;
-
-                      setActiveStepId(String(source.id));
-                    }}
-                    onDragEnd={(event) => {
-                      setActiveStepId(null);
-
-                      if (event.canceled) return;
-
-                      const { source } = event.operation;
-                      if (!isSortable(source)) return;
-
-                      const { initialIndex, index } = source;
-
-                      // 최종 결과물 단계는 이동할 수 없음
-                      if (
-                        initialIndex === index ||
-                        initialIndex === 0 ||
-                        index === 0
-                      ) {
-                        return;
-                      }
-
-                      setSteps((currentSteps) => {
-                        const movedStep = currentSteps[initialIndex];
-
-                        if (!movedStep) return currentSteps;
-
-                        const remainingSteps = currentSteps.filter(
-                          (_, stepIndex) => stepIndex !== initialIndex,
-                        );
-
-                        return [
-                          ...remainingSteps.slice(0, index),
-                          movedStep,
-                          ...remainingSteps.slice(index),
-                        ];
-                      });
+                  <DragOverlay
+                    dropAnimation={{
+                      duration: 180,
+                      easing: "ease-out",
                     }}
                   >
-                    <div className="flex flex-col gap-moaft-gap-s">
-                      {steps.map((step, index) => (
-                        <SortableEditStep
-                          key={step.id}
-                          step={step}
-                          index={index}
-                          active={selectedStepId === step.id}
-                          showError={
-                            hasAttemptedNext &&
-                            !step.isFinal &&
-                            !step.title.trim()
-                          }
-                          onSelect={() => setSelectedStepId(step.id)}
-                          onDelete={() => handleDeleteStep(step.id)}
-                        />
-                      ))}
-                    </div>
+                    {activeStep ? (
+                      <StepListItem
+                        className="w-[352px] shadow-lg"
+                        title={activeStep.title}
+                        status={activeStep.title.trim() ? "filled" : "empty"}
+                        description={
+                          activeStep.tool.join(", ") || "사용 도구"
+                        }
+                        active={selectedStepId === activeStep.id}
+                        final={Boolean(activeStep.isFinal)}
+                        stepNumber={steps.findIndex(
+                          (step) => step.id === activeStep.id,
+                        )}
+                        badge={false}
+                        showCheckmark={false}
+                        handle={false}
+                        type="edit"
+                        trailingAction={false}
+                      />
+                    ) : null}
+                  </DragOverlay>
+                </DragDropProvider>
 
-                    <DragOverlay
-                      dropAnimation={{
-                        duration: 180,
-                        easing: "ease-out",
-                      }}
-                    >
-                      {activeStep ? (
-                        <StepListItem
-                          className="w-[352px] shadow-lg"
-                          title={activeStep.title}
-                          status={activeStep.title.trim() ? "filled" : "empty"}
-                          description={
-                            activeStep.tool.join(", ") || "사용 도구"
-                          }
-                          active={selectedStepId === activeStep.id}
-                          final={Boolean(activeStep.isFinal)}
-                          stepNumber={steps.findIndex(
-                            (step) => step.id === activeStep.id,
-                          )}
-                          badge={false}
-                          showCheckmark={false}
-                          handle={false}
-                          type="edit"
-                          trailingAction={false}
-                        />
-                      ) : null}
-                    </DragOverlay>
-                  </DragDropProvider>
+                {processStepListError && (
+                  <p className="typo-ko-caption-regular text-fg-system-strong">
+                    {processStepListError}
+                  </p>
+                )}
 
-                  {processStepListError && (
-                    <p className="typo-ko-caption-regular text-fg-system-strong">
-                      {processStepListError}
-                    </p>
-                  )}
-
-                  <ActionButton
-                    label="단계 추가하기"
-                    variant="tertiary"
-                    fullWidth
-                    disabled={
-                      steps.filter((step) => !step.isFinal).length >= 10
-                    }
-                    onClick={handleAddStep}
-                  />
-                </section>
+                <ActionButton
+                  label="단계 추가하기"
+                  variant="tertiary"
+                  fullWidth
+                  disabled={
+                    steps.filter((step) => !step.isFinal).length >= 10
+                  }
+                  onClick={handleAddStep}
+                />
               </section>
             </div>
 
@@ -1212,7 +1278,7 @@ export default function ProcessRecordEditPage() {
                       label="단계 이름"
                       value={selectedStep.title}
                       onChange={handleStepTitleChange}
-                      maxLength={40}
+                      maxLength={NAME_MAX_LENGTH}
                       showCaption
                       errorMessage={selectedStepTitleError}
                     />
