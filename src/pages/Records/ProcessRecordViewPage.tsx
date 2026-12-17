@@ -1,3 +1,4 @@
+import ProcessWorkDescription from "../../components/record/ProcessWorkDescription";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -38,6 +39,7 @@ type RecordViewState = ProcessRecordReviewState & {
   draftId?: string;
   draftTitle?: string;
   title: string;
+  workDescription?: string;
   type: string;
   category: string;
   hashtags: string[];
@@ -152,6 +154,7 @@ export default function ProcessRecordViewPage() {
             settings?.draftTitle ??
             review?.draftTitle ??
             "제목 없는 기록",
+          workDescription: settings?.workDescription ?? data.workDescription,
           type: settings?.type ?? "",
           category: settings?.category ?? "",
           hashtags: settings?.hashtags ?? [],
@@ -369,6 +372,8 @@ export default function ProcessRecordViewPage() {
               <h2 className="mt-2 line-clamp-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
                 {record.title}
               </h2>
+
+              <ProcessWorkDescription value={record.workDescription} />
 
               <div className="mt-6 flex flex-wrap gap-x-moaft-gap-xs gap-y-moaft-gap-s">
                 {record.hashtags.map((tag, index) => (

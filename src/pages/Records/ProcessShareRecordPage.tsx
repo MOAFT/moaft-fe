@@ -1,3 +1,4 @@
+import ProcessWorkDescription from "../../components/record/ProcessWorkDescription";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -36,6 +37,7 @@ type SharedStep = ProcessStep & {
 
 type SharedRecord = ProcessRecordReviewState & {
   title: string;
+  workDescription?: string;
   type: string;
   category: string;
   hashtags: string[];
@@ -80,6 +82,7 @@ function toSharedRecord(data?: StoredShareDraft): SharedRecord | null {
       settings.draftTitle ??
       review?.draftTitle ??
       "제목 없는 기록",
+    workDescription: settings.workDescription ?? data.workDescription,
     type: settings.type ?? "",
     category: settings.category ?? "",
     hashtags: settings.hashtags ?? [],
@@ -274,6 +277,8 @@ export default function ProcessShareRecordPage() {
                 <h2 className="mt-2 line-clamp-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
                   {record.title}
                 </h2>
+
+                <ProcessWorkDescription value={record.workDescription} />
 
                 <div className="mt-6 flex flex-wrap gap-x-moaft-gap-xs gap-y-moaft-gap-s">
                   {record.hashtags.map((tag, index) => (

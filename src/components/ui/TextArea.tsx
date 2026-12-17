@@ -9,6 +9,7 @@ type TextAreaProps = {
   lang?: "ko" | "en"; // 입력값의 언어
   showLabel?: boolean; // 라벨 표시 여부
   showCaption?: boolean; // 보조 설명 표시 여부
+  maxLength?: number; // 선택적인 최대 입력 길이
   showCounter?: boolean; // 글자 수 표시 여부
   disabled?: boolean; // 비활성 상태 여부
   className?: string; // 바깥 영역에 추가할 클래스
@@ -25,6 +26,7 @@ export default function TextArea({
   lang = "ko",
   showLabel = true,
   showCaption = true,
+  maxLength,
   showCounter = true,
   disabled = false,
   className = "",
@@ -48,13 +50,17 @@ export default function TextArea({
       <textarea
         id={id}
         value={value}
+        maxLength={maxLength}
         placeholder={placeholder}
         disabled={disabled}
         aria-invalid={Boolean(errorMessage)}
         aria-describedby={
           showCaption && (errorMessage || caption) ? `${id}-caption` : undefined
         }
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          const nextValue = event.target.value;
+          onChange(maxLength === undefined ? nextValue : nextValue.slice(0, maxLength));
+        }}
         className={`min-h-[120px] max-h-[520px] w-full resize-none overflow-y-auto rounded-moaft-m border bg-surface-light p-moaft-padding-m ${
           lang === "ko" ? "typo-ko-body-regular" : "typo-eng-body-regular"
         } text-fg-neutral-title placeholder:typo-ko-label-2-regular placeholder:text-fg-neutral-caption focus:outline-none enabled:hover:not-focus:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)] ${
@@ -91,7 +97,7 @@ export default function TextArea({
                   : "text-fg-neutral-description"
               }`}
             >
-              {value.length}자
+              {maxLength === undefined ? `${value.length}자` : `${value.length}/${maxLength}`}
             </span>
           )}
         </div>
