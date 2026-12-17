@@ -369,7 +369,7 @@ export default function ProcessRecordViewPage() {
                 </span>
               </div>
 
-              <h2 className="mt-2 line-clamp-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
+              <h2 className="mt-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
                 {record.title}
               </h2>
 

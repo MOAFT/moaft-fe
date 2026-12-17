@@ -259,8 +259,8 @@ export default function ProcessShareRecordPage() {
 
       {record ? (
         <main className="flex min-h-0 flex-1 overflow-hidden">
-          <aside className="h-full min-h-0 w-[400px] shrink-0 overflow-hidden bg-surface-light">
-            <div className="flex h-full min-h-0 flex-col gap-10 px-6 py-8">
+          <aside data-lenis-prevent-wheel className="h-full min-h-0 w-[400px] shrink-0 overflow-y-auto overscroll-y-contain bg-surface-light">
+            <div className="flex min-h-full flex-col gap-10 px-6 py-8">
               <section className="shrink-0">
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="rounded-moaft-full bg-fill-tertiary-default px-2 py-1 typo-ko-caption-medium text-fg-neutral-inverse">
@@ -274,7 +274,7 @@ export default function ProcessShareRecordPage() {
                   </span>
                 </div>
 
-                <h2 className="mt-2 line-clamp-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
+                <h2 className="mt-2 break-words typo-ko-title-2-semibold text-fg-neutral-title">
                   {record.title}
                 </h2>
 
@@ -304,7 +304,7 @@ export default function ProcessShareRecordPage() {
                 />
               </section>
 
-              <section className="flex min-h-0 flex-1 flex-col">
+              <section className="flex flex-1 flex-col">
                 <div className="mb-6 flex shrink-0 items-center justify-between">
                   <div className="flex items-center gap-1">
                     <h3 className="typo-ko-heading-2-semibold text-fg-neutral-title">
@@ -319,13 +319,7 @@ export default function ProcessShareRecordPage() {
                   </span>
                 </div>
 
-                <div
-                  onWheel={(event) => {
-                    event.preventDefault();
-                    event.currentTarget.scrollTop += event.deltaY;
-                  }}
-                  className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain"
-                >
+                <div className="flex flex-col gap-2">
                   <StepListItem
                     title="최종 결과물"
                     description={tools.join(", ") || "사용 도구"}

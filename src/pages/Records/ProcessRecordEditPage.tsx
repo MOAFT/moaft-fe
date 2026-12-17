@@ -44,6 +44,12 @@ import { ROUTES } from "../../routes";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
+const NAME_MAX_LENGTH = 30;
+
+function limitName(value: string) {
+  return value.slice(0, NAME_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 type EditableStep = ProcessStep & {
   tool: string[];
   image: string;
@@ -224,6 +230,7 @@ export default function ProcessRecordEditPage() {
 
       return {
         ...step,
+        title: limitName(step.title),
         tool: step.tool,
         image: candidate?.image ?? "",
         promptCards: candidate?.promptCards ?? [],
@@ -239,7 +246,7 @@ export default function ProcessRecordEditPage() {
 
   const mockEditableSteps: EditableStep[] = MOCK_PROCESS_RECORD.steps
     .filter((s) => !s.isFinal)
-    .map((s) => ({ ...s, image: s.image ?? "", promptCards: s.promptCards ?? [] }));
+    .map((s) => ({ ...s, title: limitName(s.title), image: s.image ?? "", promptCards: s.promptCards ?? [] }));
 
   // 이전 화면에서 분석 단계가 전달되지 않은 경우 새 작업 단계 하나를 준비
   const editableSteps: EditableStep[] = useMock
@@ -270,7 +277,7 @@ export default function ProcessRecordEditPage() {
     () => editableSteps[0]?.id ?? "final",
   );
   const [title, setTitle] = useState(
-    useMock ? MOCK_PROCESS_RECORD.title : (routeState?.recordInfo?.title ?? ""),
+    limitName(useMock ? MOCK_PROCESS_RECORD.title : (routeState?.recordInfo?.title ?? "")),
   );
   const [workDescription, setWorkDescription] = useState(routeState?.workDescription ?? "");
   const [activeSection, setActiveSection] = useState<"info" | "steps">("info");
@@ -446,17 +453,19 @@ export default function ProcessRecordEditPage() {
         }
 
         const restoredSteps = data.steps.map((step) => {
-          if (!step.file) return step;
+          const restoredStep = { ...step, title: limitName(step.title) };
+          if (!step.file) return restoredStep;
 
           const image = URL.createObjectURL(step.file);
           previewUrlsRef.current.add(image);
 
-          return { ...step, image };
+          return { ...restoredStep, image };
         });
+        const restoredTitle = limitName(data.title);
 
-        setRestoredDraft({ ...data, steps: restoredSteps });
+        setRestoredDraft({ ...data, title: restoredTitle, steps: restoredSteps });
         setDraftTitle(data.draftTitle ?? "");
-        setTitle(data.title);
+        setTitle(restoredTitle);
         setWorkDescription(data.workDescription ?? "");
         setType(data.type);
         setCategory(data.category);
@@ -792,8 +801,8 @@ export default function ProcessRecordEditPage() {
     setIsPromptMenuOpen(false);
   };
 
-  const resetTitle = originalInput?.title ??
-    (originalInput ? "" : (restoredDraft?.title ?? ""));
+  const resetTitle = limitName(originalInput?.title ??
+    (originalInput ? "" : (restoredDraft?.title ?? "")));
   const resetWorkDescription = originalInput && location.pathname === ROUTES.process.edit
     ? ""
     : (restoredDraft?.workDescription ?? routeState?.workDescription ?? "");
@@ -1010,7 +1019,7 @@ export default function ProcessRecordEditPage() {
                   label="작업 제목"
                   value={title}
                   onChange={setTitle}
-                  maxLength={30}
+                  maxLength={NAME_MAX_LENGTH}
                   showCaption
                   errorMessage={titleError}
                 />
@@ -1269,7 +1278,7 @@ export default function ProcessRecordEditPage() {
                       label="단계 이름"
                       value={selectedStep.title}
                       onChange={handleStepTitleChange}
-                      maxLength={30}
+                      maxLength={NAME_MAX_LENGTH}
                       showCaption
                       errorMessage={selectedStepTitleError}
                     />

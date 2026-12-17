@@ -590,7 +590,7 @@ export default function ProcessRecordSettingsPage() {
                 )}
               </div>
 
-              <h1 className="mt-moaft-gap-s typo-ko-title-2-semibold text-fg-neutral-title">
+              <h1 className="mt-moaft-gap-s break-words typo-ko-title-2-semibold text-fg-neutral-title">
                 {pageState.title}
               </h1>
 
