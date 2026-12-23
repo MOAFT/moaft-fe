@@ -158,6 +158,7 @@ type SortableEditStepProps = {
   index: number;
   active: boolean;
   showError: boolean;
+  showEmptyMark: boolean;
   onSelect: () => void;
   onDelete: () => void;
 };
@@ -167,6 +168,7 @@ function SortableEditStep({
   index,
   active,
   showError,
+  showEmptyMark,
   onSelect,
   onDelete,
 }: SortableEditStepProps) {
@@ -192,6 +194,7 @@ function SortableEditStep({
       stepNumber={index}
       badge={false}
       showCheckmark={false}
+      showEmptyMark={showEmptyMark}
       handle={!isFinal}
       thumbnailSrc={
         step.file && !step.file.type.startsWith("image/")
@@ -303,6 +306,7 @@ export default function ProcessRecordEditPage() {
   const [draftTitle, setDraftTitle] = useState("");
   const [shouldLeaveAfterSave, setShouldLeaveAfterSave] = useState(false);
   const [hasAttemptedNext, setHasAttemptedNext] = useState(false);
+  const [checkedStepIds, setCheckedStepIds] = useState<Set<string>>(() => new Set());
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | null>(null);
   const [savedAtText, setSavedAtText] = useState("");
   const [isDraftReady, setIsDraftReady] = useState(false);
@@ -369,6 +373,22 @@ export default function ProcessRecordEditPage() {
   const hasPrompt = steps.some((step) =>
     step.promptCards.some((card) => card.prompt?.trim()),
   );
+
+  const markStepChecked = (id: string) => {
+    if (!id) return;
+    setCheckedStepIds((current) => current.has(id) ? current : new Set([...current, id]));
+  };
+
+  const showStepEmptyMark = (step: EditableStep) =>
+    !step.isFinal && checkedStepIds.has(step.id) &&
+    (!step.title.trim() || !hasPrompt || step.promptCards.some((card) =>
+      card.type === "prompt" ? !card.prompt?.trim() : !card.description.trim(),
+    ));
+
+  const selectStep = (id: string) => {
+    if (id !== selectedStepId) markStepChecked(selectedStepId);
+    setSelectedStepId(id);
+  };
 
   const isFormValid =
     Boolean(title.trim()) &&
@@ -538,6 +558,7 @@ export default function ProcessRecordEditPage() {
   }, [initialResultFile]);
 
   const handleStepTitleChange = (value: string) => {
+    markStepChecked(selectedStepId);
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === selectedStepId ? { ...step, title: value } : step,
@@ -546,6 +567,7 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleStepToolsChange = (value: string[]) => {
+    markStepChecked(selectedStepId);
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === selectedStepId ? { ...step, tool: value } : step,
@@ -580,6 +602,7 @@ export default function ProcessRecordEditPage() {
       );
     }
 
+    markStepChecked(selectedStepId);
     const previewUrl = URL.createObjectURL(file);
     previewUrlsRef.current.add(previewUrl);
     setFileUploadError("");
@@ -632,7 +655,7 @@ export default function ProcessRecordEditPage() {
     };
 
     setSteps((currentSteps) => [...currentSteps, newStep]);
-    setSelectedStepId(newStep.id);
+    selectStep(newStep.id);
   };
 
   const handleRequestExit = (
@@ -751,6 +774,7 @@ export default function ProcessRecordEditPage() {
     field: "description" | "prompt",
     value: string,
   ) => {
+    markStepChecked(selectedStepId);
     setSteps((currentSteps) =>
       currentSteps.map((step) => {
         if (step.id !== selectedStepId) return step;
@@ -766,6 +790,7 @@ export default function ProcessRecordEditPage() {
   };
 
   const handleDeletePromptCard = (cardId: string) => {
+    markStepChecked(selectedStepId);
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === selectedStepId
@@ -782,6 +807,7 @@ export default function ProcessRecordEditPage() {
 
   const handleAddPromptCard = (type: PromptCardData["type"]) => {
     if (!selectedStep) return;
+    markStepChecked(selectedStepId);
 
     const newCard: PromptCardData = {
       id: crypto.randomUUID(),
@@ -847,6 +873,7 @@ export default function ProcessRecordEditPage() {
     setCategory(resetCategory);
     setHashtags(resetHashtags);
     setHasAttemptedNext(false);
+    setCheckedStepIds(new Set());
     setFileUploadError("");
     let result = resetFinalStep;
     if (hasOriginalResult && result.file) {
@@ -863,6 +890,7 @@ export default function ProcessRecordEditPage() {
   const handleNext = async () => {
     if (!isDraftReady) return;
     setHasAttemptedNext(true);
+    setCheckedStepIds(new Set(processSteps.map((step) => step.id)));
 
     if (!isFormValid) {
       if (
@@ -1171,7 +1199,8 @@ export default function ProcessRecordEditPage() {
                           !step.isFinal &&
                           !step.title.trim()
                         }
-                        onSelect={() => setSelectedStepId(step.id)}
+                        showEmptyMark={showStepEmptyMark(step)}
+                        onSelect={() => selectStep(step.id)}
                         onDelete={() => handleDeleteStep(step.id)}
                       />
                     ))}
@@ -1198,6 +1227,7 @@ export default function ProcessRecordEditPage() {
                         )}
                         badge={false}
                         showCheckmark={false}
+                        showEmptyMark={showStepEmptyMark(activeStep)}
                         handle={false}
                         type="edit"
                         trailingAction={false}

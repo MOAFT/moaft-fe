@@ -27,7 +27,7 @@ export default function Tooltip({
       <span
         id={tooltipId}
         role="tooltip"
-        className={`pointer-events-none invisible absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-moaft-m bg-fill-layer-overlay px-moaft-padding-m py-moaft-padding-s typo-ko-label-2-semibold text-fg-neutral-inverse opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${placementClass}`}
+        className={`pointer-events-none invisible absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-moaft-m bg-fill-layer-overlay px-moaft-padding-m py-moaft-padding-s typo-ko-label-2-semibold text-fg-neutral-inverse opacity-0 transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${placementClass}`}
       >
         {label}
       </span>

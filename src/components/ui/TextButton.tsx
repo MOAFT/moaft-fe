@@ -32,7 +32,7 @@ export default function TextButton({
       onClick={onClick}
     >
       {/* 밑줄: 글자 줄 높이(20px) 맨 아래에 1px 선. hover하면 왼쪽에서 오른쪽으로 그려짐 */}
-      <span className="inline-block bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat transition-[background-size] duration-200 ease-out motion-reduce:transition-none group-enabled:group-hover:bg-[length:100%_1px]">
+      <span className="inline-block bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat transition-[background-size] duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-ease-out)] motion-reduce:transition-none group-enabled:group-hover:bg-[length:100%_1px]">
         {label}
       </span>
 

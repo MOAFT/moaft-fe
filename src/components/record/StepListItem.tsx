@@ -6,6 +6,7 @@ import IconButton from "../ui/IconButton";
 
 import iconCheckRound from "../../assets/icons/IconCheckRound.svg";
 import iconTrash from "../../assets/icons/IconTrash.svg";
+import iconEmptyMark from "../../assets/icons/IconEmptyMark.svg";
 
 type StepListItemProps = {
   title?: string;
@@ -21,6 +22,7 @@ type StepListItemProps = {
   badge?: boolean;
   badgeLabel?: string;
   showCheckmark?: boolean;
+  showEmptyMark?: boolean;
   checked?: boolean;
   handle?: boolean;
   trailingAction?: boolean;
@@ -47,6 +49,7 @@ export default function StepListItem({
   badge = true,
   badgeLabel = "후보 2개",
   showCheckmark = true,
+  showEmptyMark = false,
   checked = true,
   handle = true,
   trailingAction = true,
@@ -221,6 +224,10 @@ export default function StepListItem({
         <div className="flex min-w-0 flex-1 items-center gap-moaft-gap-xs">
           {content}
         </div>
+      )}
+
+      {isEdit && showEmptyMark && (
+        <img src={iconEmptyMark} alt="비어 있는 항목 있음" className="size-5 shrink-0" />
       )}
 
       {isEdit && trailingAction && (
