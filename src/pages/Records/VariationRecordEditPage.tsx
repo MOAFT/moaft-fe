@@ -247,7 +247,7 @@ export default function VariationRecordEditPage() {
 
   const showVariationEmptyMark = (variation: Variation) =>
     checkedVariationIds.has(variation.id) &&
-    (!variation.title.trim() || !(variation.file?.size || variation.imageSrc) || !variation.prompt.trim());
+    (!variation.title.trim() || !variation.file?.size || !variation.prompt.trim());
 
   const selectVariation = (id: string) => {
     if (id !== selectedVariationId) markVariationChecked(selectedVariationId);
