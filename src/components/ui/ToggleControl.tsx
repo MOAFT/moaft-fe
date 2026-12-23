@@ -43,10 +43,10 @@ export default function ToggleControl({
 
         <span
           aria-hidden="true"
-          className={`pointer-events-none inline-flex h-full w-full items-center rounded-moaft-full p-[2px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500 peer-focus-visible:ring-offset-2 ${trackColor} ${disabledOverlay}`}
+          className={`pointer-events-none inline-flex h-full w-full items-center rounded-moaft-full p-[2px] transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500 peer-focus-visible:ring-offset-2 ${trackColor} ${disabledOverlay}`}
         >
           <span
-            className={`h-7 w-7 rounded-moaft-full bg-fill-tertiary-inverse transition-transform ${thumbPosition}`}
+            className={`h-7 w-7 rounded-moaft-full bg-fill-tertiary-inverse transition-transform duration-[var(--motion-duration-normal)] ease-[var(--motion-easing-ease-out)] motion-reduce:transition-none ${thumbPosition}`}
           />
         </span>
       </span>

@@ -131,6 +131,7 @@ export default function RecordReferenceModal({
                         date={record.date}
                         thumbnailSrc={record.thumbnailSrc}
                         onClick={() => toggleSelect(record)}
+                        selection={{ selected: true, onToggle: () => toggleSelect(record) }}
                       />
                     ))}
                   </div>
@@ -177,8 +178,8 @@ export default function RecordReferenceModal({
                         title={record.title}
                         date={record.date}
                         thumbnailSrc={record.thumbnailSrc}
-                        state={selectedIds.includes(record.id) ? "hover" : "default"}
                         onClick={() => toggleSelect(record)}
+                        selection={{ selected: selectedIds.includes(record.id), onToggle: () => toggleSelect(record) }}
                       />
                     ))}
                   </div>

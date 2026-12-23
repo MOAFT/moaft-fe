@@ -193,10 +193,21 @@
   --spacing-moaft-padding-l: var(--moaft-unit-16);
   --spacing-moaft-padding-xl: var(--moaft-unit-24);
   --spacing-moaft-padding-xxl: var(--moaft-unit-32);
+  --spacing-moaft-padding-xxxl: var(--moaft-unit-40);
 
   /* Radius */
   --radius-moaft-s: var(--moaft-unit-4);
   --radius-moaft-m: var(--moaft-unit-8);
   --radius-moaft-l: var(--moaft-unit-12);
   --radius-moaft-full: var(--moaft-unit-99);
+}
+
+/* Semantic Motion */
+:root {
+  --motion-duration-fast: 150ms;
+  --motion-duration-normal: 300ms;
+  --motion-duration-slow: 450ms;
+  --motion-easing-linear: linear;
+  --motion-easing-standard: cubic-bezier(0.42, 0, 0.52, 0.96);
+  --motion-easing-ease-out: cubic-bezier(0, 0, 0.4, 1);
 }

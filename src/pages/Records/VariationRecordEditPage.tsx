@@ -76,6 +76,7 @@ type SortableVariationProps = {
   variation: Variation;
   index: number;
   active: boolean;
+  showEmptyMark: boolean;
   onSelect: () => void;
   onDelete?: () => void;
 };
@@ -84,6 +85,7 @@ function SortableVariation({
   variation,
   index,
   active,
+  showEmptyMark,
   onSelect,
   onDelete,
 }: SortableVariationProps) {
@@ -101,6 +103,7 @@ function SortableVariation({
       showNumber={false}
       badge={false}
       showCheckmark={false}
+      showEmptyMark={showEmptyMark}
       handle
       thumbnailSrc={getVariationImageSrc(variation) || aiResultPlaceholder}
       onClick={onSelect}
@@ -128,6 +131,7 @@ export default function VariationRecordEditPage() {
   const [resultInput, setResultInput] = useState<"text" | "link" | null>(null);
   const [fileError, setFileError] = useState("");
   const [showValidation, setShowValidation] = useState(false);
+  const [checkedVariationIds, setCheckedVariationIds] = useState<Set<string>>(() => new Set());
   const [isAdvancing, setIsAdvancing] = useState(false);
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
   // [기록 정리하기] 탭을 눌렀을 때 표시하는 확인 모달
@@ -236,7 +240,22 @@ export default function VariationRecordEditPage() {
   const activeVariation =
     variations.find((v) => v.id === activeVariationId) ?? null;
 
+  const markVariationChecked = (id: string) => {
+    if (!id) return;
+    setCheckedVariationIds((current) => current.has(id) ? current : new Set([...current, id]));
+  };
+
+  const showVariationEmptyMark = (variation: Variation) =>
+    checkedVariationIds.has(variation.id) &&
+    (!variation.title.trim() || !variation.file?.size || !variation.prompt.trim());
+
+  const selectVariation = (id: string) => {
+    if (id !== selectedVariationId) markVariationChecked(selectedVariationId);
+    setSelectedVariationId(id);
+  };
+
   const updateVariation = (id: string, updates: Partial<Variation>) => {
+    markVariationChecked(id);
     setVariations((prev) =>
       prev.map((v) => (v.id === id ? { ...v, ...updates } : v)),
     );
@@ -252,7 +271,7 @@ export default function VariationRecordEditPage() {
       prompt: "",
     };
     setVariations((prev) => [...prev, newVariation]);
-    setSelectedVariationId(newVariation.id);
+    selectVariation(newVariation.id);
   };
 
   const handleDeleteVariation = (id: string) => {
@@ -279,6 +298,7 @@ export default function VariationRecordEditPage() {
     const errors = getVariationValidationErrors({ title, type, category, variations });
     if (errors.length) {
       setShowValidation(true);
+      setCheckedVariationIds(new Set(variations.map((variation) => variation.id)));
       return;
     }
     if (!draftId || isAdvancing) return;
@@ -480,8 +500,9 @@ export default function VariationRecordEditPage() {
                         variation={variation}
                         index={index}
                         active={selectedVariationId === variation.id}
+                        showEmptyMark={showVariationEmptyMark(variation)}
                         onSelect={() => {
-                          setSelectedVariationId(variation.id);
+                          selectVariation(variation.id);
                           setFileError("");
                         }}
                         onDelete={variations.length > MIN_VARIATIONS ? () => handleDeleteVariation(variation.id) : undefined}
@@ -499,6 +520,7 @@ export default function VariationRecordEditPage() {
                         showNumber={false}
                         badge={false}
                         showCheckmark={false}
+                        showEmptyMark={showVariationEmptyMark(activeVariation)}
                         handle={false}
                         type="edit"
                         trailingAction={false}

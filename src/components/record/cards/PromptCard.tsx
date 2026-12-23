@@ -204,7 +204,7 @@ export default function PromptCard({
       </div>
 
       {mode === "edit" && trailingAction && (
-        <div className="flex w-full justify-end opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <div className="flex w-full justify-end opacity-0 transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100">
           <TextButton
             label="삭제"
             trailingIcon={<img src={iconTrash} alt="" aria-hidden="true" />}

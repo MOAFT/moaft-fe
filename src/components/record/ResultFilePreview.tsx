@@ -186,7 +186,7 @@ export default function ResultFilePreview({
 
   // 파일 변경 버튼·대표 체크박스·오버레이는 마우스를 올리거나 키보드로 포커스했을 때만 표시
   const hoverOnlyClass =
-    "opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100";
+    "opacity-0 transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100";
 
   // 조작할 버튼이 있을 때 마우스를 올리면 결과물 위에 어두운 오버레이를 깜
   const hoverOverlay =
