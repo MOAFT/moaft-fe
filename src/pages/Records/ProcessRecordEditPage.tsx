@@ -988,7 +988,7 @@ export default function ProcessRecordEditPage() {
                   <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                     전체 편집
                   </h2>
-                  <p className="typo-ko-body-regular text-fg-neutral-weak">
+                  <p className="typo-ko-body-regular text-fg-neutral-caption">
                     단계별로 작업 내용을 정리해주세요
                   </p>
                 </div>

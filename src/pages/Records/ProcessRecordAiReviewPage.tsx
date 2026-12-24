@@ -592,7 +592,7 @@ export default function ProcessRecordAiReviewPage() {
                   AI 분석 결과
                 </h2>
 
-                <p className="typo-ko-body-regular text-fg-neutral-weak">
+                <p className="typo-ko-body-regular text-fg-neutral-caption">
                   편집 화면에 가져갈 가장 적합한 결과를 선택해주세요
                 </p>
               </div>
