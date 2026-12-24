@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type UIEvent,
 } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -36,7 +37,8 @@ import iconText from "../../assets/icons/IconText.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
-import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
+import iconClose from "../../assets/icons/IconClose.svg";
+import filePreviewPlaceholder from "../../assets/records/file-preview-placeholder.png";
 import problemVisual from "../../assets/landing/problem-visual.png";
 import { ROUTES } from "../../routes";
 
@@ -64,6 +66,12 @@ type SavedInputDraft = {
   resultFiles?: Array<Pick<ResultFile, "id" | "file">>;
 };
 type AnalysisStatus = "idle" | "processing" | "failed" | "completed";
+
+const materialIcons = { text: iconText, link: iconLink, image: iconFile };
+const methodDescriptions = {
+  ai: "AI와의 대화기록 또는 기존 기록을 분석해서 여러 결과물을 모아드려요",
+  manual: "직접 결과물과 프롬프트를 대조해 입력해요",
+};
 
 const getRecordTypeFromFile = (file: File) => {
   if (file.type.startsWith("image/")) return "이미지";
@@ -145,6 +153,26 @@ export default function ProcessRecordInputPage() {
   const resultPreviewUrlsRef = useRef<Set<string>>(new Set());
   const resultThumbnailRequestRef = useRef<string | null>(null);
   const userChangedResultFileRef = useRef(false);
+  const scrollThumbRef = useRef<HTMLDivElement>(null);
+  const hideScrollThumbTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(hideScrollThumbTimer.current), []);
+
+  const handleScroll = (event: UIEvent<HTMLElement>) => {
+    const thumb = scrollThumbRef.current;
+    const { clientHeight, scrollHeight, scrollTop } = event.currentTarget;
+    if (!thumb || scrollHeight <= clientHeight) return;
+
+    const height = Math.max(24, (clientHeight * clientHeight) / scrollHeight);
+    const progress = Math.max(0, Math.min(1, scrollTop / (scrollHeight - clientHeight)));
+    thumb.style.height = `${height}px`;
+    thumb.style.bottom = `${(1 - progress) * (clientHeight - height)}px`;
+    thumb.style.opacity = "1";
+    window.clearTimeout(hideScrollThumbTimer.current);
+    hideScrollThumbTimer.current = window.setTimeout(() => {
+      thumb.style.opacity = "0";
+    }, 500);
+  };
 
   // 브라우저가 만든 결과물 미리보기 주소는 더 이상 쓰지 않을 때 해제
   useEffect(() => {
@@ -177,15 +205,15 @@ export default function ProcessRecordInputPage() {
 
         const restoredResultFiles = await Promise.all(
           (data.resultFiles ?? []).map(async ({ id, file }) => {
-            let previewSrc = iconFile;
+            let previewSrc = filePreviewPlaceholder;
 
             if (file.type.startsWith("image/")) {
               previewSrc = URL.createObjectURL(file);
             } else if (file.type.startsWith("video/")) {
-              previewSrc = await createVideoThumbnail(file, iconFile);
+              previewSrc = await createVideoThumbnail(file, filePreviewPlaceholder);
             }
 
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePreviewPlaceholder) {
               resultPreviewUrlsRef.current.add(previewSrc);
             }
 
@@ -195,7 +223,7 @@ export default function ProcessRecordInputPage() {
 
         if (cancelled) {
           restoredResultFiles.forEach(({ previewSrc }) => {
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePreviewPlaceholder) {
               URL.revokeObjectURL(previewSrc);
               resultPreviewUrlsRef.current.delete(previewSrc);
             }
@@ -205,7 +233,7 @@ export default function ProcessRecordInputPage() {
 
         if (userChangedResultFileRef.current) {
           restoredResultFiles.forEach(({ previewSrc }) => {
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePreviewPlaceholder) {
               URL.revokeObjectURL(previewSrc);
               resultPreviewUrlsRef.current.delete(previewSrc);
             }
@@ -310,7 +338,7 @@ export default function ProcessRecordInputPage() {
 
     const previousFile = resultFiles[0];
 
-    if (previousFile && previousFile.previewSrc !== iconFile) {
+    if (previousFile && previousFile.previewSrc !== filePreviewPlaceholder) {
       URL.revokeObjectURL(previousFile.previewSrc);
       resultPreviewUrlsRef.current.delete(previousFile.previewSrc);
     }
@@ -318,28 +346,28 @@ export default function ProcessRecordInputPage() {
     const id = crypto.randomUUID();
     resultThumbnailRequestRef.current = id;
 
-    let previewSrc = iconFile;
+    let previewSrc = filePreviewPlaceholder;
     if (file.type.startsWith("image/")) {
       previewSrc = URL.createObjectURL(file);
     }
 
-    if (previewSrc !== iconFile) {
+    if (previewSrc !== filePreviewPlaceholder) {
       resultPreviewUrlsRef.current.add(previewSrc);
     }
 
     setResultFiles([{ id, file, previewSrc }]);
 
     if (file.type.startsWith("video/")) {
-      const videoThumbnail = await createVideoThumbnail(file, iconFile);
+      const videoThumbnail = await createVideoThumbnail(file, filePreviewPlaceholder);
 
       if (resultThumbnailRequestRef.current !== id) {
-        if (videoThumbnail !== iconFile) {
+        if (videoThumbnail !== filePreviewPlaceholder) {
           URL.revokeObjectURL(videoThumbnail);
         }
         return;
       }
 
-      if (videoThumbnail !== iconFile) {
+      if (videoThumbnail !== filePreviewPlaceholder) {
         resultPreviewUrlsRef.current.add(videoThumbnail);
         setResultFiles((current) =>
           current.map((item) =>
@@ -367,7 +395,7 @@ export default function ProcessRecordInputPage() {
       resultThumbnailRequestRef.current = null;
     }
 
-    if (removedFile && removedFile.previewSrc !== iconFile) {
+    if (removedFile && removedFile.previewSrc !== filePreviewPlaceholder) {
       URL.revokeObjectURL(removedFile.previewSrc);
       resultPreviewUrlsRef.current.delete(removedFile.previewSrc);
     }
@@ -768,7 +796,7 @@ export default function ProcessRecordInputPage() {
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-subtle">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* 헤더 액션 */}
         <Header
           className="shrink-0"
@@ -796,7 +824,8 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onScroll={handleScroll}
             onWheel={(event) => {
               event.currentTarget.scrollBy({
                 top: event.deltaY,
@@ -840,7 +869,7 @@ export default function ProcessRecordInputPage() {
                       <FilePreviewCard
                         fileName={resultText.trim().split("\n")[0]}
                         fileType="텍스트"
-                        previewSrc={iconText}
+                        previewSrc={filePreviewPlaceholder}
                         onRemove={handleRemoveTextResult}
                       />
                     )}
@@ -848,7 +877,7 @@ export default function ProcessRecordInputPage() {
                       <FilePreviewCard
                         fileName={resultUrl}
                         fileType="결과물 링크"
-                        previewSrc={iconLink}
+                        previewSrc={filePreviewPlaceholder}
                         onRemove={handleRemoveTextResult}
                       />
                     )}
@@ -875,9 +904,16 @@ export default function ProcessRecordInputPage() {
 
               {/* 정리 방식 선택 */}
               <section className="flex flex-col gap-moaft-gap-l">
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                  정리 방식
-                </h2>
+                <div className="flex flex-wrap items-center gap-moaft-gap-m">
+                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                    정리 방식
+                  </h2>
+                  {method && (
+                    <p className="typo-ko-label-2-regular text-fg-neutral-description">
+                      {methodDescriptions[method]}
+                    </p>
+                  )}
+                </div>
 
                 <div className="flex gap-moaft-gap-xs">
                   <FilterChip
@@ -903,11 +939,11 @@ export default function ProcessRecordInputPage() {
                 </div>
 
                 {method === "ai" && (
-                  <>
+                  <div className="flex w-[640px] max-w-full flex-col gap-moaft-gap-l">
                     {/* AI 분석용 작업 요약 */}
                     <TextField
                       id="work-summary"
-                      label="AI 분석용 작업 한 줄 요약 (선택)"
+                      label="AI 분석용 작업 한 줄 요약"
                       placeholder="무엇을 왜 만드셨나요?"
                       caption="작업 맥락을 알려주시면 분석 정확도를 높일 수 있어요"
                       value={workSummary}
@@ -1001,13 +1037,13 @@ export default function ProcessRecordInputPage() {
                               className="flex min-h-[58px] items-center gap-moaft-gap-s border-b border-border-neutral-default"
                             >
                               <img
-                                src={iconLink}
+                                src={materialIcons[material.type]}
                                 alt=""
                                 aria-hidden="true"
                                 className="size-5 shrink-0"
                               />
 
-                              <span className="min-w-0 truncate typo-ko-label-2-regular text-fg-neutral-title">
+                              <span className="min-w-0 truncate typo-ko-body-medium text-fg-neutral-title">
                                 {material.value}
                               </span>
 
@@ -1018,16 +1054,15 @@ export default function ProcessRecordInputPage() {
                               <button
                                 type="button"
                                 aria-label="자료 삭제"
-                                className="ml-auto flex size-8 shrink-0 items-center justify-center"
+                                className="ml-auto flex size-11 shrink-0 items-center justify-center"
                                 onClick={() =>
                                   handleRemoveMaterial(material.id)
                                 }
                               >
-                                <img
-                                  src={iconCloseDisabled}
-                                  alt=""
+                                <span
                                   aria-hidden="true"
-                                  className="size-6"
+                                  className="size-6 bg-fg-neutral-description"
+                                  style={{ mask: `url("${iconClose}") center / contain no-repeat` }}
                                 />
                               </button>
                             </li>
@@ -1035,7 +1070,7 @@ export default function ProcessRecordInputPage() {
                         </ul>
                       )}
                     </section>
-                  </>
+                  </div>
                 )}
               </section>
 
@@ -1053,6 +1088,14 @@ export default function ProcessRecordInputPage() {
           </main>
         )}
 
+        {analysisStatus === "idle" && (
+          <div
+            ref={scrollThumbRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 w-1 rounded-moaft-full bg-fg-neutral-caption opacity-0"
+          />
+        )}
+
         {analysisStatus === "processing" && (
           <main className="flex flex-1 flex-col items-center justify-center">
             <div className="flex flex-col items-center">
@@ -1065,7 +1108,7 @@ export default function ProcessRecordInputPage() {
               />
 
               <div className="mt-moaft-gap-l flex flex-col items-center gap-moaft-gap-xs">
-                <h2 className="typo-ko-body-medium text-fg-neutral-title">
+                <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
                   AI 분석 중
                   <span
                     aria-hidden="true"
@@ -1075,7 +1118,7 @@ export default function ProcessRecordInputPage() {
                   </span>
                 </h2>
 
-                <p className="typo-ko-caption-regular text-fg-neutral-description">
+                <p className="typo-ko-body-medium text-fg-neutral-description">
                   {analysisMessages[analysisMessageIndex]}
                 </p>
               </div>
