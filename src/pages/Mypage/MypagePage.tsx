@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Sidebar from "../../components/layout/Sidebar";
+import Header from "../../components/layout/Header";
 import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import FilterChip from "../../components/ui/FilterChip";
@@ -37,10 +38,7 @@ export default function MypagePage() {
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* 페이지 헤더 */}
-        <header className="flex h-[84px] shrink-0 items-center bg-surface-light px-moaft-padding-xxl">
-          <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">내 프로필</h1>
-        </header>
+        <Header type="mypage" title="내 프로필" />
 
         {/* 콘텐츠 영역: 그라데이션 배경, 고정 높이 */}
         <div
