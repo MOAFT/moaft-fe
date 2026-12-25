@@ -36,7 +36,6 @@ import iconText from "../../assets/icons/IconText.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
-import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
 import textPlaceholder from "../../assets/records/text_placeholder.png";
 import linkPlaceholder from "../../assets/records/link_placeholder.png";

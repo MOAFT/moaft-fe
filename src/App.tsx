@@ -17,6 +17,7 @@ import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
 import LibraryPlaceholderPage from "./pages/Placeholder/LibraryPlaceholderPage";
+import MypagePage from "./pages/Mypage/MypagePage";
 import { ROUTES } from "./routes";
 
 export default function App() {
@@ -67,7 +68,7 @@ export default function App() {
           path="/creators/:creatorId"
           element={<PlaceholderPage title="제작자 프로필" />}
         />
-        <Route path="/mypage" element={<PlaceholderPage title="마이페이지" />} />
+        <Route path="/mypage" element={<MypagePage />} />
         <Route path="/mypage/edit" element={<PlaceholderPage title="프로필 수정" />} />
         <Route
           path="/mypage/preview"
