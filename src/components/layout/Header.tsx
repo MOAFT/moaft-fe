@@ -8,7 +8,7 @@ import iconBack from "../../assets/icons/IconBack.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
-  type?: "record" | "explore";
+  type?: "record" | "explore" | "mypage" | "mypage-edit";
   title?: string;
   breadcrumbType?: "step1" | "step2" | "step3";
   onBackClick?: () => void;
@@ -39,6 +39,8 @@ export default function Header({
   className = "",
 }: HeaderProps) {
   const isRecord = type === "record";
+  const isMypage = type === "mypage";
+  const isMypageEdit = type === "mypage-edit";
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
 
   // 네트워크 연결이 끊기거나 복구되면 헤더의 상태 표시를 갱신
@@ -53,6 +55,47 @@ export default function Header({
       window.removeEventListener("offline", updateNetworkStatus);
     };
   }, []);
+
+  // mypage: 내 프로필 — 타이틀만, border 없음, 넓은 좌우 패딩 (node 6433:23127)
+  if (isMypage) {
+    return (
+      <header
+        className={`flex h-[84px] w-full shrink-0 items-center bg-surface-light px-moaft-padding-xxl py-moaft-padding-l ${className}`}
+      >
+        <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">{title}</h1>
+      </header>
+    );
+  }
+
+  // mypage-edit: 프로필 수정 — 뒤로가기 + 타이틀 + 저장하기 (node 6204:21985)
+  if (isMypageEdit) {
+    return (
+      <header
+        className={`flex h-[84px] w-full shrink-0 items-center justify-between border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl py-moaft-padding-l ${className}`}
+      >
+        <div className="flex items-center gap-moaft-gap-s">
+          {onBackClick && (
+            <IconButton
+              icon={<img src={iconBack} alt="" aria-hidden="true" />}
+              size="L"
+              variant="default"
+              ariaLabel="뒤로가기"
+              onClick={onBackClick}
+            />
+          )}
+          <h1 className="typo-ko-heading-2-bold text-fg-neutral-title">{title}</h1>
+        </div>
+        {onSaveClick && (
+          <TextButton
+            label="저장하기"
+            color="primary"
+            disabled={saveDisabled}
+            onClick={onSaveClick}
+          />
+        )}
+      </header>
+    );
+  }
 
   return (
     <header

@@ -17,6 +17,10 @@ import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
 import LibraryPlaceholderPage from "./pages/Placeholder/LibraryPlaceholderPage";
+import MypagePage from "./pages/Mypage/MypagePage";
+import MypageEditPage from "./pages/Mypage/MypageEditPage";
+import SettingsPage from "./pages/Settings/SettingsPage";
+import CreatorProfilePage from "./pages/Creators/CreatorProfilePage";
 import { ROUTES } from "./routes";
 
 export default function App() {
@@ -63,12 +67,9 @@ export default function App() {
         <Route path={ROUTES.variation.sharePattern} element={<VariationShareRecordPage />} />
 
         {/* ===== 제작자·마이페이지 ===== */}
-        <Route
-          path="/creators/:creatorId"
-          element={<PlaceholderPage title="제작자 프로필" />}
-        />
-        <Route path="/mypage" element={<PlaceholderPage title="마이페이지" />} />
-        <Route path="/mypage/edit" element={<PlaceholderPage title="프로필 수정" />} />
+        <Route path="/creators/:creatorId" element={<CreatorProfilePage />} />
+        <Route path="/mypage" element={<MypagePage />} />
+        <Route path="/mypage/edit" element={<MypageEditPage />} />
         <Route
           path="/mypage/preview"
           element={<PlaceholderPage title="프로필 미리보기" />}
@@ -81,7 +82,7 @@ export default function App() {
         {/* ===== 설정 ===== */}
         <Route
           path="/settings/login-info"
-          element={<PlaceholderPage title="로그인 정보" />}
+          element={<SettingsPage />}
         />
         <Route
           path="/settings/login-info/withdrawal"

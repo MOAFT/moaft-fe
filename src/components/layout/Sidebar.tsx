@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import SidebarItem from "./SidebarItem";
 import ProfileButton from "../ui/ProfileButton";
+import ProfileDropdownMenu from "./ProfileDropdownMenu";
 
 import homeIcon from "../../assets/icons/IconHome.svg";
 import folderIcon from "../../assets/icons/IconFolder.svg";
@@ -41,7 +42,6 @@ type SidebarProps = {
   onBrandClick?: () => void; // 브랜드 버튼 클릭 시 실행할 함수
   profileSrc: string; // 하단 프로필 이미지 주소
   profileAlt?: string; // 프로필 이미지 대체 텍스트
-  onProfileClick?: () => void; // 프로필 버튼 클릭 시 실행할 함수
   onItemNavigate?: (href: string) => void;
   className?: string; // 외부에서 전달할 추가 스타일
 };
@@ -52,11 +52,12 @@ export default function Sidebar({
   onBrandClick,
   profileSrc,
   profileAlt = "프로필 이미지",
-  onProfileClick,
   onItemNavigate,
   className = "",
 }: SidebarProps) {
   const { pathname } = useLocation();
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const closeDropdown = useCallback(() => setIsDropdownOpen(false), []);
 
   // 기본 메뉴 목록. 필요하면 items로 다른 메뉴를 전달할 수 있음
   const defaultItems: SidebarMenuItem[] = [
@@ -121,12 +122,13 @@ export default function Sidebar({
       </div>
 
       {/* 하단 프로필 버튼 */}
-      <div className="flex shrink-0 items-center justify-center">
+      <div className="relative flex shrink-0 items-center justify-center">
+        {isDropdownOpen && <ProfileDropdownMenu onClose={closeDropdown} />}
         <ProfileButton
           src={profileSrc}
           alt={profileAlt}
           size="S"
-          onClick={onProfileClick}
+          onClick={() => setIsDropdownOpen((prev) => !prev)}
         />
       </div>
     </aside>

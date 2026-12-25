@@ -324,7 +324,7 @@ export default function ProcessRecordViewPage() {
       <Sidebar
         profileSrc={masterSymbol}
         onBrandClick={() => navigate(ROUTES.home)}
-        onProfileClick={() => navigate("/mypage")}
+
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* [API 연결] 작성자 여부는 서버 응답으로 판단합니다. */}
