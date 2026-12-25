@@ -1,3 +1,5 @@
+import { forwardRef } from "react";
+
 import checkRoundIcon from "../../assets/icons/IconCheckRound.svg";
 
 type TextFieldProps = {
@@ -15,7 +17,7 @@ type TextFieldProps = {
   onChange: (value: string) => void; // 입력값 변경 시 부모 컴포넌트에 전달
 };
 
-export default function TextField({
+const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField({
   placeholder,
   caption,
   value,
@@ -28,7 +30,7 @@ export default function TextField({
   maxLength,
   trailingItem = false,
   onChange,
-}: TextFieldProps) {
+}, ref) {
   const showLimitMarker = showLabel && maxLength !== undefined;
   const hasCaptionContent = Boolean(
     errorMessage || caption || showLimitMarker,
@@ -49,13 +51,14 @@ export default function TextField({
 
       <div className="relative">
         <input
+          ref={ref}
           className={`h-[52px] w-full rounded-moaft-m border py-2 pl-3 ${
             trailingItem ? "pr-11" : "pr-3"
           } ${
             errorMessage
               ? "border-border-system-error focus:border-border-system-error"
               : "border-border-neutral-default focus:border-border-primary-default"
-          } bg-surface-light typo-ko-body-regular text-fg-neutral-title enabled:hover:not-focus:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)] placeholder:text-fg-neutral-caption disabled:placeholder:text-fg-neutral-weak focus:outline-none disabled:border-border-neutral-weak disabled:shadow-[inset_0_0_0_9999px_var(--color-fill-state-disabled)] disabled:text-fg-neutral-weak disabled:cursor-not-allowed`}
+          } bg-surface-light typo-ko-body-regular text-fg-neutral-title enabled:hover:not-focus:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)] placeholder:typo-ko-label-2-regular placeholder:text-fg-neutral-caption disabled:placeholder:text-fg-neutral-weak focus:outline-none disabled:border-border-neutral-weak disabled:shadow-[inset_0_0_0_9999px_var(--color-fill-state-disabled)] disabled:text-fg-neutral-weak disabled:cursor-not-allowed`}
           type="text"
           id={id}
           placeholder={placeholder}
@@ -112,4 +115,6 @@ export default function TextField({
       )}
     </div>
   );
-}
+});
+
+export default TextField;

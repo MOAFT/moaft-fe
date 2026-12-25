@@ -13,6 +13,14 @@ export const MOCK_MYPAGE_PROFILE = {
   profileFilled: true,
 };
 
+// [API 연결] 로그인한 사용자의 계정 정보로 교체합니다.
+export const MOCK_SETTINGS = {
+  loginMethod: "Google",
+  email: "moaft.wave@gmail.com",
+  joinDate: "2026.11.20",
+  handle: MOCK_MYPAGE_PROFILE.handle,
+};
+
 // [API 연결] 내 기록 목록 API로 교체합니다.
 export const MOCK_MYPAGE_RECORDS = [
   { id: "1", title: "공개 작업 타이틀", date: "2026.11.20", isPublic: true },
