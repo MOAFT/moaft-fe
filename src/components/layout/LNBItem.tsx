@@ -43,7 +43,7 @@ export default function LNBItem({
       {showIcon && (
         <span
           aria-hidden="true"
-          className="size-6 shrink-0 bg-border-primary-default"
+          className={`size-6 shrink-0 ${selected ? "bg-fg-primary-assistive" : "bg-border-primary-default"}`}
           style={{
             maskImage: `url("${iconCheckRound}")`,
             maskSize: "contain",

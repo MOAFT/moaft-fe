@@ -94,7 +94,7 @@ export default function TextField({
               className={`min-w-0 typo-ko-caption-regular ${
                 disabled
                   ? "text-fg-neutral-weak"
-                  : "text-fg-neutral-description"
+                  : "text-fg-neutral-caption"
               }`}
             >
               {caption}

@@ -58,11 +58,15 @@ export default function AutoSaveIndicator({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-end gap-moaft-gap-xs text-fg-neutral-caption"
+      className="flex shrink-0 items-center justify-end gap-moaft-gap-xs text-fg-neutral-weak"
       aria-live="polite"
     >
       {isOffline ? (
-        <img src={iconOffline} alt="" className="h-4 w-4 shrink-0" />
+        <span
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 bg-current"
+          style={{ mask: `url("${iconOffline}") center / contain no-repeat` }}
+        />
       ) : isSaving ? (
         <span className="h-4 w-4 shrink-0" aria-hidden="true">
           <Lottie
