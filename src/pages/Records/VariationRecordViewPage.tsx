@@ -145,7 +145,6 @@ export default function VariationRecordViewPage() {
       <Sidebar
         profileSrc={masterSymbol}
         onBrandClick={() => navigate(ROUTES.home)}
-        onProfileClick={() => navigate("/mypage")}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <RecordViewHeader
