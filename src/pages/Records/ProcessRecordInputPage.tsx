@@ -38,6 +38,9 @@ import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
 import iconCloseDisabled from "../../assets/icons/IconCloseDisabled.svg";
 import problemVisual from "../../assets/landing/problem-visual.png";
+import textPlaceholder from "../../assets/records/text_placeholder.png";
+import linkPlaceholder from "../../assets/records/link_placeholder.png";
+import filePlaceholder from "../../assets/records/file_placeholder.png";
 import { ROUTES } from "../../routes";
 
 // 작업 내용 입력 화면: 결과물, AI 분석 자료, 작업 방식을 입력
@@ -177,15 +180,15 @@ export default function ProcessRecordInputPage() {
 
         const restoredResultFiles = await Promise.all(
           (data.resultFiles ?? []).map(async ({ id, file }) => {
-            let previewSrc = iconFile;
+            let previewSrc = filePlaceholder;
 
             if (file.type.startsWith("image/")) {
               previewSrc = URL.createObjectURL(file);
             } else if (file.type.startsWith("video/")) {
-              previewSrc = await createVideoThumbnail(file, iconFile);
+              previewSrc = await createVideoThumbnail(file, filePlaceholder);
             }
 
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePlaceholder) {
               resultPreviewUrlsRef.current.add(previewSrc);
             }
 
@@ -195,7 +198,7 @@ export default function ProcessRecordInputPage() {
 
         if (cancelled) {
           restoredResultFiles.forEach(({ previewSrc }) => {
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePlaceholder) {
               URL.revokeObjectURL(previewSrc);
               resultPreviewUrlsRef.current.delete(previewSrc);
             }
@@ -205,7 +208,7 @@ export default function ProcessRecordInputPage() {
 
         if (userChangedResultFileRef.current) {
           restoredResultFiles.forEach(({ previewSrc }) => {
-            if (previewSrc !== iconFile) {
+            if (previewSrc !== filePlaceholder) {
               URL.revokeObjectURL(previewSrc);
               resultPreviewUrlsRef.current.delete(previewSrc);
             }
@@ -310,7 +313,7 @@ export default function ProcessRecordInputPage() {
 
     const previousFile = resultFiles[0];
 
-    if (previousFile && previousFile.previewSrc !== iconFile) {
+    if (previousFile && previousFile.previewSrc !== filePlaceholder) {
       URL.revokeObjectURL(previousFile.previewSrc);
       resultPreviewUrlsRef.current.delete(previousFile.previewSrc);
     }
@@ -318,28 +321,28 @@ export default function ProcessRecordInputPage() {
     const id = crypto.randomUUID();
     resultThumbnailRequestRef.current = id;
 
-    let previewSrc = iconFile;
+    let previewSrc = filePlaceholder;
     if (file.type.startsWith("image/")) {
       previewSrc = URL.createObjectURL(file);
     }
 
-    if (previewSrc !== iconFile) {
+    if (previewSrc !== filePlaceholder) {
       resultPreviewUrlsRef.current.add(previewSrc);
     }
 
     setResultFiles([{ id, file, previewSrc }]);
 
     if (file.type.startsWith("video/")) {
-      const videoThumbnail = await createVideoThumbnail(file, iconFile);
+      const videoThumbnail = await createVideoThumbnail(file, filePlaceholder);
 
       if (resultThumbnailRequestRef.current !== id) {
-        if (videoThumbnail !== iconFile) {
+        if (videoThumbnail !== filePlaceholder) {
           URL.revokeObjectURL(videoThumbnail);
         }
         return;
       }
 
-      if (videoThumbnail !== iconFile) {
+      if (videoThumbnail !== filePlaceholder) {
         resultPreviewUrlsRef.current.add(videoThumbnail);
         setResultFiles((current) =>
           current.map((item) =>
@@ -367,7 +370,7 @@ export default function ProcessRecordInputPage() {
       resultThumbnailRequestRef.current = null;
     }
 
-    if (removedFile && removedFile.previewSrc !== iconFile) {
+    if (removedFile && removedFile.previewSrc !== filePlaceholder) {
       URL.revokeObjectURL(removedFile.previewSrc);
       resultPreviewUrlsRef.current.delete(removedFile.previewSrc);
     }
@@ -840,7 +843,7 @@ export default function ProcessRecordInputPage() {
                       <FilePreviewCard
                         fileName={resultText.trim().split("\n")[0]}
                         fileType="텍스트"
-                        previewSrc={iconText}
+                        previewSrc={textPlaceholder}
                         onRemove={handleRemoveTextResult}
                       />
                     )}
@@ -848,7 +851,7 @@ export default function ProcessRecordInputPage() {
                       <FilePreviewCard
                         fileName={resultUrl}
                         fileType="결과물 링크"
-                        previewSrc={iconLink}
+                        previewSrc={linkPlaceholder}
                         onRemove={handleRemoveTextResult}
                       />
                     )}
@@ -994,45 +997,23 @@ export default function ProcessRecordInputPage() {
 
                       {/* 추가한 AI 자료 목록 */}
                       {aiMaterials.length > 0 && (
-                        <ul className="flex flex-col">
+                        <div className="flex flex-wrap gap-moaft-gap-s">
                           {aiMaterials.map((material) => (
-                            <li
+                            <FilePreviewCard
                               key={material.id}
-                              className="flex min-h-[58px] items-center gap-moaft-gap-s border-b border-border-neutral-default"
-                            >
-                              <img
-                                src={iconLink}
-                                alt=""
-                                aria-hidden="true"
-                                className="size-5 shrink-0"
-                              />
-
-                              <span className="min-w-0 truncate typo-ko-label-2-regular text-fg-neutral-title">
-                                {material.value}
-                              </span>
-
-                              <span className="shrink-0 typo-ko-caption-regular text-fg-neutral-weak">
-                                {getMaterialTypeLabel(material)}
-                              </span>
-
-                              <button
-                                type="button"
-                                aria-label="자료 삭제"
-                                className="ml-auto flex size-8 shrink-0 items-center justify-center"
-                                onClick={() =>
-                                  handleRemoveMaterial(material.id)
-                                }
-                              >
-                                <img
-                                  src={iconCloseDisabled}
-                                  alt=""
-                                  aria-hidden="true"
-                                  className="size-6"
-                                />
-                              </button>
-                            </li>
+                              fileName={material.value}
+                              fileType={getMaterialTypeLabel(material)}
+                              previewSrc={
+                                material.type === "text"
+                                  ? textPlaceholder
+                                  : material.type === "link"
+                                    ? linkPlaceholder
+                                    : filePlaceholder
+                              }
+                              onRemove={() => handleRemoveMaterial(material.id)}
+                            />
                           ))}
-                        </ul>
+                        </div>
                       )}
                     </section>
                   </>
