@@ -37,7 +37,6 @@ import iconText from "../../assets/icons/IconText.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
-import iconClose from "../../assets/icons/IconClose.svg";
 import textPlaceholder from "../../assets/records/text_placeholder.png";
 import linkPlaceholder from "../../assets/records/link_placeholder.png";
 import filePlaceholder from "../../assets/records/file_placeholder.png";
@@ -69,7 +68,6 @@ type SavedInputDraft = {
 };
 type AnalysisStatus = "idle" | "processing" | "failed" | "completed";
 
-const materialIcons = { text: iconText, link: iconLink, image: iconFile };
 const methodDescriptions = {
   ai: "AI와의 대화기록 또는 기존 기록을 분석해서 여러 결과물을 모아드려요",
   manual: "직접 결과물과 프롬프트를 대조해 입력해요",
