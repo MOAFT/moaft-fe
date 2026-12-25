@@ -40,9 +40,9 @@ export default function UploadZone({
     default:
       "bg-surface-light border-2 border-dashed border-border-neutral-default gap-moaft-gap-xs",
     active:
-      "bg-fill-primary-assistive border border-border-primary-default gap-moaft-gap-s",
+      "bg-fill-primary-assistive border border-border-primary-default gap-moaft-gap-xs",
     error:
-      "bg-surface-light border border-border-system-error gap-moaft-gap-s",
+      "bg-surface-light border border-border-system-error gap-moaft-gap-xs",
   };
 
   const isAcceptedFile = (file: File) => {

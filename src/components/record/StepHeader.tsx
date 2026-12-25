@@ -72,7 +72,7 @@ export default function StepHeader({
             </div>
 
             <p
-              className={`typo-ko-heading-1-semibold ${
+              className={`typo-ko-heading-2-semibold ${
                 isEmpty ? "text-fg-neutral-weak" : "text-fg-neutral-title"
               }`}
             >

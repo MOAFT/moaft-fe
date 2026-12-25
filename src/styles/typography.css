@@ -165,7 +165,7 @@
 
 /* Heading */
 @utility typo-eng-heading-1-bold {
-  @apply font-eng-brand text-moaft-24 font-moaft-bold leading-moaft-32 tracking-moaft-normal;
+  @apply font-eng-brand text-moaft-24 font-moaft-bold leading-moaft-32 tracking-moaft-tight;
   font-variation-settings: "opsz" 14, "wdth" 100;
 }
 
