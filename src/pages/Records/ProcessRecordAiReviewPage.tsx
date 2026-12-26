@@ -588,7 +588,7 @@ export default function ProcessRecordAiReviewPage() {
           <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
             <div className="flex min-h-0 flex-1 flex-col gap-moaft-gap-xl px-moaft-padding-xl pb-moaft-padding-xxl pt-moaft-padding-xxl">
               <div className="flex flex-col gap-moaft-gap-s">
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                <h2 className="typo-ko-headline-semibold text-fg-neutral-title">
                   AI 분석 결과
                 </h2>
 
@@ -779,7 +779,7 @@ export default function ProcessRecordAiReviewPage() {
 
             {/* 후보가 있을 때만 후보 정보와 결과물 표시 */}
             {selectedStep.isFinal ? (
-              <div className="flex w-full flex-col gap-[40px]">
+              <div className="flex w-full flex-col gap-moaft-gap-l">
                 <StepHeader mode="view" titleValue="최종 결과물" showNumber={false} models={[]} />
 
                 <section className="aspect-[976/581] w-full">
@@ -827,9 +827,9 @@ export default function ProcessRecordAiReviewPage() {
                   />
                 </div>
 
-                <div className="mt-moaft-gap-xl grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
+                <div className="mt-moaft-gap-l grid grid-cols-[minmax(0,1fr)_420px] items-start gap-moaft-gap-l">
                   <section className="flex h-[576px] min-w-0 flex-col gap-moaft-gap-m">
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                       단계별 결과물
                     </h3>
 
@@ -842,7 +842,7 @@ export default function ProcessRecordAiReviewPage() {
                   </section>
 
                   <section className="flex w-[420px] flex-col gap-moaft-gap-m">
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                       프롬프트 및 설명
                     </h3>
 

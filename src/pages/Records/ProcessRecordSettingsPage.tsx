@@ -623,7 +623,7 @@ export default function ProcessRecordSettingsPage() {
                 showAuthorDivider
               />
 
-              <section className="mt-moaft-gap-xl">
+              <section className="mt-moaft-gap-l">
                 <div className="mb-moaft-gap-l flex items-center justify-between">
                   <h2 className="typo-ko-body-semibold text-fg-neutral-title">
                     단계 확인
@@ -693,13 +693,13 @@ export default function ProcessRecordSettingsPage() {
               <div
                 className={
                   selectedStep.isFinal
-                    ? "mt-[40px] w-full"
-                    : "mt-[40px] grid items-start gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]"
+                    ? "mt-moaft-gap-l w-full"
+                    : "mt-moaft-gap-l grid items-start gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]"
                 }
               >
                 <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                   {!selectedStep.isFinal && (
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                       단계별 결과물
                     </h3>
                   )}
@@ -743,7 +743,7 @@ export default function ProcessRecordSettingsPage() {
 
                 {!selectedStep.isFinal && (
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
-                    <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                    <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                       프롬프트 및 설명
                     </h3>
 

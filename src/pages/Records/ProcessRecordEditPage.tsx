@@ -209,6 +209,51 @@ function SortableEditStep({
   );
 }
 
+function SortablePromptCard({
+  card,
+  index,
+  disabled,
+  onChange,
+  onDelete,
+}: {
+  card: PromptCardData;
+  index: number;
+  disabled: boolean;
+  onChange: (id: string, field: "description" | "prompt", value: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { ref: cardRef, isDropTarget, isDragSource } = useSortable({
+    id: card.id,
+    index,
+    disabled,
+  });
+
+  return (
+    <div
+      ref={disabled ? undefined : cardRef}
+      tabIndex={disabled ? undefined : 0}
+      aria-label={`${index + 1}번째 ${card.type === "prompt" ? "프롬프트" : "설명"} 카드`}
+      className={`${disabled ? "" : "cursor-grab active:cursor-grabbing"} ${
+        isDropTarget && !isDragSource
+          ? "rounded-moaft-m ring-2 ring-fg-primary-assistive"
+          : ""
+      }`}
+    >
+      <PromptCard
+        type={card.type}
+        mode="edit"
+        description={card.description}
+        prompt={card.prompt}
+        copyButton={false}
+        onDescriptionChange={(value) => onChange(card.id, "description", value)}
+        onPromptChange={(value) => onChange(card.id, "prompt", value)}
+        onDelete={() => onDelete(card.id)}
+        className="w-full max-w-none"
+      />
+    </div>
+  );
+}
+
 export default function ProcessRecordEditPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -985,7 +1030,7 @@ export default function ProcessRecordEditPage() {
             <div className="shrink-0 bg-surface-light px-moaft-padding-xl pt-moaft-padding-xxl pb-moaft-padding-s">
               <div className="flex items-start justify-between gap-moaft-gap-s">
                 <div className="flex flex-col gap-moaft-gap-s">
-                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                  <h2 className="typo-ko-headline-semibold text-fg-neutral-title">
                     전체 편집
                   </h2>
                   <p className="typo-ko-body-regular text-fg-neutral-caption">
@@ -1291,7 +1336,7 @@ export default function ProcessRecordEditPage() {
             {selectedStep ? (
               <>
                 {!selectedStep.isFinal && (
-                  <div className="mb-[40px] grid grid-cols-[280px_minmax(0,1fr)] gap-[12px]">
+                  <div className="mb-moaft-gap-l grid grid-cols-[280px_minmax(0,1fr)] gap-[12px]">
                     <Combobox
                       label="사용 도구"
                       placeholder="도구를 검색하거나 선택하세요"
@@ -1316,13 +1361,13 @@ export default function ProcessRecordEditPage() {
                 )}
 
                 {selectedStep.isFinal && (
-                  <StepHeader mode="view" titleValue="최종 결과물" showNumber={false} models={[]} className="mb-[40px]" />
+                  <StepHeader mode="view" titleValue="최종 결과물" showNumber={false} models={[]} className="mb-moaft-gap-l" />
                 )}
 
                 <div className={selectedStep.isFinal ? "w-full" : "grid grid-cols-[minmax(0,1fr)_500px] items-start gap-moaft-gap-l"}>
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     {!selectedStep.isFinal && (
-                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
+                      <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                         단계별 결과물
                       </h3>
                     )}
@@ -1410,33 +1455,54 @@ export default function ProcessRecordEditPage() {
 
                   {!selectedStep.isFinal && (
                     <section className="flex w-[500px] flex-col gap-moaft-gap-m">
-                      <h3 className="typo-ko-body-regular text-fg-neutral-description">
-                        프롬프트 및 설명
-                      </h3>
-                      <div className="flex flex-col gap-moaft-gap-m">
-                        {selectedStep.promptCards.map((card) => (
-                          <PromptCard
-                            key={card.id}
-                            type={card.type}
-                            mode="edit"
-                            description={card.description}
-                            prompt={card.prompt}
-                            copyButton={false}
-                            onDescriptionChange={(value) =>
-                              handlePromptCardChange(
-                                card.id,
-                                "description",
-                                value,
-                              )
-                            }
-                            onPromptChange={(value) =>
-                              handlePromptCardChange(card.id, "prompt", value)
-                            }
-                            onDelete={() => handleDeletePromptCard(card.id)}
-                            className="w-full max-w-none"
-                          />
-                        ))}
+                      <div className="flex items-center justify-between gap-moaft-gap-m">
+                        <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
+                          프롬프트 및 설명
+                        </h3>
+                        {selectedStep.promptCards.length > 1 && (
+                          <p className="typo-ko-label-2-regular text-fg-primary-assistive">
+                            드래그해서 순서를 바꿀 수 있어요
+                          </p>
+                        )}
                       </div>
+                      <DragDropProvider
+                        key={selectedStep.id}
+                        // 높이가 다른 카드도 드롭할 때까지 각자의 위치를 유지한다.
+                        onDragOver={(event) => event.preventDefault()}
+                        onDragEnd={({ canceled, operation }) => {
+                          const { source, target } = operation;
+                          if (canceled || !isSortable(source) || !isSortable(target)) {
+                            return;
+                          }
+                          const initialIndex = source.initialIndex;
+                          const index = target.index;
+                          if (initialIndex === index) return;
+
+                          setSteps((currentSteps) =>
+                            currentSteps.map((step) => {
+                              if (step.id !== selectedStep.id) return step;
+                              const promptCards = [...step.promptCards];
+                              const [moved] = promptCards.splice(initialIndex, 1);
+                              if (moved?.id !== source.id) return step;
+                              promptCards.splice(index, 0, moved);
+                              return { ...step, promptCards };
+                            }),
+                          );
+                        }}
+                      >
+                        <div className="flex flex-col gap-moaft-gap-m">
+                          {selectedStep.promptCards.map((card, index) => (
+                            <SortablePromptCard
+                              key={card.id}
+                              card={card}
+                              index={index}
+                              disabled={selectedStep.promptCards.length < 2}
+                              onChange={handlePromptCardChange}
+                              onDelete={handleDeletePromptCard}
+                            />
+                          ))}
+                        </div>
+                      </DragDropProvider>
 
                       <div className="relative">
                         <ActionButton
