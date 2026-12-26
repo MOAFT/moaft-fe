@@ -473,8 +473,8 @@ export default function ProcessRecordViewPage() {
                     />
                   </div>
 
-                  <section className="mt-10">
-                    <h3 className="mb-3 typo-ko-label-1-regular text-fg-neutral-description">
+                  <section className="mt-moaft-gap-l">
+                    <h3 className="mb-3 typo-ko-label-2-regular text-fg-neutral-caption">
                       최종 결과물
                     </h3>
 
@@ -520,9 +520,9 @@ export default function ProcessRecordViewPage() {
                     models={selectedStep.tool}
                   />
 
-                  <div className="mt-10 grid grid-cols-1 gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]">
+                  <div className="mt-moaft-gap-l grid grid-cols-1 gap-moaft-gap-l xl:grid-cols-[minmax(0,1fr)_420px]">
                     <section className="flex min-w-0 flex-col gap-moaft-gap-m">
-                      <h3 className="typo-ko-label-1-regular text-fg-neutral-description">
+                      <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
                         {selectedStep.isFinal ? "최종 결과물" : "단계별 결과물"}
                       </h3>
                       <div className="h-[540px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
@@ -540,7 +540,7 @@ export default function ProcessRecordViewPage() {
                     </section>
 
                     <section className="min-w-0">
-                      <h3 className="mb-3 typo-ko-label-1-regular text-fg-neutral-description">
+                      <h3 className="mb-3 typo-ko-label-2-regular text-fg-neutral-caption">
                         프롬프트 및 설명
                       </h3>
 
