@@ -29,6 +29,9 @@ import iconFile from "../../assets/icons/IconFile.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconSearch from "../../assets/icons/IconSearch.svg";
+import textPlaceholder from "../../assets/records/text_placeholder.png";
+import linkPlaceholder from "../../assets/records/link_placeholder.png";
+import filePlaceholder from "../../assets/records/file_placeholder.png";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks/common";
@@ -69,9 +72,9 @@ const TEXT_RESULT_TYPE = "text/plain";
 const LINK_RESULT_TYPE = "text/uri-list";
 
 async function createPreviewSrc(file: File): Promise<string> {
-  if (file.type === TEXT_RESULT_TYPE) return iconText;
-  if (file.type === LINK_RESULT_TYPE) return iconLink;
-  if (!file.type.startsWith("image/")) return iconFile;
+  if (file.type === TEXT_RESULT_TYPE) return textPlaceholder;
+  if (file.type === LINK_RESULT_TYPE) return linkPlaceholder;
+  if (!file.type.startsWith("image/")) return filePlaceholder;
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result as string);
@@ -209,10 +212,11 @@ export default function VariationRecordInputPage() {
     type: AiRecordType,
     name: string,
     fileType: string,
+    thumbnailSrc?: string,
   ) => {
     setAiRecords((current) => [
       ...current,
-      { id: crypto.randomUUID(), type, name, fileType },
+      { id: crypto.randomUUID(), type, name, fileType, thumbnailSrc },
     ]);
     setIsMenuOpen(false);
   };
@@ -225,7 +229,7 @@ export default function VariationRecordInputPage() {
 
   const handleReferenceConfirm = (selected: ReferenceRecord[]) => {
     selected.forEach((record) => {
-      handleAddAiRecord("reference", record.title, "참조");
+      handleAddAiRecord("reference", record.title, "참조", record.thumbnailSrc);
     });
     setActiveModal(null);
   };

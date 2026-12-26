@@ -6,6 +6,10 @@
 @import "./styles/tokens.css";
 @import "./styles/typography.css";
 
+button, a, [role="button"], [role="menuitem"], [role="option"], [role="tab"], label[for], select {
+  cursor: pointer;
+}
+
 /*스크롤 바 없애기*/
 .step-list-scroll {
   scrollbar-width: none;

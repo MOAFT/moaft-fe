@@ -157,7 +157,6 @@ export default function LibraryPage() {
       <Sidebar
         profileSrc={masterSymbol}
         onBrandClick={() => navigate("/home")}
-        onProfileClick={() => navigate("/mypage")}
         onItemNavigate={(href) => navigate(href)}
       />
 
