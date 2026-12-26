@@ -16,7 +16,7 @@ import ProcessShareRecordPage from "./pages/Records/ProcessShareRecordPage";
 import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
-import LibraryPlaceholderPage from "./pages/Placeholder/LibraryPlaceholderPage";
+import LibraryPage from "./pages/Library/LibraryPage";
 import MypagePage from "./pages/Mypage/MypagePage";
 import MypageEditPage from "./pages/Mypage/MypageEditPage";
 import SettingsPage from "./pages/Settings/SettingsPage";
@@ -36,35 +36,68 @@ export default function App() {
 
         {/* ===== 메인 ===== */}
         <Route path="/home" element={<PlaceholderPage title="홈" />} />
-        <Route path="/library" element={<LibraryPlaceholderPage />} />
+        <Route path="/library" element={<LibraryPage />} />
         <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
 
         {/* ===== 제작 과정 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
         <Route path={ROUTES.process.input}>
           <Route index element={<ProcessRecordInputPage />} />
-          <Route path={ROUTES.process.aiReview} element={<ProcessRecordAiReviewPage />} />
-          <Route path={ROUTES.process.edit} element={<ProcessRecordEditPage />} />
-          <Route path={ROUTES.process.settings} element={<ProcessRecordSettingsPage />} />
+          <Route
+            path={ROUTES.process.aiReview}
+            element={<ProcessRecordAiReviewPage />}
+          />
+          <Route
+            path={ROUTES.process.edit}
+            element={<ProcessRecordEditPage />}
+          />
+          <Route
+            path={ROUTES.process.settings}
+            element={<ProcessRecordSettingsPage />}
+          />
         </Route>
 
         {/* ===== 생성 모음 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
         <Route path={ROUTES.variation.input}>
           <Route index element={<VariationRecordInputPage />} />
-          <Route path={ROUTES.variation.aiReview} element={<VariationRecordAiReviewPage />} />
-          <Route path={ROUTES.variation.edit} element={<VariationRecordEditPage />} />
-          <Route path={ROUTES.variation.settings} element={<VariationRecordSettingsPage />} />
+          <Route
+            path={ROUTES.variation.aiReview}
+            element={<VariationRecordAiReviewPage />}
+          />
+          <Route
+            path={ROUTES.variation.edit}
+            element={<VariationRecordEditPage />}
+          />
+          <Route
+            path={ROUTES.variation.settings}
+            element={<VariationRecordSettingsPage />}
+          />
         </Route>
 
         {/* ===== 저장된 기록 상세·수정, 공유 ===== */}
-        <Route path={ROUTES.process.detailPattern} element={<ProcessRecordViewPage />} />
-        <Route path={ROUTES.process.editPattern} element={<ProcessRecordEditPage />} />
-        <Route path={ROUTES.variation.detailPattern} element={<VariationRecordViewPage />} />
+        <Route
+          path={ROUTES.process.detailPattern}
+          element={<ProcessRecordViewPage />}
+        />
+        <Route
+          path={ROUTES.process.editPattern}
+          element={<ProcessRecordEditPage />}
+        />
+        <Route
+          path={ROUTES.variation.detailPattern}
+          element={<VariationRecordViewPage />}
+        />
         <Route
           path={ROUTES.variation.editPattern}
           element={<PlaceholderPage title="생성 모음 기록 수정" />}
         />
-        <Route path={ROUTES.process.sharePattern} element={<ProcessShareRecordPage />} />
-        <Route path={ROUTES.variation.sharePattern} element={<VariationShareRecordPage />} />
+        <Route
+          path={ROUTES.process.sharePattern}
+          element={<ProcessShareRecordPage />}
+        />
+        <Route
+          path={ROUTES.variation.sharePattern}
+          element={<VariationShareRecordPage />}
+        />
 
         {/* ===== 제작자·마이페이지 ===== */}
         <Route path="/creators/:creatorId" element={<CreatorProfilePage />} />

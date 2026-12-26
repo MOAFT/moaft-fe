@@ -8,7 +8,7 @@ import iconBack from "../../assets/icons/IconBack.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
-  type?: "record" | "explore" | "mypage" | "mypage-edit";
+  type?: "record" | "explore" | "title" | "mypage" | "mypage-edit";
   title?: string;
   breadcrumbType?: "step1" | "step2" | "step3";
   onBackClick?: () => void;
@@ -56,13 +56,15 @@ export default function Header({
     };
   }, []);
 
-  // mypage: 내 프로필 — 타이틀만, border 없음, 넓은 좌우 패딩 (node 6433:23127)
-  if (isMypage) {
+  // Title·mypage: 별도의 액션 없이 페이지 제목만 표시
+  if (type === "title" || isMypage) {
     return (
       <header
         className={`flex h-[84px] w-full shrink-0 items-center bg-surface-light px-moaft-padding-xxl py-moaft-padding-l ${className}`}
       >
-        <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">{title}</h1>
+        <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">
+          {title}
+        </h1>
       </header>
     );
   }
@@ -83,7 +85,9 @@ export default function Header({
               onClick={onBackClick}
             />
           )}
-          <h1 className="typo-ko-heading-2-bold text-fg-neutral-title">{title}</h1>
+          <h1 className="typo-ko-heading-2-bold text-fg-neutral-title">
+            {title}
+          </h1>
         </div>
         {onSaveClick && (
           <TextButton
