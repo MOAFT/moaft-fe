@@ -373,7 +373,7 @@ export default function ProcessShareRecordPage() {
                     </h2>
                   </div>
 
-                  <section className="mt-moaft-gap-xl">
+                  <section className="mt-moaft-gap-l">
                     <div className="h-[581px] w-full overflow-hidden rounded-moaft-m bg-surface-light">
                       {record.recordInfo?.finalResultText ? (
                         <pre className="size-full overflow-auto whitespace-pre-wrap p-moaft-padding-l typo-ko-body-regular text-fg-neutral-title">
@@ -414,9 +414,9 @@ export default function ProcessShareRecordPage() {
                     className="h-[60px]"
                   />
 
-                  <div className="mt-10 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,532px)_minmax(0,420px)]">
+                  <div className="mt-moaft-gap-l grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,532px)_minmax(0,420px)]">
                     <section className="min-w-0">
-                      <h3 className="mb-3 typo-ko-body-regular text-fg-neutral-description">
+                      <h3 className="mb-3 typo-ko-label-2-regular text-fg-neutral-caption">
                         단계별 결과물
                       </h3>
 
@@ -435,7 +435,7 @@ export default function ProcessShareRecordPage() {
                     </section>
 
                     <section className="min-w-0">
-                      <h3 className="mb-3 typo-ko-body-regular text-fg-neutral-description">
+                      <h3 className="mb-3 typo-ko-label-2-regular text-fg-neutral-caption">
                         프롬프트 및 설명
                       </h3>
 

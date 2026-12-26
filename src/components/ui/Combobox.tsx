@@ -174,9 +174,7 @@ export default function Combobox(props: ComboboxProps) {
       <div className="relative w-full">
         <div
           className={`
-            flex min-h-[52px] w-full flex-wrap
-            items-center
-            gap-x-moaft-gap-s gap-y-moaft-gap-xs
+            flex h-[52px] w-full items-center gap-moaft-gap-s
             rounded-moaft-m border bg-surface-light
             px-moaft-padding-m py-moaft-padding-s
             ${borderClass}
@@ -196,19 +194,22 @@ export default function Combobox(props: ComboboxProps) {
             }
           }}
         >
-          {multiple &&
-            selectedValues.map((value) => (
-              <TagChip
-                key={value}
-                label={getLabel(value)}
-                style="neutral"
-                removeButton
-                onRemove={
-                  disabled ? undefined : () => handleRemove(value)
-                }
-                className={disabled ? "opacity-40" : ""}
-              />
-            ))}
+          {multiple && selectedValues.length > 0 && (
+            <div className="flex min-w-0 gap-moaft-gap-s overflow-x-auto [scrollbar-width:none]">
+              {selectedValues.map((value) => (
+                <TagChip
+                  key={value}
+                  label={getLabel(value)}
+                  style="neutral"
+                  removeButton
+                  onRemove={
+                    disabled ? undefined : () => handleRemove(value)
+                  }
+                  className={disabled ? "opacity-40" : ""}
+                />
+              ))}
+            </div>
+          )}
 
           <input
             ref={inputRef}

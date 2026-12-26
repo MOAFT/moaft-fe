@@ -95,8 +95,18 @@ export default function StepHeader({
           </div>
         </>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center justify-between gap-moaft-gap-m">
-          <div className="flex min-w-0 flex-1 items-center gap-moaft-gap-m">
+        <div
+          className={`flex min-w-0 flex-1 ${
+            isEmpty
+              ? "items-center justify-between gap-moaft-gap-m"
+              : "flex-col gap-moaft-gap-s"
+          }`}
+        >
+          <div
+            className={`flex min-w-0 flex-1 items-center ${
+              isEmpty ? "gap-moaft-gap-m" : "gap-moaft-gap-s"
+            }`}
+          >
             {showNumber && (
               <div className="flex size-6 shrink-0 items-center justify-center rounded-moaft-s bg-fill-primary-assistive">
                 <span className="typo-ko-body-semibold text-fg-neutral-title">
@@ -110,7 +120,15 @@ export default function StepHeader({
             </p>
           </div>
 
-          <div className={`flex items-center gap-moaft-gap-xs ${wrapModels ? "min-w-0 max-w-1/2 flex-wrap justify-end" : "shrink-0"}`}>
+          <div
+            className={`flex items-center gap-moaft-gap-xs ${
+              !isEmpty
+                ? "flex-wrap empty:hidden"
+                : wrapModels
+                  ? "min-w-0 max-w-1/2 flex-wrap justify-end"
+                  : "shrink-0"
+            }`}
+          >
             {models.map((model) => (
               <TagChip
                 key={model}
