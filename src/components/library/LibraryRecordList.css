@@ -1,0 +1,56 @@
+/* 보관함에서만 공통 RecordCard의 loading 블록 3개에 모션을 적용한다. */
+.library-skeleton {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .library-skeleton > div > div {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 세 블록 모두 카드 전체 너비를 기준으로 같은 밴드를 통과시킨다. */
+  .library-skeleton > div > div::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(-1 * var(--moaft-unit-12, 12px));
+    width: 95cqw;
+    background: linear-gradient(
+      90deg,
+      rgb(244 246 250 / 0) 0%,
+      rgb(244 246 250 / 0.6) 25%,
+      var(--color-gray-50, #f4f6fa) 50%,
+      rgb(244 246 250 / 0.6) 75%,
+      rgb(244 246 250 / 0) 100%
+    );
+    pointer-events: none;
+    animation: library-shimmer 1000ms var(--motion-easing-linear) infinite;
+  }
+
+  .library-card-enter {
+    animation: library-card-enter var(--motion-duration-normal)
+      var(--motion-easing-standard) backwards;
+  }
+
+  .library-card-enter:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes library-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100cqw); }
+}
+
+@keyframes library-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

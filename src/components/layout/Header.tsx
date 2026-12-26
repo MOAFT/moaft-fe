@@ -8,7 +8,7 @@ import iconBack from "../../assets/icons/IconBack.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
-  type?: "record" | "explore";
+  type?: "record" | "explore" | "title";
   title?: string;
   breadcrumbType?: "step1" | "step2" | "step3";
   onBackClick?: () => void;
@@ -53,6 +53,19 @@ export default function Header({
       window.removeEventListener("offline", updateNetworkStatus);
     };
   }, []);
+
+  // Title 타입: 별도의 액션 없이 페이지 제목만 표시
+  if (type === "title") {
+    return (
+      <header
+        className={`flex h-[84px] w-full shrink-0 items-center bg-surface-light px-moaft-padding-xxl py-moaft-padding-l ${className}`}
+      >
+        <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">
+          {title}
+        </h1>
+      </header>
+    );
+  }
 
   return (
     <header
