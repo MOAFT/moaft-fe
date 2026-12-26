@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import IconButton from "../ui/IconButton";
 import TextButton from "../ui/TextButton";
 import AutoSaveIndicator from "../ui/AutoSaveIndicator";
@@ -20,6 +20,7 @@ type HeaderProps = {
   onStep2Click?: () => void;
   onStep3Click?: () => void;
   onMoreClick?: () => void;
+  rightContent?: ReactNode;
   className?: string;
 };
 
@@ -36,6 +37,7 @@ export default function Header({
   onStep2Click,
   onStep3Click,
   onMoreClick,
+  rightContent,
   className = "",
 }: HeaderProps) {
   const isRecord = type === "record";
@@ -43,7 +45,7 @@ export default function Header({
   const isMypageEdit = type === "mypage-edit";
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
 
-  // 네트워크 연결이 끊기거나 복구되면 헤더의 상태 표시를 갱신
+  // 네트워크 연결 상태 갱신
   useEffect(() => {
     const updateNetworkStatus = () => setIsOffline(!navigator.onLine);
 
@@ -56,20 +58,22 @@ export default function Header({
     };
   }, []);
 
-  // Title·mypage: 별도의 액션 없이 페이지 제목만 표시
+  // Title·mypage: 페이지 제목 및 선택적 우측 콘텐츠
   if (type === "title" || isMypage) {
     return (
       <header
-        className={`flex h-[84px] w-full shrink-0 items-center bg-surface-light px-moaft-padding-xxl py-moaft-padding-l ${className}`}
+        className={`flex h-[84px] w-full shrink-0 items-center justify-between gap-moaft-gap-l bg-surface-light px-moaft-padding-xxl py-moaft-padding-l ${className}`}
       >
-        <h1 className="typo-ko-heading-1-bold text-fg-neutral-title">
+        <h1 className="shrink-0 typo-ko-heading-1-bold text-fg-neutral-title">
           {title}
         </h1>
+
+        {rightContent}
       </header>
     );
   }
 
-  // mypage-edit: 프로필 수정 — 뒤로가기 + 타이틀 + 저장하기 (node 6204:21985)
+  // mypage-edit: 프로필 수정
   if (isMypageEdit) {
     return (
       <header
@@ -85,10 +89,12 @@ export default function Header({
               onClick={onBackClick}
             />
           )}
+
           <h1 className="typo-ko-heading-2-bold text-fg-neutral-title">
             {title}
           </h1>
         </div>
+
         {onSaveClick && (
           <TextButton
             label="저장하기"

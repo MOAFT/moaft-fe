@@ -1,0 +1,62 @@
+.explore-skeleton {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .explore-skeleton > div > div {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .explore-skeleton > div > div::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(-1 * var(--moaft-unit-12, 12px));
+    width: 95cqw;
+    background: linear-gradient(
+      90deg,
+      rgb(244 246 250 / 0) 0%,
+      rgb(244 246 250 / 0.6) 25%,
+      var(--color-gray-50, #f4f6fa) 50%,
+      rgb(244 246 250 / 0.6) 75%,
+      rgb(244 246 250 / 0) 100%
+    );
+    pointer-events: none;
+    animation: explore-shimmer 1000ms
+      var(--motion-easing-linear) infinite;
+  }
+
+  .explore-card-enter {
+    animation: explore-card-enter
+      var(--motion-duration-normal)
+      var(--motion-easing-standard) backwards;
+  }
+
+  .explore-card-enter:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes explore-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+@keyframes explore-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

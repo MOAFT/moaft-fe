@@ -17,6 +17,7 @@ import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
 import LibraryPage from "./pages/Library/LibraryPage";
+import ExplorePage from "./pages/Explore/ExplorePage";
 import MypagePage from "./pages/Mypage/MypagePage";
 import MypageEditPage from "./pages/Mypage/MypageEditPage";
 import SettingsPage from "./pages/Settings/SettingsPage";
@@ -37,7 +38,7 @@ export default function App() {
         {/* ===== 메인 ===== */}
         <Route path="/home" element={<PlaceholderPage title="홈" />} />
         <Route path="/library" element={<LibraryPage />} />
-        <Route path="/explore" element={<PlaceholderPage title="탐색" />} />
+        <Route path="/explore" element={<ExplorePage />} />
 
         {/* ===== 제작 과정 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
         <Route path={ROUTES.process.input}>
