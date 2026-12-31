@@ -189,3 +189,96 @@ export async function getRecordDraft<T>(
     };
   });
 }
+
+// [API 연결] 임시저장 목록 조회 API로 대체
+// 홈 화면에 표시할 임시저장 기록 목록 조회
+export async function listSavedRecordDrafts<T>(): Promise<
+  StoredDraft<T>[]
+> {
+  const db = await openDraftDB();
+
+  try {
+    const records = await new Promise<StoredDraft<DraftData>[]>(
+      (resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).getAll();
+
+        request.onsuccess = () =>
+          resolve(request.result as StoredDraft<DraftData>[]);
+
+        request.onerror = () => reject(request.error);
+        transaction.onabort = () => reject(transaction.error);
+      },
+    );
+
+    const drafts: StoredDraft<T>[] = [];
+
+    for (const record of records) {
+      const data = record.savedData;
+
+      // 임시저장하지 않았거나 업로드가 완료된 기록은 제외
+      if (
+        !data ||
+        isUploadedDraft(data) ||
+        isUploadedDraft(record.data)
+      ) {
+        continue;
+      }
+
+      drafts.push({
+        id: record.id,
+        updatedAt: record.savedAt ?? record.updatedAt,
+        data: withDraftSections(data) as T,
+      });
+    }
+
+    return drafts.sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+// [API 연결] 임시저장 기록 삭제 API로 대체
+export async function deleteSavedRecordDrafts(
+  ids: string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+
+  const db = await openDraftDB();
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+
+      for (const id of new Set(ids)) {
+        const request = store.get(id);
+
+        request.onsuccess = () => {
+          const record = request.result as
+            | StoredDraft<DraftData>
+            | undefined;
+
+          // 실제 임시저장 기록만 삭제
+          // 업로드 완료 기록은 삭제하지 않음
+          if (
+            !record?.savedData ||
+            isUploadedDraft(record.savedData) ||
+            isUploadedDraft(record.data)
+          ) {
+            return;
+          }
+
+          store.delete(id);
+        };
+      }
+    });
+  } finally {
+    db.close();
+  }
+}
