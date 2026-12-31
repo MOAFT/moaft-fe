@@ -16,6 +16,7 @@ import ProcessShareRecordPage from "./pages/Records/ProcessShareRecordPage";
 import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
+import HomePage from "./pages/Home/HomePage";
 import LibraryPage from "./pages/Library/LibraryPage";
 import ExplorePage from "./pages/Explore/ExplorePage";
 import MypagePage from "./pages/Mypage/MypagePage";
@@ -36,7 +37,7 @@ export default function App() {
         <Route path="/faq" element={<FAQPage />} />
 
         {/* ===== 메인 ===== */}
-        <Route path="/home" element={<PlaceholderPage title="홈" />} />
+        <Route path={ROUTES.home} element={<HomePage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/explore" element={<ExplorePage />} />
 
