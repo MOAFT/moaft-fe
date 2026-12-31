@@ -8,7 +8,6 @@ export const ROUTES = {
     input: "/records/process/new",
     inputWithDraft: (draftId: string) =>
       `/records/process/new?draftId=${encodeURIComponent(draftId)}`,
-    aiReview: "/records/process/new/ai-review",
     edit: "/records/process/new/edit",
     settings: "/records/process/new/settings",
 

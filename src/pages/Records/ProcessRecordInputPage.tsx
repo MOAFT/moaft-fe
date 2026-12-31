@@ -31,6 +31,7 @@ import {
   updateRecordDraft,
 } from "../../utils/recordDraftDB";
 import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
+import { getMockProcessAnalysis, type SavedProcessReview } from "../../mocks/processRecord";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconText from "../../assets/icons/IconText.svg";
@@ -144,6 +145,7 @@ export default function ProcessRecordInputPage() {
   );
 
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>("idle");
+  const savedReview = useRef<SavedProcessReview | undefined>(undefined);
   const [analysisMessageIndex, setAnalysisMessageIndex] = useState(0);
 
   // 파일 입력, 메뉴, 임시 미리보기 주소를 관리하는 참조
@@ -190,10 +192,12 @@ export default function ProcessRecordInputPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getRecordDraft<{ inputState?: SavedInputDraft }>(draftId)
+    getRecordDraft<{ inputState?: SavedInputDraft; reviewState?: SavedProcessReview }>(draftId)
       .then(async (saved) => {
+        if (cancelled) return;
+        savedReview.current = saved?.data.reviewState;
         const data = saved?.data.inputState;
-        if (cancelled || !data) return;
+        if (!data) return;
 
         setDraftTitle(data.draftTitle ?? "");
         setMethod(data.method ?? null);
@@ -493,9 +497,9 @@ export default function ProcessRecordInputPage() {
     isFinalResultInputValid() &&
     (method === "manual" || (method === "ai" && aiMaterials.length > 0));
 
-  const getFinalResultInfo = (): Pick<
+  const getFinalResultInfo = useCallback((): Pick<
     RecordInfo,
-    "type" | "finalResultFile" | "finalResultText" | "finalResultUrl"
+    "type" | "finalResultFile" | "finalResultFileId" | "finalResultText" | "finalResultUrl"
   > => {
     if (resultInputMode === "text") {
       return {
@@ -518,10 +522,11 @@ export default function ProcessRecordInputPage() {
     return {
       type: resultFiles[0] ? getRecordTypeFromFile(resultFiles[0].file) : "",
       finalResultFile: resultFiles[0]?.file,
+      finalResultFileId: resultFiles[0]?.id,
       finalResultText: undefined,
       finalResultUrl: undefined,
     };
-  };
+  }, [resultInputMode, resultText, resultUrl, resultFiles]);
 
   const saveInputBeforeContinuing = async () => {
     try {
@@ -537,7 +542,7 @@ export default function ProcessRecordInputPage() {
 
   // AI 자료가 있으면 분석 상태로, 없으면 제작 과정 편집으로 분기함
   // AI 방식 선택 시 분석 대기·완료 상태를 보여줌. 서버 분석을 연결하면 요청 결과로 상태를 갱신
-  const handleStart = async () => {
+  const handleStart = async (directEdit = false) => {
     if (!isDraftLoaded) return;
     setHasAttemptedStart(true);
 
@@ -550,37 +555,16 @@ export default function ProcessRecordInputPage() {
 
     if (!method || !(await saveInputBeforeContinuing())) return;
 
-    if (method === "ai" && aiMaterials.length > 0) {
+    if (!directEdit && method === "ai" && aiMaterials.length > 0) {
       setAnalysisMessageIndex(0);
       setAnalysisStatus("processing");
       return;
     }
 
-    const recordInfo: RecordInfo = {
-      method,
-      ...getFinalResultInfo(),
-      workSummary,
-      aiMaterials,
-    };
-
-    navigate(ROUTES.process.edit, {
-      state: { recordInfo, draftId },
-    });
+    openEditor();
   };
 
-  const handleDirectEdit = async () => {
-    if (!isDraftLoaded) return;
-    setHasAttemptedStart(true);
-
-    if (!isFinalResultInputValid()) return;
-
-    if (method === "ai" && aiMaterialFilesSize >= MAX_UPLOAD_FILE_SIZE) {
-      setAiMaterialFileError(AI_MATERIAL_SIZE_ERROR);
-      return;
-    }
-
-    if (!method || !(await saveInputBeforeContinuing())) return;
-
+  const openEditor = useCallback((useAnalysis = false) => {
     const recordInfo: RecordInfo = {
       method,
       ...getFinalResultInfo(),
@@ -592,12 +576,10 @@ export default function ProcessRecordInputPage() {
       state: {
         recordInfo,
         draftId,
-        processSteps: [],
-        selectedResultsByStep: {},
-        stepOrder: [],
+        ...(useAnalysis ? getMockProcessAnalysis(savedReview.current) : {}),
       },
     });
-  };
+  }, [navigate, draftId, method, getFinalResultInfo, workSummary, aiMaterials]);
 
   // 선택한 AI 자료를 입력 목록에 추가. 서버 분석을 연결하면 선택 파일도 분석 요청에 포함
   // 파일 자료 추가
@@ -762,36 +744,16 @@ export default function ProcessRecordInputPage() {
     return () => window.clearTimeout(timeoutId);
   }, [analysisStatus]);
 
-  // 분석 완료 문구를 1초 보여준 뒤 AI 결과 확인 화면으로 이동
+  // 분석 완료 문구를 1초 보여준 뒤 분석 결과를 내용 편집 화면에 전달
   useEffect(() => {
     if (analysisStatus !== "completed") return;
 
-    const recordInfo: RecordInfo = {
-      method,
-      ...getFinalResultInfo(),
-      workSummary,
-      aiMaterials,
-    };
-
     const timeoutId = window.setTimeout(() => {
-      navigate(ROUTES.process.aiReview, {
-        state: { recordInfo, draftId },
-      });
+      openEditor(true);
     }, 1000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [
-    analysisStatus,
-    navigate,
-    method,
-    workSummary,
-    aiMaterials,
-    resultFiles,
-    resultInputMode,
-    resultText,
-    resultUrl,
-    draftId,
-  ]);
+  }, [analysisStatus, openEditor]);
 
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
@@ -1060,7 +1022,7 @@ export default function ProcessRecordInputPage() {
                   variant="primary"
                   size="L"
                   disabled={!canStart}
-                  onClick={handleStart}
+                  onClick={() => handleStart()}
                 />
               </div>
             </div>
@@ -1127,7 +1089,7 @@ export default function ProcessRecordInputPage() {
                 size="M"
                 variant="tertiary"
                 disabled={!isDraftLoaded}
-                onClick={handleDirectEdit}
+                onClick={() => handleStart(true)}
               />
             </div>
           </main>

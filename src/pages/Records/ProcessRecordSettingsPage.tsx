@@ -554,7 +554,11 @@ export default function ProcessRecordSettingsPage() {
           type="record"
           breadcrumbType="step3"
           onBackClick={handleBack}
-          onStep1Click={() => leaveAfterSave(() => navigate(ROUTES.process.aiReview))}
+          onStep1Click={() =>
+            leaveAfterSave(() =>
+              navigate(draftId ? ROUTES.process.inputWithDraft(draftId) : ROUTES.process.input),
+            )
+          }
           onStep2Click={handleBackToEdit}
           onSaveClick={() => handleOpenDraftSave()}
           saveStatus={saveStatus}

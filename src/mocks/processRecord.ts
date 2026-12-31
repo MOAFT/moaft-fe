@@ -1,4 +1,5 @@
 import type {
+  ProcessRecordReviewState,
   ProcessPreviewStep,
   ProcessStep,
   PromptCardData,
@@ -90,9 +91,9 @@ export const MOCK_PROCESS_RECORD = {
   ] satisfies MockProcessStep[],
 };
 
-// ===== 기록 정리(AI 분석 결과) 화면 예시 데이터 =====
+// ===== 제작 과정 AI 분석 예시 데이터 =====
 // [API 연결] 서버 AI 분석 결과로 교체합니다.
-export const MOCK_PROCESS_PREVIEW_STEPS: ProcessPreviewStep[] = [
+const MOCK_PROCESS_PREVIEW_STEPS: ProcessPreviewStep[] = [
   {
     id: "final",
     title: "최종 결과물",
@@ -125,7 +126,7 @@ const createPromptCards = (
 ];
 
 // 서버 분석 기능을 연결하면 아래 예시 후보 대신 서버가 돌려준 후보를 사용
-export const MOCK_PROCESS_REVIEW_CANDIDATES: Record<string, ReviewCandidate[]> = {
+const MOCK_PROCESS_REVIEW_CANDIDATES: Record<string, ReviewCandidate[]> = {
   "step-1": [
     {
       image: aiResultPlaceholder,
@@ -217,3 +218,29 @@ export const MOCK_PROCESS_REVIEW_CANDIDATES: Record<string, ReviewCandidate[]> =
     },
   ],
 };
+
+// 이전 결과 확인 화면에서 저장한 단계 순서와 후보 선택을 복원한다.
+export type SavedProcessReview = {
+  steps?: ProcessPreviewStep[];
+  stepOrder?: string[];
+  selectedCandidateByStep?: Record<string, number>;
+};
+
+export function getMockProcessAnalysis(saved?: SavedProcessReview): ProcessRecordReviewState {
+  const steps = saved?.steps ?? MOCK_PROCESS_PREVIEW_STEPS;
+  const processSteps = steps
+    .filter((step) => !step.isFinal)
+    .map((step) => ({ ...step, tool: step.tool ? [step.tool] : [] }));
+  const selectedResultsByStep: Record<string, ReviewCandidate> = {};
+  for (const step of processSteps) {
+    const candidates = MOCK_PROCESS_REVIEW_CANDIDATES[step.id];
+    const index = saved?.selectedCandidateByStep?.[step.id] ?? 0;
+    const candidate = candidates?.[index] ?? candidates?.[0];
+    if (candidate) selectedResultsByStep[step.id] = candidate;
+  }
+  return {
+    processSteps,
+    selectedResultsByStep,
+    stepOrder: saved?.stepOrder?.filter((id) => id !== "final"),
+  };
+}
