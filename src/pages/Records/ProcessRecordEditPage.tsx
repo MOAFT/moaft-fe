@@ -516,7 +516,25 @@ export default function ProcessRecordEditPage() {
           return;
         }
 
+        // 입력 화면에서 결과물을 교체한 경우에만 저장된 최종 결과물을 갱신한다.
+        const input = routeState?.recordInfo;
+        const savedInput = data.recordInfo ?? data.reviewState?.recordInfo;
+        const resultChanged = input && (
+          input.finalResultText !== savedInput?.finalResultText ||
+          input.finalResultUrl !== savedInput?.finalResultUrl ||
+          input.finalResultFileId !== savedInput?.finalResultFileId
+        );
+        const restoredType = resultChanged ? input.type ?? data.type : data.type;
         const restoredSteps = data.steps.map((step) => {
+          if (step.isFinal && resultChanged) {
+            return {
+              ...step,
+              image: initialFinalResultPreviewRef.current,
+              file: input.finalResultFile,
+              finalResultText: input.finalResultText,
+              finalResultUrl: input.finalResultUrl,
+            };
+          }
           const restoredStep = { ...step, title: limitName(step.title) };
           if (!step.file) return restoredStep;
 
@@ -531,8 +549,12 @@ export default function ProcessRecordEditPage() {
         setDraftTitle(data.draftTitle ?? "");
         setTitle(restoredTitle);
         setWorkDescription(data.workDescription ?? "");
-        setType(data.type);
-        setCategory(data.category);
+        setType(restoredType);
+        setCategory(
+          restoredType === data.type || categoryOptionsByType[restoredType]?.includes(data.category)
+            ? data.category
+            : "",
+        );
         setHashtags(data.hashtags);
         setSteps(restoredSteps);
         setSelectedStepId(
@@ -551,7 +573,7 @@ export default function ProcessRecordEditPage() {
     return () => {
       cancelled = true;
     };
-  }, [draftId, draftLoadAttempt]);
+  }, [draftId, draftLoadAttempt, routeState?.recordInfo]);
 
   // 편집 내용 자동저장: 지금은 브라우저 저장소에 기록. 서버 연결 시 편집값과 업로드한 파일 ID를 보냄
   // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장

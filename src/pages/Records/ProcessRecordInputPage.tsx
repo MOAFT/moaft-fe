@@ -499,7 +499,7 @@ export default function ProcessRecordInputPage() {
 
   const getFinalResultInfo = useCallback((): Pick<
     RecordInfo,
-    "type" | "finalResultFile" | "finalResultText" | "finalResultUrl"
+    "type" | "finalResultFile" | "finalResultFileId" | "finalResultText" | "finalResultUrl"
   > => {
     if (resultInputMode === "text") {
       return {
@@ -522,6 +522,7 @@ export default function ProcessRecordInputPage() {
     return {
       type: resultFiles[0] ? getRecordTypeFromFile(resultFiles[0].file) : "",
       finalResultFile: resultFiles[0]?.file,
+      finalResultFileId: resultFiles[0]?.id,
       finalResultText: undefined,
       finalResultUrl: undefined,
     };
