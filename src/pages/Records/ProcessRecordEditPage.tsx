@@ -243,6 +243,7 @@ function SortablePromptCard({
         type={card.type}
         mode="edit"
         description={card.description}
+        descriptionPlaceholder="텍스트를 입력해주세요"
         prompt={card.prompt}
         copyButton={false}
         onDescriptionChange={(value) => onChange(card.id, "description", value)}
@@ -261,7 +262,6 @@ export default function ProcessRecordEditPage() {
     | (ProcessRecordReviewState & {
         draftId?: string;
         workDescription?: string;
-        returnTo?: string;
       })
     | null;
 
@@ -360,7 +360,6 @@ export default function ProcessRecordEditPage() {
   const [restoredDraft, setRestoredDraft] = useState<SavedEditDraft>();
   const [storedRecordInfo, setStoredRecordInfo] =
     useState<ProcessRecordReviewState["recordInfo"]>();
-  const [pendingDestination, setPendingDestination] = useState<string>();
   // 뒤로가기: 임시저장 여부 확인 / 기록 정리하기 탭: 기록 정리로 돌아갈지 확인
   const [exitDialogType, setExitDialogType] = useState<"exit" | "backToOrganize">("exit");
   const originalInput = routeState?.recordInfo ?? storedRecordInfo;
@@ -703,12 +702,8 @@ export default function ProcessRecordEditPage() {
     selectStep(newStep.id);
   };
 
-  const handleRequestExit = (
-    type: "exit" | "backToOrganize",
-    destination?: string,
-  ) => {
+  const handleRequestExit = (type: "exit" | "backToOrganize") => {
     setExitDialogType(type);
-    setPendingDestination(destination);
     setIsExitDialogOpen(true);
   };
 
@@ -716,15 +711,7 @@ export default function ProcessRecordEditPage() {
     setIsExitDialogOpen(false);
   };
 
-  const handleBackToOrganize = () => {
-    const returnTo =
-      routeState?.returnTo ??
-      (originalInput?.method === "ai" ? ROUTES.process.aiReview : ROUTES.process.input);
-    handleRequestExit(
-      "backToOrganize",
-      returnTo === ROUTES.process.input ? ROUTES.process.inputWithDraft(draftId) : returnTo,
-    );
-  };
+  const handleBackToOrganize = () => handleRequestExit("backToOrganize");
 
   const handleSaveAndExit = () => {
     setIsExitDialogOpen(false);
@@ -732,27 +719,10 @@ export default function ProcessRecordEditPage() {
     setIsDraftSaveOpen(true);
   };
 
-  const navigateAfterExit = () => {
-    if (pendingDestination) {
-      navigate(pendingDestination);
-      return;
-    }
-
-    navigate(
-      routeState?.returnTo === ROUTES.process.input
-        ? ROUTES.process.inputWithDraft(draftId)
-        : (routeState?.returnTo ??
-            ROUTES.process.inputWithDraft(draftId)),
-      {
-        state: { ...(routeState ?? {}), draftId },
-      },
-    );
-  };
-
   // 마지막 임시저장 이후 작성한 내용은 버림 (임시저장한 적이 없으면 기록 삭제)
   const handleLeaveWithoutSaving = () => {
     setIsExitDialogOpen(false);
-    navigateAfterExit();
+    navigate(ROUTES.home);
     if (draftId) void discardRecordDraft(draftId);
   };
 
@@ -772,7 +742,7 @@ export default function ProcessRecordEditPage() {
         return;
       }
       setIsExitDialogOpen(false);
-      navigateAfterExit();
+      navigate(ROUTES.process.inputWithDraft(draftId));
       return;
     }
 
@@ -811,7 +781,7 @@ export default function ProcessRecordEditPage() {
     setIsDraftSaveOpen(false);
     setShouldLeaveAfterSave(false);
 
-    if (shouldNavigateAfterSave) navigateAfterExit();
+    if (shouldNavigateAfterSave) navigate(ROUTES.home);
   };
 
   const handlePromptCardChange = (
@@ -1004,7 +974,7 @@ export default function ProcessRecordEditPage() {
         <Header
           type="record"
           breadcrumbType="step2"
-          onBackClick={() => handleRequestExit("exit", ROUTES.home)}
+          onBackClick={() => handleRequestExit("exit")}
           onSaveClick={handleOpenDraftSave}
           saveStatus={saveStatus}
           savedAtText={savedAtText}
@@ -1051,7 +1021,7 @@ export default function ProcessRecordEditPage() {
               <nav aria-label="편집 영역" className="mt-moaft-gap-m flex gap-moaft-gap-xs py-moaft-padding-xs">
                 {([
                   ["info", "작업 정보"],
-                  ["steps", "단계 편집"],
+                  ["steps", "제작 과정"],
                 ] as const).map(([section, label]) => (
                   <button
                     key={section}
@@ -1090,6 +1060,7 @@ export default function ProcessRecordEditPage() {
                 <TextField
                   id="record-title"
                   label="작업 제목"
+                  placeholder="제목을 입력해주세요"
                   value={title}
                   onChange={setTitle}
                   maxLength={NAME_MAX_LENGTH}
@@ -1122,7 +1093,7 @@ export default function ProcessRecordEditPage() {
 
                   <Select
                     label="세부 카테고리"
-                    placeholder="세부 카테고리 선택"
+                    placeholder="선택"
                     options={(categoryOptionsByType[type] ?? []).map(
                       (option) => ({ label: option, value: option }),
                     )}
@@ -1339,7 +1310,7 @@ export default function ProcessRecordEditPage() {
                   <div className="mb-moaft-gap-l grid grid-cols-[280px_minmax(0,1fr)] gap-[12px]">
                     <Combobox
                       label="사용 도구"
-                      placeholder="도구를 검색하거나 선택하세요"
+                      placeholder="ai 이름 입력"
                       options={toolOptions}
                       selection="multiple"
                       value={selectedStep.tool}
@@ -1351,6 +1322,7 @@ export default function ProcessRecordEditPage() {
                     <TextField
                       id="step-name"
                       label="단계 이름"
+                      placeholder="텍스트를 입력해주세요"
                       value={selectedStep.title}
                       onChange={handleStepTitleChange}
                       maxLength={NAME_MAX_LENGTH}
@@ -1368,7 +1340,7 @@ export default function ProcessRecordEditPage() {
                   <section className="flex min-w-0 flex-col gap-moaft-gap-m">
                     {!selectedStep.isFinal && (
                       <h3 className="typo-ko-label-2-regular text-fg-neutral-caption">
-                        단계별 결과물
+                        {selectedStep.file || selectedStep.image ? "단계별 결과물" : "결과물"}
                       </h3>
                     )}
 
@@ -1585,7 +1557,7 @@ export default function ProcessRecordEditPage() {
           <Dialog
             type="confirm"
             title="기록 정리로 돌아가시겠어요?"
-            description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+            description="기록 정리로 돌아가면 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
             primaryLabel="실행하기"
             onPrimaryClick={() => void handleConfirmBackToOrganize()}
             onClose={handleCloseExitDialog}

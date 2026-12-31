@@ -11,6 +11,7 @@ import iconTrash from "../../../assets/icons/IconTrash.svg";
 
 type PromptCardProps = {
   description: string; // 단계 설명
+  descriptionPlaceholder?: string; // 편집 모드의 설명 입력 안내
   prompt?: string; // 프롬프트 본문. type이 "prompt"일 때 표시
   type?: "prompt" | "description-only"; // 본문 포함 여부. 기본값은 "prompt"
   mode?: "view" | "edit"; // 보기 또는 편집 모드. 기본값은 "view"
@@ -27,6 +28,7 @@ type PromptCardProps = {
 
 export default function PromptCard({
   description,
+  descriptionPlaceholder,
   prompt = "",
   type = "prompt",
   mode = "view",
@@ -128,6 +130,7 @@ export default function PromptCard({
             <TextField
               id={descriptionId}
               label="설명"
+              placeholder={descriptionPlaceholder}
               value={description}
               onChange={(value) => onDescriptionChange?.(value)}
             />
