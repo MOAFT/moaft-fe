@@ -32,6 +32,7 @@ function RecordStartButton({
       onClick={onClick}
       className="
         group relative flex h-[280px] min-w-0 flex-1
+        max-[800px]:flex-none
         flex-col items-start justify-center overflow-hidden
         rounded-moaft-l px-moaft-padding-xl py-moaft-padding-xxl
         text-left
