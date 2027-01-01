@@ -131,6 +131,14 @@ function isUploadedDraft(data: DraftData): boolean {
   return data.isCompleted === true || Boolean(settingsState?.uploadedAt);
 }
 
+// 입력을 처음부터 다시 시작할 때 이전 분석·편집 결과가 복원되지 않도록 작업본을 비운다.
+export function resetRecordInput(id: string): Promise<void> {
+  return updateRecordDraft(id, (current) => {
+    if (isUploadedDraft(current)) throw new Error("업로드한 기록은 초기화할 수 없어요.");
+    return current.kind === "variation" ? { kind: "variation" } : {};
+  });
+}
+
 // [임시저장]·업로드를 마쳤을 때 호출: 지금 작성 중인 내용을 실제로 저장된 기록으로 확정
 // [API 연결] 서버 임시저장 API로 교체합니다.
 export function commitRecordDraft(id: string): Promise<void> {

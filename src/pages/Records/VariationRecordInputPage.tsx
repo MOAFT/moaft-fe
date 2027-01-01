@@ -14,6 +14,7 @@ import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ResultAddMenu from "../../components/record/ResultAddMenu";
+import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
 import AiRecordList from "../../components/record/AiRecordList";
@@ -45,7 +46,7 @@ import {
   saveVariationDraft,
   setActiveVariationDraftId,
 } from "../../utils/variationDraft";
-import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
+import { commitRecordDraft, discardRecordDraft, resetRecordInput } from "../../utils/recordDraftDB";
 
 const PREVIEW_LIMIT = 6;
 
@@ -149,6 +150,7 @@ export default function VariationRecordInputPage() {
   const resultFileInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuDropdownRef = useRef<HTMLDivElement>(null);
+  const uploadGeneration = useRef(0);
 
   const hasFiles = uploadedFiles.length > 0;
   const resultType = getVariationResultType(uploadedFiles[0]?.file);
@@ -176,6 +178,7 @@ export default function VariationRecordInputPage() {
       }));
       return;
     }
+    const generation = uploadGeneration.current;
     const newUploads = await Promise.all(
       files.slice(0, MAX_VARIATIONS).map(async (file) => ({
         id: crypto.randomUUID(),
@@ -183,6 +186,7 @@ export default function VariationRecordInputPage() {
         previewSrc: await createPreviewSrc(file),
       })),
     );
+    if (generation !== uploadGeneration.current) return;
     setUploads((current) => {
       if (current.files.length && getVariationResultType(current.files[0]?.file) !== type) {
         return { ...current, notice: "같은 유형의 결과물만 등록할 수 있어요." };
@@ -206,6 +210,17 @@ export default function VariationRecordInputPage() {
     if (uploadedFiles.length - 1 <= PREVIEW_LIMIT) {
       setShowAllFiles(false);
     }
+  };
+
+  const handleResetInput = async () => {
+    await resetRecordInput(draftId);
+    uploadGeneration.current += 1;
+    setUploads({ files: [], notice: "" });
+    setShowAllFiles(false);
+    setOrganizeMode(null);
+    setAiSummary("");
+    setAiRecords([]);
+    setIsMenuOpen(false);
   };
 
   const handleAddAiRecord = (
@@ -416,7 +431,7 @@ export default function VariationRecordInputPage() {
 
         {analysisStatus === "idle" && (
         <main
-          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain py-moaft-padding-xxl"
+          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain bg-gray-50 py-moaft-padding-xxl"
           onWheel={(event) => {
             event.currentTarget.scrollBy({ top: event.deltaY, behavior: "auto" });
           }}
@@ -670,12 +685,11 @@ export default function VariationRecordInputPage() {
                 )}
               </section>
 
-              {/* 시작하기 버튼 */}
-              <ActionButton
-                label="시작하기"
-                variant="primary"
-                disabled={!canStart}
-                onClick={handleStart}
+              <RecordStartActions
+                canStart={canStart}
+                canReset={isDraftLoaded && Boolean(hasFiles || organizeMode || aiSummary || aiRecords.length)}
+                onStart={handleStart}
+                onReset={handleResetInput}
               />
             </div>
           </div>

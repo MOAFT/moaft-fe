@@ -19,6 +19,7 @@ import ExitDialog from "../../components/record/modals/ExitDialog";
 import UploadZone from "../../components/record/UploadZone";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ResultAddMenu from "../../components/record/ResultAddMenu";
+import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
 import Menu from "../../components/ui/Menu";
@@ -28,6 +29,7 @@ import {
   commitRecordDraft,
   discardRecordDraft,
   getRecordDraft,
+  resetRecordInput,
   updateRecordDraft,
 } from "../../utils/recordDraftDB";
 import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
@@ -425,6 +427,24 @@ export default function ProcessRecordInputPage() {
     setResultAddType(null);
   };
 
+  const handleResetInput = async () => {
+    await resetRecordInput(draftId);
+    savedReview.current = undefined;
+    resultThumbnailRequestRef.current = null;
+    resultPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    resultPreviewUrlsRef.current.clear();
+    setResultFiles([]);
+    handleRemoveTextResult();
+    setMethod(null);
+    setWorkSummary("");
+    setAiMaterials([]);
+    setDraftTitle("");
+    setHasAttemptedStart(false);
+    setResultFileError("");
+    setAiMaterialFileError("");
+    setIsAddMenuOpen(false);
+  };
+
   // 텍스트·링크 결과물 삭제
   const handleRemoveTextResult = () => {
     setResultInputMode("file");
@@ -786,7 +806,7 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain bg-gray-50 px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={handleScroll}
             onWheel={(event) => {
               event.currentTarget.scrollBy({
@@ -1016,15 +1036,12 @@ export default function ProcessRecordInputPage() {
               </section>
 
               {/* 다음 단계 이동 */}
-              <div className="flex justify-end">
-                <ActionButton
-                  label="시작하기"
-                  variant="primary"
-                  size="L"
-                  disabled={!canStart}
-                  onClick={() => handleStart()}
-                />
-              </div>
+              <RecordStartActions
+                canStart={canStart}
+                canReset={isDraftLoaded && Boolean(hasResult || method || workSummary || aiMaterials.length)}
+                onStart={() => handleStart()}
+                onReset={handleResetInput}
+              />
             </div>
           </main>
         )}
