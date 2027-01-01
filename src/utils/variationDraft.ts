@@ -85,6 +85,7 @@ export type VariationDraft = {
   draftTitle?: string; // 임시저장 모달에서 정한 작업 제목
   inputState?: VariationInputState;
   reviewState?: VariationReviewState;
+  initialEditState?: VariationEditState;
   editState?: VariationEditState;
   settingsState?: VariationSettingsState;
 };
@@ -115,10 +116,15 @@ export async function loadVariationDraft(
 export function saveVariationDraft(
   id: string,
   patch: Partial<Omit<VariationDraft, "kind">>,
+  signal?: AbortSignal,
 ): Promise<void> {
   return updateRecordDraft(id, (current) => ({
     ...current,
     ...patch,
+    // 입력 또는 분석 결과에서 편집으로 처음 넘어갈 때만 초기화 기준을 저장한다.
+    ...(patch.editState && (patch.inputState || (patch.reviewState && !current.initialEditState))
+      ? { initialEditState: patch.editState }
+      : {}),
     ...(patch.settingsState && {
       settingsState: {
         ...(current.settingsState as VariationSettingsState | undefined),
@@ -126,7 +132,7 @@ export function saveVariationDraft(
       },
     }),
     kind: "variation",
-  }));
+  }), signal);
 }
 
 // 파일로 만든 이미지 주소를 파일마다 한 번만 만들어 재사용

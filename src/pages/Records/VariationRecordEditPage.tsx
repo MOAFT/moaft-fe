@@ -23,6 +23,7 @@ import ResultFilePreview from "../../components/record/ResultFilePreview";
 
 import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
 import iconPlus from "../../assets/icons/IconPlus.svg";
+import iconReset from "../../assets/icons/IconReset.svg";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import type { VariationItem } from "../../types/recordCreation";
@@ -72,6 +73,20 @@ const EMPTY_EDIT_STATE: VariationEditState = {
   representativeId: null,
 };
 
+function getComparableEdit(edit: VariationEditState) {
+  return JSON.stringify({
+    title: edit.title,
+    type: edit.type,
+    category: edit.category,
+    hashtags: edit.hashtags,
+    representativeId: edit.representativeId,
+    variations: edit.variations.map(({ file, ...variation }) => ({
+      ...variation,
+      file: file && [file.name, file.size, file.type, file.lastModified],
+    })),
+  });
+}
+
 type SortableVariationProps = {
   variation: Variation;
   index: number;
@@ -118,6 +133,7 @@ export default function VariationRecordEditPage() {
   const navigate = useNavigate();
   const [draftId] = useState(getActiveVariationDraftId);
   const [isManualMode, setIsManualMode] = useState(false);
+  const [initialEdit, setInitialEdit] = useState<VariationEditState>(EMPTY_EDIT_STATE);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "empty">(
     "loading",
   );
@@ -171,6 +187,7 @@ export default function VariationRecordEditPage() {
           return;
         }
         setIsManualMode(draft?.inputState?.organizeMode === "manual");
+        setInitialEdit(draft?.initialEditState ?? edit);
         applyEditState(edit);
         setLoadState("ready");
       })
@@ -182,6 +199,18 @@ export default function VariationRecordEditPage() {
       cancelled = true;
     };
   }, [draftId]);
+
+  const showReset = getComparableEdit({ title, type, category, hashtags, variations, representativeId })
+    !== getComparableEdit(initialEdit);
+
+  const handleReset = () => {
+    applyEditState(initialEdit);
+    setFileError("");
+    setShowValidation(false);
+    setCheckedVariationIds(new Set());
+    setActiveVariationId(null);
+    setResultInput(null);
+  };
 
   // 편집 내용 자동저장 (입력이 멈추고 2초 뒤). 개발용 예시 데이터로 열었을 때(기록 ID 없음)는 저장하지 않음
   const saveEdit = useCallback(async () => {
@@ -380,13 +409,22 @@ export default function VariationRecordEditPage() {
               className="min-h-0 flex-1 overflow-y-auto px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
             >
-              <div className="flex flex-col gap-moaft-gap-s">
-                <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                  전체 편집
-                </h2>
-                <p className="typo-ko-body-regular text-fg-neutral-weak">
-                  베리에이션별 작업 내용을 확인하고 정리하세요
-                </p>
+              <div className="flex items-start justify-between gap-moaft-gap-s">
+                <div className="flex flex-col gap-moaft-gap-s">
+                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                    전체 편집
+                  </h2>
+                  <p className="typo-ko-body-regular text-fg-neutral-weak">
+                    베리에이션별 작업 내용을 확인하고 정리하세요
+                  </p>
+                </div>
+                {showReset && (
+                  <TextButton
+                    label="초기화"
+                    trailingIcon={<img src={iconReset} alt="" />}
+                    onClick={handleReset}
+                  />
+                )}
               </div>
 
               <section className="mt-[40px] flex flex-col gap-[24px]">

@@ -19,8 +19,10 @@ import ExitDialog from "../../components/record/modals/ExitDialog";
 import UploadZone from "../../components/record/UploadZone";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ResultAddMenu from "../../components/record/ResultAddMenu";
+import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
+import { useRecordInputReset } from "../../hooks/useRecordInputReset";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
@@ -261,6 +263,7 @@ export default function ProcessRecordInputPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
+  const { resetInput, saveSignal } = useRecordInputReset(draftId);
   const persistInput = useCallback(
     (title: string) =>
       updateRecordDraft(draftId, (current) => ({
@@ -275,9 +278,10 @@ export default function ProcessRecordInputPage() {
           resultUrl,
           resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
         },
-      })),
+      }), saveSignal),
     [
       draftId,
+      saveSignal,
       method,
       workSummary,
       aiMaterials,
@@ -294,14 +298,17 @@ export default function ProcessRecordInputPage() {
     if (!isDraftLoaded || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
+      if (saveSignal.aborted) return;
       setSaveStatus("saving");
 
       try {
         await persistInput(draftTitle);
+        if (saveSignal.aborted) return;
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
       } catch (error) {
+        if (saveSignal.aborted) return;
         console.error("자동저장에 실패했어요.", error);
         setSaveStatus(null);
         setSavedAtText("");
@@ -315,6 +322,7 @@ export default function ProcessRecordInputPage() {
     isDraftSaveOpen,
     draftTitle,
     persistInput,
+    saveSignal,
   ]);
 
   const aiMaterialFilesSize = aiMaterials.reduce(
@@ -423,6 +431,26 @@ export default function ProcessRecordInputPage() {
       setResultText("");
     }
     setResultAddType(null);
+  };
+
+  const handleResetInput = async () => {
+    await resetInput();
+    setSaveStatus(null);
+    setSavedAtText("");
+    savedReview.current = undefined;
+    resultThumbnailRequestRef.current = null;
+    resultPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    resultPreviewUrlsRef.current.clear();
+    setResultFiles([]);
+    handleRemoveTextResult();
+    setMethod(null);
+    setWorkSummary("");
+    setAiMaterials([]);
+    setDraftTitle("");
+    setHasAttemptedStart(false);
+    setResultFileError("");
+    setAiMaterialFileError("");
+    setIsAddMenuOpen(false);
   };
 
   // 텍스트·링크 결과물 삭제
@@ -786,7 +814,7 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain bg-gray-50 px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={handleScroll}
             onWheel={(event) => {
               event.currentTarget.scrollBy({
@@ -1016,15 +1044,12 @@ export default function ProcessRecordInputPage() {
               </section>
 
               {/* 다음 단계 이동 */}
-              <div className="flex justify-end">
-                <ActionButton
-                  label="시작하기"
-                  variant="primary"
-                  size="L"
-                  disabled={!canStart}
-                  onClick={() => handleStart()}
-                />
-              </div>
+              <RecordStartActions
+                canStart={canStart}
+                canReset={isDraftLoaded && Boolean(hasResult || method || workSummary || aiMaterials.length)}
+                onStart={() => handleStart()}
+                onReset={handleResetInput}
+              />
             </div>
           </main>
         )}

@@ -93,6 +93,7 @@ type SavedEditDraft = {
   hashtags: string[];
   selectedStepId?: string;
   steps: EditableStep[];
+  initialEditableSteps?: EditableStep[];
   recordInfo?: ProcessRecordReviewState["recordInfo"];
   reviewState?: Pick<ProcessRecordReviewState, "recordInfo">;
 };
@@ -297,11 +298,13 @@ export default function ProcessRecordEditPage() {
     .map((s) => ({ ...s, title: limitName(s.title), image: s.image ?? "", promptCards: s.promptCards ?? [] }));
 
   // 이전 화면에서 분석 단계가 전달되지 않은 경우 새 작업 단계 하나를 준비
-  const editableSteps: EditableStep[] = useMock
-    ? mockEditableSteps
-    : orderedSteps.length > 0
-      ? orderedSteps
-      : [{ id: "step-1", title: "", tool: [], image: "", promptCards: [] }];
+  const [editableSteps, setEditableSteps] = useState<EditableStep[]>(() =>
+    useMock
+      ? mockEditableSteps
+      : orderedSteps.length > 0
+        ? orderedSteps
+        : [{ id: "step-1", title: "", tool: [], image: "", promptCards: [] }],
+  );
 
   const mockFinalStep = MOCK_PROCESS_RECORD.steps.find((s) => s.isFinal);
 
@@ -383,6 +386,7 @@ export default function ProcessRecordEditPage() {
         category,
         hashtags,
         selectedStepId,
+        initialEditableSteps: editableSteps,
         steps: savedSteps,
       }));
     },
@@ -395,6 +399,7 @@ export default function ProcessRecordEditPage() {
       category,
       hashtags,
       selectedStepId,
+      editableSteps,
       steps,
     ],
   );
@@ -516,6 +521,11 @@ export default function ProcessRecordEditPage() {
           return;
         }
 
+        // 미리보기에서 돌아왔거나 저장된 기록을 다시 열어도 최초 분석 결과로 초기화한다.
+        if (!routeState?.processSteps && data.initialEditableSteps) {
+          setEditableSteps(data.initialEditableSteps);
+        }
+
         // 입력 화면에서 결과물을 교체한 경우에만 저장된 최종 결과물을 갱신한다.
         const input = routeState?.recordInfo;
         const savedInput = data.recordInfo ?? data.reviewState?.recordInfo;
@@ -573,7 +583,7 @@ export default function ProcessRecordEditPage() {
     return () => {
       cancelled = true;
     };
-  }, [draftId, draftLoadAttempt, routeState?.recordInfo]);
+  }, [draftId, draftLoadAttempt, routeState?.recordInfo, routeState?.processSteps]);
 
   // 편집 내용 자동저장: 지금은 브라우저 저장소에 기록. 서버 연결 시 편집값과 업로드한 파일 ID를 보냄
   // 마지막 입력 후 2초 뒤 편집 내용을 자동 저장
@@ -754,7 +764,7 @@ export default function ProcessRecordEditPage() {
         await updateRecordDraft(draftId, (current) => {
           if (current.isCompleted) return undefined;
           const next = { ...current };
-          for (const key of ["title", "workDescription", "type", "category", "hashtags", "steps", "selectedStepId"]) {
+          for (const key of ["title", "workDescription", "type", "category", "hashtags", "steps", "selectedStepId", "initialEditableSteps"]) {
             delete next[key];
           }
           return next;
@@ -912,6 +922,7 @@ export default function ProcessRecordEditPage() {
     setHasAttemptedNext(false);
     setCheckedStepIds(new Set());
     setFileUploadError("");
+    setIsPromptMenuOpen(false);
     let result = resetFinalStep;
     if (hasOriginalResult && result.file) {
       const image = initialFinalResultPreviewRef.current || URL.createObjectURL(result.file);
