@@ -22,6 +22,7 @@ import ResultAddMenu from "../../components/record/ResultAddMenu";
 import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
+import { useRecordInputReset } from "../../hooks/useRecordInputReset";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
@@ -29,7 +30,6 @@ import {
   commitRecordDraft,
   discardRecordDraft,
   getRecordDraft,
-  resetRecordInput,
   updateRecordDraft,
 } from "../../utils/recordDraftDB";
 import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
@@ -263,6 +263,7 @@ export default function ProcessRecordInputPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
+  const { resetInput, saveSignal } = useRecordInputReset(draftId);
   const persistInput = useCallback(
     (title: string) =>
       updateRecordDraft(draftId, (current) => ({
@@ -277,9 +278,10 @@ export default function ProcessRecordInputPage() {
           resultUrl,
           resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
         },
-      })),
+      }), saveSignal),
     [
       draftId,
+      saveSignal,
       method,
       workSummary,
       aiMaterials,
@@ -296,14 +298,17 @@ export default function ProcessRecordInputPage() {
     if (!isDraftLoaded || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
+      if (saveSignal.aborted) return;
       setSaveStatus("saving");
 
       try {
         await persistInput(draftTitle);
+        if (saveSignal.aborted) return;
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
       } catch (error) {
+        if (saveSignal.aborted) return;
         console.error("자동저장에 실패했어요.", error);
         setSaveStatus(null);
         setSavedAtText("");
@@ -317,6 +322,7 @@ export default function ProcessRecordInputPage() {
     isDraftSaveOpen,
     draftTitle,
     persistInput,
+    saveSignal,
   ]);
 
   const aiMaterialFilesSize = aiMaterials.reduce(
@@ -428,7 +434,9 @@ export default function ProcessRecordInputPage() {
   };
 
   const handleResetInput = async () => {
-    await resetRecordInput(draftId);
+    await resetInput();
+    setSaveStatus(null);
+    setSavedAtText("");
     savedReview.current = undefined;
     resultThumbnailRequestRef.current = null;
     resultPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));

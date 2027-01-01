@@ -35,6 +35,7 @@ import linkPlaceholder from "../../assets/records/link_placeholder.png";
 import filePlaceholder from "../../assets/records/file_placeholder.png";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
+import { useRecordInputReset } from "../../hooks/useRecordInputReset";
 import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks/common";
 import { createMockVariationAnalysis } from "../../mocks/variationRecord";
 import {
@@ -46,7 +47,7 @@ import {
   saveVariationDraft,
   setActiveVariationDraftId,
 } from "../../utils/variationDraft";
-import { commitRecordDraft, discardRecordDraft, resetRecordInput } from "../../utils/recordDraftDB";
+import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
 
 const PREVIEW_LIMIT = 6;
 
@@ -212,8 +213,9 @@ export default function VariationRecordInputPage() {
     }
   };
 
+  const { resetInput, saveSignal } = useRecordInputReset(draftId);
   const handleResetInput = async () => {
-    await resetRecordInput(draftId);
+    await resetInput();
     uploadGeneration.current += 1;
     setUploads({ files: [], notice: "" });
     setShowAllFiles(false);
@@ -261,12 +263,13 @@ export default function VariationRecordInputPage() {
 
   // 입력 자동저장 (입력이 멈추고 2초 뒤). [임시저장]을 누르면 바로 저장
   const saveInput = useCallback(
-    () => saveVariationDraft(draftId, { inputState: getInputState() }),
-    [draftId, getInputState],
+    () => saveVariationDraft(draftId, { inputState: getInputState() }, saveSignal),
+    [draftId, getInputState, saveSignal],
   );
   const { saveStatus, savedAtText, saveNow } = useAutoSave(
     saveInput,
     isDraftLoaded && analysisStatus === "idle",
+    saveSignal,
   );
   // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
@@ -318,6 +321,7 @@ export default function VariationRecordInputPage() {
     await saveVariationDraft(draftId, {
       inputState: getInputState(),
       reviewState: { variations, checkedIds: variations.map((v) => v.id) },
+      initialEditState: undefined,
     });
     navigate(ROUTES.variation.aiReview);
   }, [draftId, navigate, uploadedFiles, getInputState]);
