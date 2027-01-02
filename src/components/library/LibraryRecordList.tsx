@@ -126,9 +126,22 @@ export default function LibraryRecordList({
   return (
     <section
       aria-label="기록 목록"
-      aria-busy={loading}
       className="flex w-full flex-col items-center gap-moaft-gap-xl"
     >
+      {/* 로딩 및 결과 상태를 스크린 리더에 안내 */}
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {loading
+          ? "기록을 불러오는 중"
+          : showPersonalEmpty
+            ? "작성한 기록이 없어요"
+            : `결과 ${records.length}개`}
+      </p>
+
       {showPersonalEmpty ? (
         /* 작성한 기록이 없는 상태 */
         <div className="flex min-h-[300px] w-full flex-col items-center justify-center gap-moaft-gap-m p-moaft-padding-xxl text-center">
@@ -160,18 +173,13 @@ export default function LibraryRecordList({
           />
         </div>
       ) : (
-        <div className="flex w-full flex-col gap-moaft-gap-xs">
+        <div
+          aria-busy={loading}
+          className="flex w-full flex-col gap-moaft-gap-xs"
+        >
           {/* 로딩 중에도 결과 수 자리의 높이를 유지한다. */}
-          <div
-            aria-live="polite"
-            aria-atomic="true"
-            className="flex min-h-[44px] items-center gap-moaft-gap-xs p-moaft-padding-m typo-ko-label-2-regular text-fg-neutral-caption"
-          >
-            {loading ? (
-              <span className="sr-only">
-                기록을 불러오는 중
-              </span>
-            ) : (
+          <div className="flex min-h-[44px] items-center gap-moaft-gap-xs p-moaft-padding-m typo-ko-label-2-regular text-fg-neutral-caption">
+            {!loading && (
               <>
                 <span>결과</span>
                 <span>
