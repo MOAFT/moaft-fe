@@ -41,8 +41,6 @@ import iconText from "../../assets/icons/IconText.svg";
 import iconEdit from "../../assets/icons/IconEdit.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import { ROUTES } from "../../routes";
-// 사용 도구 목록은 src/constants/tools.ts 에서 관리합니다. 도구 추가·수정은 그 파일을 수정하세요.
-import { ALL_TOOL_OPTIONS } from "../../constants/tools";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_PROCESS_RECORD } from "../../mocks/processRecord";
 
@@ -149,6 +147,12 @@ const isValidResultUrl = (value: string) => {
     return false;
   }
 };
+
+const toolOptions = [
+  { label: "ChatGPT", value: "ChatGPT" },
+  { label: "Claude", value: "Claude" },
+  { label: "알 수 없음", value: "알 수 없음" },
+];
 
 type SortableEditStepProps = {
   step: EditableStep;
@@ -1340,7 +1344,7 @@ export default function ProcessRecordEditPage() {
                     <Combobox
                       label="사용 도구"
                       placeholder="ai 이름 입력"
-                      options={ALL_TOOL_OPTIONS}
+                      options={toolOptions}
                       selection="multiple"
                       value={selectedStep.tool}
                       onChange={handleStepToolsChange}
