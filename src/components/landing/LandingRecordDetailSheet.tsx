@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import TextButton from "../ui/TextButton";
 import ActionButton from "../ui/ActionButton";
@@ -22,7 +22,7 @@ export default function LandingRecordDetailSheet({
 }: LandingRecordDetailSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
 
     if (!dialog) return;
@@ -50,8 +50,11 @@ export default function LandingRecordDetailSheet({
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
+      onPointerDown={(event) => {
+        if (
+          event.button === 0 &&
+          event.target === event.currentTarget
+        ) {
           onClose();
         }
       }}
