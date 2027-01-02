@@ -3,10 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import IconButton from "../ui/IconButton";
 import ThumbnailCard from "./cards/ThumbnailCard";
 import type { VariationItem } from "../../types/recordCreation";
-import { getVariationImageSrc } from "../../utils/variationDraft";
+import { getVariationResultType } from "../../utils/variationDraft";
 
 import iconInfo from "../../assets/icons/IconInfo.svg";
 import iconForward from "../../assets/icons/IconForward.svg";
+import aiResultPlaceholder from "../../assets/records/ai-result-placeholder.png";
+import textPlaceholder from "../../assets/records/text_placeholder.png";
+import linkPlaceholder from "../../assets/records/link_placeholder.png";
+import filePlaceholder from "../../assets/records/file_placeholder.png";
 
 const EMPTY_THUMBNAIL_SOURCES: ReadonlyMap<string, string> = new Map();
 
@@ -125,17 +129,22 @@ export default function VariationComparePanel({
   useEffect(() => {
     // 두 목록은 같은 URL을 사용하므로 비교 패널에서 함께 관리합니다.
     const fileUrls = new Map<File, string>();
+
+    const getThumbnailSrc = (variation: VariationItem): string => {
+      if (!variation.file) return variation.imageSrc || aiResultPlaceholder;
+      const type = getVariationResultType(variation.file);
+      if (type === "텍스트") return textPlaceholder;
+      if (type === "결과물 링크") return linkPlaceholder;
+      if (type !== "이미지") return filePlaceholder;
+      const existing = fileUrls.get(variation.file);
+      if (existing) return existing;
+      const url = URL.createObjectURL(variation.file);
+      fileUrls.set(variation.file, url);
+      return url;
+    };
+
     const sources = new Map(
-      variations.map((variation) => [
-        variation.id,
-        getVariationImageSrc(variation, (file) => {
-          const existingUrl = fileUrls.get(file);
-          if (existingUrl) return existingUrl;
-          const url = URL.createObjectURL(file);
-          fileUrls.set(file, url);
-          return url;
-        }),
-      ]),
+      variations.map((variation) => [variation.id, getThumbnailSrc(variation)]),
     );
     // Object URLs are allocated in the effect so abandoned renders cannot leak them.
     // oxlint-disable-next-line react/set-state-in-effect
