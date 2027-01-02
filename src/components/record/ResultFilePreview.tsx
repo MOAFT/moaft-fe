@@ -201,7 +201,7 @@ export default function ResultFilePreview({
     <div
       className={`absolute ${changeFileButtonPosition} z-10 flex w-[84px] items-center justify-center rounded-moaft-s bg-surface-light ${hoverOnlyClass}`}
     >
-      <TextButton label="파일 변경" onClick={onChangeFile} />
+      <TextButton label="파일 변경" noUnderline onClick={onChangeFile} />
     </div>
   ) : null;
 

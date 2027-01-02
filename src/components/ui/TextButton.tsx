@@ -4,6 +4,7 @@ type TextButtonProps = {
   label: string; // 버튼에 표시할 문구
   trailingIcon?: ReactNode; // 문구 오른쪽에 표시할 선택 아이콘. disabled일 때는 비활성 색 아이콘을 넘겨 주세요
   color?: "neutral" | "primary"; // 글자 색. neutral(회색, 기본값) / primary(보라, 헤더의 임시저장 등)
+  noUnderline?: boolean; // true이면 hover 시 밑줄 애니메이션을 표시하지 않음
   disabled?: boolean; // true이면 버튼을 조작할 수 없음
   onClick?: () => void; // 버튼을 클릭했을 때 실행할 함수
 };
@@ -16,6 +17,7 @@ export default function TextButton({
   label,
   trailingIcon,
   color = "neutral",
+  noUnderline = false,
   disabled = false,
   onClick,
 }: TextButtonProps) {
@@ -32,7 +34,7 @@ export default function TextButton({
       onClick={onClick}
     >
       {/* 밑줄: 글자 줄 높이(20px) 맨 아래에 1px 선. hover하면 왼쪽에서 오른쪽으로 그려짐 */}
-      <span className="inline-block bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat transition-[background-size] duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-ease-out)] motion-reduce:transition-none group-enabled:group-hover:bg-[length:100%_1px]">
+      <span className={`inline-block bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat transition-[background-size] duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-ease-out)] motion-reduce:transition-none ${!noUnderline && "group-enabled:group-hover:bg-[length:100%_1px]"}`}>
         {label}
       </span>
 

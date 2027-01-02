@@ -5,6 +5,7 @@ import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import ActionButton from "../../components/ui/ActionButton";
+import DualButton from "../../components/common/DualButton";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilterChip from "../../components/ui/FilterChip";
@@ -161,7 +162,7 @@ export default function VariationRecordInputPage() {
   // - 직접 정리하기: 고르면 바로 활성화
   // - AI와 함께 정리하기: AI 사용 기록이 1개 이상 있어야 활성화
   const hasValidFiles =
-    uploadedFiles.length > 0 &&
+    uploadedFiles.length >= MIN_VARIATIONS &&
     uploadedFiles.length <= MAX_VARIATIONS &&
     uploadedFiles.every(({ file }) => file.size > 0 && getVariationResultType(file) === resultType);
   const canStart =
@@ -350,6 +351,23 @@ export default function VariationRecordInputPage() {
     void goToEdit();
   };
 
+  const handlePlusClick = () => {
+    if (resultType === "결과물 링크") {
+      setResultAddType("link");
+    } else if (resultType === "텍스트") {
+      setResultAddType("text");
+    } else {
+      resultFileInputRef.current?.click();
+    }
+  };
+
+  const handleReset = () => {
+    setUploads({ files: [], notice: "" });
+    setOrganizeMode(null);
+    setAiSummary("");
+    setAiRecords([]);
+  };
+
   useEffect(() => {
     if (!isMenuOpen) return;
 
@@ -467,41 +485,30 @@ export default function VariationRecordInputPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-moaft-gap-s">
-                    {hasFiles && resultType !== "결과물 링크" && (
-                      <>
-                        <ActionButton
-                          label="파일 추가"
-                          variant="tertiary"
-                          size="S"
-                          disabled={uploadedFiles.length >= MAX_VARIATIONS}
-                          onClick={() => resultFileInputRef.current?.click()}
-                        />
-                        <input
-                          ref={resultFileInputRef}
-                          type="file"
-                          multiple
-                          className="hidden"
-                          onChange={(event) => {
-                            const files = Array.from(event.currentTarget.files ?? []);
-                            event.currentTarget.value = "";
-                            if (files.length) void handleFilesSelect(files);
-                          }}
-                        />
-                      </>
-                    )}
+                  {!hasFiles && (
                     <ResultAddMenu
-                      disabled={uploadedFiles.length >= MAX_VARIATIONS}
+                      disabled={false}
                       onSelect={setResultAddType}
                     />
-                  </div>
+                  )}
+                  <input
+                    ref={resultFileInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={(event) => {
+                      const files = Array.from(event.currentTarget.files ?? []);
+                      event.currentTarget.value = "";
+                      if (files.length) void handleFilesSelect(files);
+                    }}
+                  />
                 </div>
 
                 {!hasFiles ? (
                   <UploadZone multiple onFilesSelect={handleFilesSelect} />
                 ) : (
                   <div className="flex flex-col gap-moaft-gap-s">
-                    <div className="flex flex-wrap gap-moaft-gap-s">
+                    <div className="flex flex-wrap items-center gap-moaft-gap-s">
                       {displayedFiles.map((item) => {
                         const fileResultType = getVariationResultType(item.file);
                         const isTypeMismatch = fileResultType !== resultType;
@@ -517,6 +524,18 @@ export default function VariationRecordInputPage() {
                           />
                         );
                       })}
+                      {!isNearLimit && (
+                        <button
+                          type="button"
+                          aria-label="결과물 추가"
+                          onClick={handlePlusClick}
+                          className="flex h-[84px] w-[280px] shrink-0 items-center justify-center rounded-moaft-m border-2 border-dashed border-border-neutral-default hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)] active:shadow-[inset_0_0_0_9999px_var(--color-fill-state-pressed)]"
+                        >
+                          <div className="flex size-11 items-center justify-center rounded-full bg-fill-tertiary-default">
+                            <img src={iconPlus} alt="" aria-hidden="true" className="size-6 brightness-0 invert" />
+                          </div>
+                        </button>
+                      )}
                     </div>
 
                     {uploadedFiles.length > PREVIEW_LIMIT && (
@@ -694,12 +713,12 @@ export default function VariationRecordInputPage() {
                 )}
               </section>
 
-              {/* 시작하기 버튼 */}
-              <ActionButton
-                label="시작하기"
-                variant="primary"
-                disabled={!canStart}
-                onClick={handleStart}
+              {/* 초기화 + 시작하기 듀얼 버튼 */}
+              <DualButton
+                primaryLabel="시작하기"
+                primaryDisabled={!canStart}
+                onReset={handleReset}
+                onPrimary={handleStart}
               />
             </div>
           </div>
@@ -708,22 +727,22 @@ export default function VariationRecordInputPage() {
 
         {/* AI 분석 중 */}
         {analysisStatus === "processing" && (
-          <main className="flex flex-1 flex-col items-center justify-center">
-            <div className="flex flex-col items-center gap-moaft-gap-xl">
+          <main className="relative flex-1 overflow-hidden">
+            <div className="absolute left-1/2 top-45 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
               <img
                 src={problemVisual}
                 alt=""
                 aria-hidden="true"
-                className="size-70 object-contain"
+                className="aspect-square w-full object-contain"
               />
-              <div className="flex flex-col items-center gap-moaft-gap-s">
-                <h2 className="typo-ko-title-2-semibold text-fg-neutral-title">
+              <div className="flex flex-col items-center gap-moaft-gap-s text-center">
+                <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
                   AI 분석 중
                   <span aria-hidden="true" className="ml-moaft-gap-xs animate-pulse">
                     ···
                   </span>
                 </h2>
-                <p className="typo-ko-body-medium text-fg-neutral-description">
+                <p className="typo-ko-body-regular text-fg-neutral-description">
                   {analysisMessages[analysisMessageIndex]}
                 </p>
               </div>
@@ -733,19 +752,19 @@ export default function VariationRecordInputPage() {
 
         {/* 분석 실패 */}
         {analysisStatus === "failed" && (
-          <main className="flex flex-1 flex-col items-center justify-center">
-            <div className="flex flex-col items-center gap-moaft-gap-xl w-[360px]">
+          <main className="relative flex-1 overflow-hidden">
+            <div className="absolute left-1/2 top-30 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
               <img
                 src={problemVisual}
                 alt=""
                 aria-hidden="true"
-                className="size-70 object-contain"
+                className="aspect-square w-full object-contain"
               />
               <div className="flex flex-col items-center gap-moaft-gap-s text-center">
-                <h2 className="typo-ko-title-2-semibold text-fg-neutral-title">
+                <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
                   분석에 실패했어요
                 </h2>
-                <p className="typo-ko-body-medium text-fg-neutral-description">
+                <p className="typo-ko-body-regular text-fg-neutral-description">
                   분석 중 문제가 발생했어요. 입력한 AI 자료는 보관되어 있어요.
                 </p>
               </div>
@@ -771,13 +790,23 @@ export default function VariationRecordInputPage() {
 
         {/* 분석 완료 */}
         {analysisStatus === "completed" && (
-          <main className="flex flex-1 flex-col items-center justify-center gap-moaft-gap-s text-center">
-            <h2 className="typo-ko-title-2-semibold text-fg-neutral-title">
-              분석이 완료됐어요
-            </h2>
-            <p className="typo-ko-body-medium text-fg-neutral-description">
-              결과를 확인하고 편집할 수 있어요
-            </p>
+          <main className="relative flex-1 overflow-hidden">
+            <div className="absolute left-1/2 top-45 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
+              <img
+                src={problemVisual}
+                alt=""
+                aria-hidden="true"
+                className="aspect-square w-full object-contain"
+              />
+              <div className="flex flex-col items-center gap-moaft-gap-s text-center">
+                <h2 className="typo-ko-heading-1-semibold text-fg-neutral-title">
+                  분석이 완료됐어요
+                </h2>
+                <p className="typo-ko-body-regular text-fg-neutral-description">
+                  결과를 확인하고 편집할 수 있어요
+                </p>
+              </div>
+            </div>
           </main>
         )}
       </div>

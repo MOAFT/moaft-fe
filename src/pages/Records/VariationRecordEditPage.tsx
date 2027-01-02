@@ -384,7 +384,7 @@ export default function VariationRecordEditPage() {
                 <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
                   전체 편집
                 </h2>
-                <p className="typo-ko-body-regular text-fg-neutral-weak">
+                <p className="typo-ko-body-regular text-fg-neutral-caption">
                   베리에이션별 작업 내용을 확인하고 정리하세요
                 </p>
               </div>
@@ -566,7 +566,7 @@ export default function VariationRecordEditPage() {
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             {selectedVariation && (
-              <div className="flex flex-col gap-moaft-gap-xl">
+              <div className="flex flex-col gap-moaft-gap-l">
                 <div className="flex items-start gap-moaft-gap-m">
                   <div className="w-[280px] shrink-0">
                     <Combobox
