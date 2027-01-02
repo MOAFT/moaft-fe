@@ -17,6 +17,7 @@ type StepListItemProps = {
   status?: "filled" | "empty";
   active?: boolean;
   final?: boolean;
+  chip?: boolean;
   stepNumber?: number;
   showNumber?: boolean;
   badge?: boolean;
@@ -44,6 +45,7 @@ export default function StepListItem({
   status = "filled",
   active = false,
   final = false,
+  chip = false,
   stepNumber = 2,
   showNumber = true,
   badge = true,
@@ -63,6 +65,7 @@ export default function StepListItem({
 }: StepListItemProps) {
   const isEdit = type === "edit" && !final;
   const isEmpty = status === "empty" && !final;
+  const isChip = chip && !final;
 
   const displayTitle = isEmpty
     ? placeholder
@@ -89,6 +92,23 @@ export default function StepListItem({
       hover:ring-border-primary-weak
     `;
 
+  const layoutClass = isChip
+    ? `
+      h-11 w-[148px] shrink-0
+      px-moaft-padding-m py-moaft-padding-s
+      ${isEdit ? "gap-moaft-gap-s" : "gap-moaft-gap-xs"}
+    `
+    : `
+      min-h-[72px] w-full
+      ${
+        final
+          ? "gap-moaft-gap-xs px-moaft-padding-s py-moaft-padding-s"
+          : isEdit
+            ? "gap-moaft-gap-s p-moaft-padding-m"
+            : "gap-moaft-gap-xs p-moaft-padding-m"
+      }
+    `;
+
   const content = (
     <>
       <div
@@ -97,7 +117,9 @@ export default function StepListItem({
           ${
             final
               ? "items-center gap-moaft-gap-m"
-              : "items-start gap-moaft-gap-s"
+              : isChip
+                ? "items-center gap-moaft-gap-s"
+                : "items-start gap-moaft-gap-s"
           }
         `}
       >
@@ -135,6 +157,7 @@ export default function StepListItem({
 
         <div className="flex min-w-0 flex-1 flex-col gap-moaft-gap-xs text-left">
           <span
+            title={displayTitle}
             className={`
               truncate typo-ko-body-medium
               ${isEmpty ? "text-fg-neutral-weak" : "text-fg-neutral-title"}
@@ -143,14 +166,21 @@ export default function StepListItem({
             {displayTitle}
           </span>
 
-          <span className="truncate typo-ko-label-2-regular text-fg-neutral-description">
-            {description}
-          </span>
+          {!isChip && (
+            <span className="truncate typo-ko-label-2-regular text-fg-neutral-description">
+              {description}
+            </span>
+          )}
         </div>
       </div>
 
-      {!final && !isEdit && badge && (
-        <Badge label={badgeLabel} type="subtle" size="S" leadingIcon={false} />
+      {!final && !isEdit && !isChip && badge && (
+        <Badge
+          label={badgeLabel}
+          type="subtle"
+          size="S"
+          leadingIcon={false}
+        />
       )}
 
       {!final && !isEdit && showCheckmark && (
@@ -189,18 +219,12 @@ export default function StepListItem({
 
   return (
     <div
-    ref={sortableItemRef}
+      ref={sortableItemRef}
       className={`
-        group relative flex min-h-[72px] w-full
+        group relative flex
         items-center overflow-hidden rounded-moaft-m
         ring-1 ring-inset
-        ${
-          final
-            ? "gap-moaft-gap-xs px-moaft-padding-s py-moaft-padding-s"
-            : isEdit
-              ? "gap-moaft-gap-s p-moaft-padding-m"
-              : "gap-moaft-gap-xs p-moaft-padding-m"
-        }
+        ${layoutClass}
         ${stateClass}
         ${className}
       `}
@@ -227,10 +251,14 @@ export default function StepListItem({
       )}
 
       {isEdit && showEmptyMark && (
-        <img src={iconEmptyMark} alt="비어 있는 항목 있음" className="size-5 shrink-0" />
+        <img
+          src={iconEmptyMark}
+          alt="비어 있는 항목 있음"
+          className="size-5 shrink-0"
+        />
       )}
 
-      {isEdit && trailingAction && (
+      {isEdit && !isChip && trailingAction && (
         <div
           className={`
             shrink-0
@@ -251,7 +279,7 @@ export default function StepListItem({
         </div>
       )}
 
-      {!final && handle && (
+      {!final && !isChip && handle && (
         sortableHandleRef || onDragStart ? (
           <button
             type="button"
