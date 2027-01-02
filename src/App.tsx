@@ -4,7 +4,6 @@ import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
-import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
 import ProcessRecordSettingsPage from "./pages/Records/ProcessRecordSettingsPage";
@@ -56,10 +55,6 @@ export default function App() {
         {/* ===== 생성 모음 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
         <Route path={ROUTES.variation.input}>
           <Route index element={<VariationRecordInputPage />} />
-          <Route
-            path={ROUTES.variation.aiReview}
-            element={<VariationRecordAiReviewPage />}
-          />
           <Route
             path={ROUTES.variation.edit}
             element={<VariationRecordEditPage />}

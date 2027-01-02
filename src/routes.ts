@@ -27,7 +27,6 @@ export const ROUTES = {
     input: "/records/variation/new",
     inputWithDraft: (draftId: string) =>
       `/records/variation/new?draftId=${encodeURIComponent(draftId)}`,
-    aiReview: "/records/variation/new/ai-review",
     edit: "/records/variation/new/edit",
     settings: "/records/variation/new/settings",
 
