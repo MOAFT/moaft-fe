@@ -40,7 +40,7 @@ export default function FilePreviewCard({
       }`;
 
   // Hover 상태에서는 닫기 버튼을 표시
-  const showRemoveButton = Boolean(onRemove) && !isError && !isPressed;
+  const showRemoveButton = Boolean(onRemove) && !isPressed;
 
   const removeButtonClasses = isHover
     ? "opacity-100"

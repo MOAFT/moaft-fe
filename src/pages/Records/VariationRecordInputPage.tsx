@@ -22,7 +22,6 @@ import RecordReferenceModal from "../../components/record/modals/RecordReference
 import type { ReferenceRecord } from "../../components/record/modals/RecordReferenceModal";
 
 import problemVisual from "../../assets/landing/problem-visual.png";
-import iconWarning from "../../assets/icons/IconWarning.svg";
 import iconDown from "../../assets/icons/IconDown.svg";
 import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconFile from "../../assets/icons/IconFile.svg";
@@ -152,7 +151,8 @@ export default function VariationRecordInputPage() {
 
   const hasFiles = uploadedFiles.length > 0;
   const resultType = getVariationResultType(uploadedFiles[0]?.file);
-  const isNearLimit = uploadedFiles.length >= MAX_VARIATIONS - 1;
+  const isBelowMin = hasFiles && uploadedFiles.length < MIN_VARIATIONS;
+  const isNearLimit = uploadedFiles.length >= MAX_VARIATIONS;
   const displayedFiles = showAllFiles
     ? uploadedFiles
     : uploadedFiles.slice(0, PREVIEW_LIMIT);
@@ -186,9 +186,6 @@ export default function VariationRecordInputPage() {
       })),
     );
     setUploads((current) => {
-      if (current.files.length && getVariationResultType(current.files[0]?.file) !== type) {
-        return { ...current, notice: "같은 유형의 결과물만 등록할 수 있어요." };
-      }
       const remaining = Math.max(0, MAX_VARIATIONS - current.files.length);
       return {
         files: [...current.files, ...newUploads.slice(0, remaining)],
@@ -299,14 +296,20 @@ export default function VariationRecordInputPage() {
   // AI 분석 결과를 저장하고 기록 정리 화면으로 이동
   // [API 연결] createMockVariationAnalysis 대신 서버 분석 결과를 저장합니다.
   const goToReview = useCallback(async () => {
-    const variations = createMockVariationAnalysis(
-      uploadedFiles.map((upload) => upload.file),
-    );
+    const files = uploadedFiles.map((upload) => upload.file);
+    const variations = createMockVariationAnalysis(files);
     await saveVariationDraft(draftId, {
       inputState: getInputState(),
-      reviewState: { variations, checkedIds: variations.map((v) => v.id) },
+      editState: {
+        title: "",
+        type: getVariationResultType(files[0]),
+        category: "",
+        hashtags: [],
+        representativeId: null,
+        variations,
+      },
     });
-    navigate(ROUTES.variation.aiReview);
+    navigate(ROUTES.variation.edit);
   }, [draftId, navigate, uploadedFiles, getInputState]);
 
   // 올린 파일로 빈 베리에이션을 만들어 내용 편집 화면으로 바로 이동
@@ -434,20 +437,33 @@ export default function VariationRecordInputPage() {
                       <span>{uploadedFiles.length}</span>
                     </h2>
                     <div className="flex items-center gap-moaft-gap-xs">
-                      {isNearLimit && (
-                        <img
-                          src={iconWarning}
-                          alt=""
+                      {(isBelowMin || isNearLimit) && (
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="none"
                           aria-hidden="true"
-                          className="size-4 shrink-0"
-                        />
+                          className="size-4 shrink-0 text-fg-system-default"
+                        >
+                          <path
+                            d="M8.00049 1.33325C11.6822 1.33343 14.6665 4.31845 14.6665 8.00024C14.6663 11.6819 11.6821 14.6661 8.00049 14.6663C4.3187 14.6663 1.33367 11.682 1.3335 8.00024C1.3335 4.31835 4.31859 1.33325 8.00049 1.33325ZM8.00049 10.3333C7.63254 10.3333 7.33389 10.6314 7.3335 10.9993V11.0667C7.33371 11.4347 7.63243 11.7327 8.00049 11.7327C8.36832 11.7324 8.66727 11.4345 8.66748 11.0667V10.9993C8.66709 10.6316 8.36821 10.3335 8.00049 10.3333ZM8.00049 3.99927C7.63243 3.99927 7.33372 4.29826 7.3335 4.66626V8.66626C7.3335 9.03445 7.6323 9.33325 8.00049 9.33325C8.36845 9.33299 8.66748 9.03429 8.66748 8.66626V4.66626C8.66726 4.29842 8.36832 3.99953 8.00049 3.99927Z"
+                            fill="currentColor"
+                          />
+                        </svg>
                       )}
                       <p
                         className={`typo-ko-label-2-regular whitespace-nowrap ${
-                          isNearLimit ? "text-fg-system-default" : "text-fg-neutral-description"
+                          isBelowMin || isNearLimit
+                            ? "text-fg-system-default"
+                            : "text-fg-neutral-description"
                         }`}
                       >
-                        10개까지 업로드할 수 있어요
+                        {isBelowMin
+                          ? "최소 2개를 업로드해야 해요"
+                          : isNearLimit
+                            ? "10개까지 업로드할 수 있어요"
+                            : "최소 2개, 최대 10개까지 업로드할 수 있어요"}
                       </p>
                     </div>
                   </div>
@@ -486,15 +502,21 @@ export default function VariationRecordInputPage() {
                 ) : (
                   <div className="flex flex-col gap-moaft-gap-s">
                     <div className="flex flex-wrap gap-moaft-gap-s">
-                      {displayedFiles.map((item) => (
-                        <FilePreviewCard
-                          key={item.id}
-                          fileName={item.file.name}
-                          fileType={item.file.type === "application/pdf" ? "PDF" : getVariationResultType(item.file)}
-                          previewSrc={item.previewSrc}
-                          onRemove={() => handleRemoveFile(item.id)}
-                        />
-                      ))}
+                      {displayedFiles.map((item) => {
+                        const fileResultType = getVariationResultType(item.file);
+                        const isTypeMismatch = fileResultType !== resultType;
+                        return (
+                          <FilePreviewCard
+                            key={item.id}
+                            fileName={item.file.name}
+                            fileType={item.file.type === "application/pdf" ? "PDF" : fileResultType}
+                            previewSrc={item.previewSrc}
+                            state={isTypeMismatch ? "error" : "default"}
+                            errorMessage="같은 형식의 파일만 올려주세요"
+                            onRemove={() => handleRemoveFile(item.id)}
+                          />
+                        );
+                      })}
                     </div>
 
                     {uploadedFiles.length > PREVIEW_LIMIT && (

@@ -696,9 +696,15 @@ export default function VariationRecordEditPage() {
         <Dialog
           type="confirm"
           title="기록 정리로 돌아가시겠어요?"
-          description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+          description="현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
           primaryLabel="실행하기"
-          onPrimaryClick={() => navigate(ROUTES.variation.aiReview)}
+          onPrimaryClick={() =>
+            navigate(
+              draftId
+                ? ROUTES.variation.inputWithDraft(draftId)
+                : ROUTES.variation.input,
+            )
+          }
           onClose={() => setIsBackToOrganizeOpen(false)}
         />
       )}
