@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
@@ -13,6 +13,7 @@ import HashtagModal from "../../components/record/modals/HashtagModal";
 import Dialog from "../../components/ui/Dialog";
 import Select from "../../components/ui/Select";
 import Combobox from "../../components/ui/Combobox";
+import IconButton from "../../components/ui/IconButton";
 import TagChip from "../../components/ui/TagChip";
 import TextButton from "../../components/ui/TextButton";
 import TextArea from "../../components/ui/TextArea";
@@ -26,6 +27,9 @@ import iconPlus from "../../assets/icons/IconPlus.svg";
 import iconReset from "../../assets/icons/IconReset.svg";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
+// 사용 도구 목록은 src/constants/tools.ts 에서 관리합니다. 도구 추가·수정은 그 파일을 수정하세요.
+import { ALL_TOOL_OPTIONS } from "../../constants/tools";
+import { ALLOWED_FILE_ACCEPT } from "../../constants/allowedFileTypes";
 import type { VariationItem } from "../../types/recordCreation";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
@@ -51,15 +55,6 @@ const categoryOptionsByType: Record<string, string[]> = {
   "결과물 링크": ["웹사이트", "서비스", "문서", "기타"],
   파일: ["문서", "프레젠테이션", "스프레드시트", "디자인 원본", "압축 파일", "기타"],
 };
-
-const toolOptions = [
-  { label: "ChatGPT", value: "ChatGPT" },
-  { label: "Claude", value: "Claude" },
-  { label: "Midjourney", value: "Midjourney" },
-  { label: "Stable Diffusion", value: "Stable Diffusion" },
-  { label: "DALL·E", value: "DALL·E" },
-  { label: "알 수 없음", value: "알 수 없음" },
-];
 
 type Variation = VariationItem;
 
@@ -156,6 +151,23 @@ export default function VariationRecordEditPage() {
   // 대표 결과물로 선택한 베리에이션. 한 번에 하나만 선택할 수 있음
   const [representativeId, setRepresentativeId] = useState<string | null>(null);
   const resultFileInputRef = useRef<HTMLInputElement>(null);
+
+  const [activeTab, setActiveTab] = useState<"작업정보" | "생성모음">("작업정보");
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderRef = useRef<HTMLDivElement>(null);
+  const workInfoSectionRef = useRef<HTMLElement>(null);
+  const variationsSectionRef = useRef<HTMLElement>(null);
+
+  const scrollToSection = (tab: "작업정보" | "생성모음") => {
+    setActiveTab(tab);
+    const container = sidebarScrollRef.current;
+    const sticky = stickyHeaderRef.current;
+    const target = tab === "작업정보" ? workInfoSectionRef.current : variationsSectionRef.current;
+    if (!container || !target || !sticky) return;
+    const containerTop = container.getBoundingClientRect().top;
+    const targetTop = target.getBoundingClientRect().top;
+    container.scrollBy({ top: targetTop - containerTop - sticky.offsetHeight, behavior: "smooth" });
+  };
 
   const applyEditState = (edit: VariationEditState) => {
     setVariations(edit.variations);
@@ -406,28 +418,57 @@ export default function VariationRecordEditPage() {
           {/* 왼쪽 사이드 패널 */}
           <aside className="flex w-[400px] shrink-0 flex-col bg-surface-light">
             <div
-              className="min-h-0 flex-1 overflow-y-auto px-moaft-padding-xl pb-moaft-padding-l pt-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ref={sidebarScrollRef}
+              className="min-h-0 flex-1 overflow-y-auto px-moaft-padding-xl pb-moaft-padding-l [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
             >
-              <div className="flex items-start justify-between gap-moaft-gap-s">
-                <div className="flex flex-col gap-moaft-gap-s">
-                  <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
-                    전체 편집
-                  </h2>
-                  <p className="typo-ko-body-regular text-fg-neutral-weak">
-                    베리에이션별 작업 내용을 확인하고 정리하세요
-                  </p>
+              {/* Sticky 헤더: 타이틀 + 앵커 탭 */}
+              <div ref={stickyHeaderRef} className="sticky top-0 z-10 bg-surface-light pb-moaft-padding-s pt-moaft-padding-xxl">
+                <div className="flex items-start justify-between gap-moaft-gap-s">
+                  <div className="flex flex-col gap-moaft-gap-s">
+                    <h2 className="typo-ko-heading-2-semibold text-fg-neutral-title">
+                      전체 편집
+                    </h2>
+                    <p className="typo-ko-body-regular text-fg-neutral-caption">
+                      작업 내용을 확인하고 정리하세요
+                    </p>
+                  </div>
+                  {showReset && (
+                    <TextButton
+                      label="초기화"
+                      trailingIcon={<img src={iconReset} alt="" />}
+                      onClick={handleReset}
+                    />
+                  )}
                 </div>
-                {showReset && (
-                  <TextButton
-                    label="초기화"
-                    trailingIcon={<img src={iconReset} alt="" />}
-                    onClick={handleReset}
-                  />
-                )}
+                {/* AnchorNavigation */}
+                <div className="mt-moaft-gap-m flex gap-moaft-gap-xs py-moaft-padding-xs">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("작업정보")}
+                    className={`flex h-10 items-center justify-center rounded-full px-moaft-padding-l typo-ko-body-medium whitespace-nowrap ${
+                      activeTab === "작업정보"
+                        ? "bg-fill-tertiary-default text-fg-neutral-inverse"
+                        : "bg-fill-tertiary-inverse text-fg-neutral-description"
+                    }`}
+                  >
+                    작업 정보
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("생성모음")}
+                    className={`flex h-10 items-center justify-center rounded-full px-moaft-padding-l typo-ko-body-medium whitespace-nowrap ${
+                      activeTab === "생성모음"
+                        ? "bg-fill-tertiary-default text-fg-neutral-inverse"
+                        : "bg-fill-tertiary-inverse text-fg-neutral-description"
+                    }`}
+                  >
+                    생성 모음
+                  </button>
+                </div>
               </div>
 
-              <section className="mt-[40px] flex flex-col gap-[24px]">
+              <section ref={workInfoSectionRef as React.RefObject<HTMLElement>} className="mt-moaft-gap-m flex flex-col gap-[24px]">
                 <TextField
                   id="variation-title"
                   label="작업 제목"
@@ -483,23 +524,22 @@ export default function VariationRecordEditPage() {
                       />
                     ))}
                     {hashtags.length < 5 && (
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<img src={iconPlus} alt="" aria-hidden="true" className="brightness-0 invert" />}
+                        variant="fill"
+                        size="S"
+                        ariaLabel="해시태그 추가"
                         onClick={() => setIsHashtagModalOpen(true)}
-                        className="flex size-8 items-center justify-center rounded-moaft-full bg-fill-tertiary-assistive typo-ko-body-semibold text-fg-neutral-title"
-                        aria-label="해시태그 추가"
-                      >
-                        +
-                      </button>
+                      />
                     )}
                   </div>
                 </section>
               </section>
 
-              <section className="mt-[40px] flex flex-col gap-moaft-gap-m">
+              <section ref={variationsSectionRef as React.RefObject<HTMLElement>} className="mt-moaft-gap-xl flex flex-col gap-moaft-gap-m">
                 <div className="flex items-center justify-between">
-                  <h3 className="typo-ko-label-2-medium text-fg-neutral-description">
-                    결과물 {variations.length}개
+                  <h3 className="typo-ko-label-2-regular text-fg-neutral-description">
+                    생성모음 {variations.length}개
                   </h3>
                 </div>
 
@@ -604,12 +644,12 @@ export default function VariationRecordEditPage() {
             onWheel={(e) => e.currentTarget.scrollBy({ top: e.deltaY })}
           >
             {selectedVariation && (
-              <div className="flex flex-col gap-moaft-gap-xl">
+              <div className="flex flex-col gap-moaft-gap-l">
                 <div className="flex items-start gap-moaft-gap-m">
                   <div className="w-[280px] shrink-0">
                     <Combobox
                       label="사용 도구"
-                      options={toolOptions}
+                      options={ALL_TOOL_OPTIONS}
                       value={selectedVariation.tools}
                       onChange={(value) =>
                         updateVariation(selectedVariation.id, { tools: value })
@@ -665,6 +705,7 @@ export default function VariationRecordEditPage() {
                       ) : (
                         <UploadZone
                           title="결과물을 업로드하세요"
+                          accept={ALLOWED_FILE_ACCEPT}
                           onFilesSelect={([file]) => {
                             if (file) replaceResult(file);
                           }}
@@ -674,6 +715,7 @@ export default function VariationRecordEditPage() {
                     <input
                       ref={resultFileInputRef}
                       type="file"
+                      accept={ALLOWED_FILE_ACCEPT}
                       className="hidden"
                       onChange={(event) => {
                         const file = event.currentTarget.files?.[0];
@@ -734,9 +776,15 @@ export default function VariationRecordEditPage() {
         <Dialog
           type="confirm"
           title="기록 정리로 돌아가시겠어요?"
-          description="AI 분석 결과를 다시 확인할 수 있지만, 현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
+          description="현재 내용 편집 단계에서의 수정사항은 반영되지 않아요."
           primaryLabel="실행하기"
-          onPrimaryClick={() => navigate(ROUTES.variation.aiReview)}
+          onPrimaryClick={() =>
+            navigate(
+              draftId
+                ? ROUTES.variation.inputWithDraft(draftId)
+                : ROUTES.variation.input,
+            )
+          }
           onClose={() => setIsBackToOrganizeOpen(false)}
         />
       )}

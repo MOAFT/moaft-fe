@@ -231,24 +231,13 @@ export default function StepListItem({
       )}
 
       {isEdit && trailingAction && (
-        <div
-          className={`
-            shrink-0
-            ${
-              state === "hover"
-                ? "opacity-100"
-                : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto"
-            }
-          `}
-        >
-          <IconButton
-            size="S"
-            ariaLabel={`${displayTitle} 삭제`}
-            icon={<img src={iconTrash} alt="" />}
-            onClick={onDelete}
-            disabled={!onDelete}
-          />
-        </div>
+        <IconButton
+          size="S"
+          ariaLabel={`${displayTitle} 삭제`}
+          icon={<img src={iconTrash} alt="" />}
+          onClick={onDelete}
+          disabled={!onDelete}
+        />
       )}
 
       {!final && handle && (

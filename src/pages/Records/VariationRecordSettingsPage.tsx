@@ -86,6 +86,7 @@ export default function VariationRecordSettingsPage() {
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+  const [isBackToEditOpen, setIsBackToEditOpen] = useState(false);
 
   // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
   // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
@@ -174,7 +175,7 @@ export default function VariationRecordSettingsPage() {
           title="생성 모음 기록하기"
           breadcrumbType="step3"
           onBackClick={handleRequestExit}
-          onStep1Click={() => navigate(ROUTES.variation.aiReview)}
+          onStep1Click={() => setIsBackToEditOpen(true)}
           onStep2Click={() => navigate(ROUTES.variation.edit)}
           onSaveClick={() => void openDraftSave()}
           saveStatus={saveStatus}
@@ -265,6 +266,19 @@ export default function VariationRecordSettingsPage() {
       {uploadError && (
         <Dialog type="alert" title="기록을 확인해주세요" description={uploadError} primaryLabel="확인"
           onPrimaryClick={() => setUploadError("")} onClose={() => setUploadError("")} />
+      )}
+
+      {isBackToEditOpen && (
+        <Dialog
+          type="confirm"
+          title="기록 정리로 돌아가시겠어요?"
+          description="현재 설정 및 미리보기 단계에서의 변경사항은 반영되지 않아요."
+          primaryLabel="실행하기"
+          onPrimaryClick={() =>
+            navigate(draftId ? ROUTES.variation.inputWithDraft(draftId) : ROUTES.variation.input)
+          }
+          onClose={() => setIsBackToEditOpen(false)}
+        />
       )}
 
       {/* 임시저장 모달 */}

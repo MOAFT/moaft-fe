@@ -4,7 +4,7 @@ import TextButton from "../ui/TextButton";
 import AutoSaveIndicator from "../ui/AutoSaveIndicator";
 import Breadcrumb from "./Breadcrumb";
 
-import iconBack from "../../assets/icons/IconBack.svg";
+import iconClose from "../../assets/icons/IconClose.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
@@ -82,7 +82,7 @@ export default function Header({
         <div className="flex items-center gap-moaft-gap-s">
           {onBackClick && (
             <IconButton
-              icon={<img src={iconBack} alt="" aria-hidden="true" />}
+              icon={<img src={iconClose} alt="" aria-hidden="true" />}
               size="L"
               variant="default"
               ariaLabel="뒤로가기"
@@ -114,7 +114,7 @@ export default function Header({
       {/* 왼쪽 뒤로가기 버튼 및 제목 */}
       <div className="flex min-w-0 flex-1 items-center gap-moaft-gap-s">
         <IconButton
-          icon={<img src={iconBack} alt="" />}
+          icon={<img src={iconClose} alt="" />}
           size="L"
           variant="default"
           ariaLabel="뒤로가기"
