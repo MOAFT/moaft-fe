@@ -1,0 +1,68 @@
+/* 홈 화면 기록 카드 로딩 모션 */
+.home-skeleton {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-skeleton > div > div {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 스켈레톤 블록 내부로 동일한 밝기 밴드가 통과 */
+  .home-skeleton > div > div::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(-1 * var(--moaft-unit-12, 12px));
+    width: 95cqw;
+
+    background: linear-gradient(
+      90deg,
+      rgb(244 246 250 / 0) 0%,
+      rgb(244 246 250 / 0.6) 25%,
+      var(--color-gray-50, #f4f6fa) 50%,
+      rgb(244 246 250 / 0.6) 75%,
+      rgb(244 246 250 / 0) 100%
+    );
+
+    pointer-events: none;
+
+    animation: home-shimmer 1000ms
+      var(--motion-easing-linear) infinite;
+  }
+
+  /* 로딩 완료 후 카드 순차 등장 */
+  .home-card-enter {
+    animation: home-card-enter
+      var(--motion-duration-normal)
+      var(--motion-easing-standard) backwards;
+  }
+
+  .home-card-enter:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes home-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+@keyframes home-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -5,7 +5,6 @@ import Header from "../../components/layout/Header";
 import DraftSaveModal from "../../components/record/modals/DraftSaveModal";
 import ExitDialog from "../../components/record/modals/ExitDialog";
 import ActionButton from "../../components/ui/ActionButton";
-import DualButton from "../../components/common/DualButton";
 import TextButton from "../../components/ui/TextButton";
 import TextField from "../../components/ui/TextField";
 import FilterChip from "../../components/ui/FilterChip";
@@ -15,6 +14,7 @@ import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ResultAddMenu from "../../components/record/ResultAddMenu";
+import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
 import AiRecordList from "../../components/record/AiRecordList";
@@ -34,6 +34,7 @@ import linkPlaceholder from "../../assets/records/link_placeholder.png";
 import filePlaceholder from "../../assets/records/file_placeholder.png";
 import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
+import { useRecordInputReset } from "../../hooks/useRecordInputReset";
 import { MOCK_ANALYSIS_RESULT, MOCK_RECENT_REFERENCE_RECORDS } from "../../mocks/common";
 import { createMockVariationAnalysis } from "../../mocks/variationRecord";
 import {
@@ -149,6 +150,7 @@ export default function VariationRecordInputPage() {
   const resultFileInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuDropdownRef = useRef<HTMLDivElement>(null);
+  const uploadGeneration = useRef(0);
 
   const hasFiles = uploadedFiles.length > 0;
   const resultType = getVariationResultType(uploadedFiles[0]?.file);
@@ -179,6 +181,7 @@ export default function VariationRecordInputPage() {
       }));
       return;
     }
+    const generation = uploadGeneration.current;
     const newUploads = await Promise.all(
       files.slice(0, MAX_VARIATIONS).map(async (file) => ({
         id: crypto.randomUUID(),
@@ -186,6 +189,7 @@ export default function VariationRecordInputPage() {
         previewSrc: await createPreviewSrc(file),
       })),
     );
+    if (generation !== uploadGeneration.current) return;
     setUploads((current) => {
       const remaining = Math.max(0, MAX_VARIATIONS - current.files.length);
       return {
@@ -206,6 +210,18 @@ export default function VariationRecordInputPage() {
     if (uploadedFiles.length - 1 <= PREVIEW_LIMIT) {
       setShowAllFiles(false);
     }
+  };
+
+  const { resetInput, saveSignal } = useRecordInputReset(draftId);
+  const handleResetInput = async () => {
+    await resetInput();
+    uploadGeneration.current += 1;
+    setUploads({ files: [], notice: "" });
+    setShowAllFiles(false);
+    setOrganizeMode(null);
+    setAiSummary("");
+    setAiRecords([]);
+    setIsMenuOpen(false);
   };
 
   const handleAddAiRecord = (
@@ -246,12 +262,13 @@ export default function VariationRecordInputPage() {
 
   // 입력 자동저장 (입력이 멈추고 2초 뒤). [임시저장]을 누르면 바로 저장
   const saveInput = useCallback(
-    () => saveVariationDraft(draftId, { inputState: getInputState() }),
-    [draftId, getInputState],
+    () => saveVariationDraft(draftId, { inputState: getInputState() }, saveSignal),
+    [draftId, getInputState, saveSignal],
   );
   const { saveStatus, savedAtText, saveNow } = useAutoSave(
     saveInput,
     isDraftLoaded && analysisStatus === "idle",
+    saveSignal,
   );
   // 임시저장 모달에 채워 둘 작업 제목. null이면 모달이 닫힌 상태
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
@@ -361,12 +378,6 @@ export default function VariationRecordInputPage() {
     }
   };
 
-  const handleReset = () => {
-    setUploads({ files: [], notice: "" });
-    setOrganizeMode(null);
-    setAiSummary("");
-    setAiRecords([]);
-  };
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -439,7 +450,7 @@ export default function VariationRecordInputPage() {
 
         {analysisStatus === "idle" && (
         <main
-          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain py-moaft-padding-xxl"
+          className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain bg-gray-50 py-moaft-padding-xxl"
           onWheel={(event) => {
             event.currentTarget.scrollBy({ top: event.deltaY, behavior: "auto" });
           }}
@@ -713,12 +724,11 @@ export default function VariationRecordInputPage() {
                 )}
               </section>
 
-              {/* 초기화 + 시작하기 듀얼 버튼 */}
-              <DualButton
-                primaryLabel="시작하기"
-                primaryDisabled={!canStart}
-                onReset={handleReset}
-                onPrimary={handleStart}
+              <RecordStartActions
+                canStart={canStart}
+                canReset={isDraftLoaded && Boolean(hasFiles || organizeMode || aiSummary || aiRecords.length)}
+                onStart={handleStart}
+                onReset={handleResetInput}
               />
             </div>
           </div>

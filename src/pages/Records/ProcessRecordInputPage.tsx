@@ -19,8 +19,10 @@ import ExitDialog from "../../components/record/modals/ExitDialog";
 import UploadZone from "../../components/record/UploadZone";
 import AiMaterialInputModal from "../../components/record/modals/AiMaterialInputModal";
 import ResultAddMenu from "../../components/record/ResultAddMenu";
+import RecordStartActions from "../../components/record/RecordStartActions";
 import type { ResultAddType } from "../../components/record/ResultAddMenu";
 import { isWebUrl } from "../../utils/isWebUrl";
+import { useRecordInputReset } from "../../hooks/useRecordInputReset";
 import Menu from "../../components/ui/Menu";
 import MenuItem from "../../components/ui/MenuItem";
 import type { AiMaterial, RecordInfo } from "../../types/recordCreation";
@@ -31,6 +33,7 @@ import {
   updateRecordDraft,
 } from "../../utils/recordDraftDB";
 import { MOCK_ANALYSIS_RESULT } from "../../mocks/common";
+import { getMockProcessAnalysis, type SavedProcessReview } from "../../mocks/processRecord";
 import { createVideoThumbnail } from "../../utils/createVideoThumbnail";
 
 import iconText from "../../assets/icons/IconText.svg";
@@ -144,6 +147,7 @@ export default function ProcessRecordInputPage() {
   );
 
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>("idle");
+  const savedReview = useRef<SavedProcessReview | undefined>(undefined);
   const [analysisMessageIndex, setAnalysisMessageIndex] = useState(0);
 
   // 파일 입력, 메뉴, 임시 미리보기 주소를 관리하는 참조
@@ -190,10 +194,12 @@ export default function ProcessRecordInputPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getRecordDraft<{ inputState?: SavedInputDraft }>(draftId)
+    getRecordDraft<{ inputState?: SavedInputDraft; reviewState?: SavedProcessReview }>(draftId)
       .then(async (saved) => {
+        if (cancelled) return;
+        savedReview.current = saved?.data.reviewState;
         const data = saved?.data.inputState;
-        if (cancelled || !data) return;
+        if (!data) return;
 
         setDraftTitle(data.draftTitle ?? "");
         setMethod(data.method ?? null);
@@ -257,6 +263,7 @@ export default function ProcessRecordInputPage() {
     };
   }, [draftId, draftLoadAttempt]);
 
+  const { resetInput, saveSignal } = useRecordInputReset(draftId);
   const persistInput = useCallback(
     (title: string) =>
       updateRecordDraft(draftId, (current) => ({
@@ -271,9 +278,10 @@ export default function ProcessRecordInputPage() {
           resultUrl,
           resultFiles: resultFiles.map(({ id, file }) => ({ id, file })),
         },
-      })),
+      }), saveSignal),
     [
       draftId,
+      saveSignal,
       method,
       workSummary,
       aiMaterials,
@@ -290,14 +298,17 @@ export default function ProcessRecordInputPage() {
     if (!isDraftLoaded || isExitDialogOpen || isDraftSaveOpen) return;
 
     const timeoutId = window.setTimeout(async () => {
+      if (saveSignal.aborted) return;
       setSaveStatus("saving");
 
       try {
         await persistInput(draftTitle);
+        if (saveSignal.aborted) return;
 
         setSaveStatus("saved");
         setSavedAtText("마지막 저장: 방금");
       } catch (error) {
+        if (saveSignal.aborted) return;
         console.error("자동저장에 실패했어요.", error);
         setSaveStatus(null);
         setSavedAtText("");
@@ -311,6 +322,7 @@ export default function ProcessRecordInputPage() {
     isDraftSaveOpen,
     draftTitle,
     persistInput,
+    saveSignal,
   ]);
 
   const aiMaterialFilesSize = aiMaterials.reduce(
@@ -421,6 +433,26 @@ export default function ProcessRecordInputPage() {
     setResultAddType(null);
   };
 
+  const handleResetInput = async () => {
+    await resetInput();
+    setSaveStatus(null);
+    setSavedAtText("");
+    savedReview.current = undefined;
+    resultThumbnailRequestRef.current = null;
+    resultPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    resultPreviewUrlsRef.current.clear();
+    setResultFiles([]);
+    handleRemoveTextResult();
+    setMethod(null);
+    setWorkSummary("");
+    setAiMaterials([]);
+    setDraftTitle("");
+    setHasAttemptedStart(false);
+    setResultFileError("");
+    setAiMaterialFileError("");
+    setIsAddMenuOpen(false);
+  };
+
   // 텍스트·링크 결과물 삭제
   const handleRemoveTextResult = () => {
     setResultInputMode("file");
@@ -493,9 +525,9 @@ export default function ProcessRecordInputPage() {
     isFinalResultInputValid() &&
     (method === "manual" || (method === "ai" && aiMaterials.length > 0));
 
-  const getFinalResultInfo = (): Pick<
+  const getFinalResultInfo = useCallback((): Pick<
     RecordInfo,
-    "type" | "finalResultFile" | "finalResultText" | "finalResultUrl"
+    "type" | "finalResultFile" | "finalResultFileId" | "finalResultText" | "finalResultUrl"
   > => {
     if (resultInputMode === "text") {
       return {
@@ -518,10 +550,11 @@ export default function ProcessRecordInputPage() {
     return {
       type: resultFiles[0] ? getRecordTypeFromFile(resultFiles[0].file) : "",
       finalResultFile: resultFiles[0]?.file,
+      finalResultFileId: resultFiles[0]?.id,
       finalResultText: undefined,
       finalResultUrl: undefined,
     };
-  };
+  }, [resultInputMode, resultText, resultUrl, resultFiles]);
 
   const saveInputBeforeContinuing = async () => {
     try {
@@ -537,7 +570,7 @@ export default function ProcessRecordInputPage() {
 
   // AI 자료가 있으면 분석 상태로, 없으면 제작 과정 편집으로 분기함
   // AI 방식 선택 시 분석 대기·완료 상태를 보여줌. 서버 분석을 연결하면 요청 결과로 상태를 갱신
-  const handleStart = async () => {
+  const handleStart = async (directEdit = false) => {
     if (!isDraftLoaded) return;
     setHasAttemptedStart(true);
 
@@ -550,37 +583,16 @@ export default function ProcessRecordInputPage() {
 
     if (!method || !(await saveInputBeforeContinuing())) return;
 
-    if (method === "ai" && aiMaterials.length > 0) {
+    if (!directEdit && method === "ai" && aiMaterials.length > 0) {
       setAnalysisMessageIndex(0);
       setAnalysisStatus("processing");
       return;
     }
 
-    const recordInfo: RecordInfo = {
-      method,
-      ...getFinalResultInfo(),
-      workSummary,
-      aiMaterials,
-    };
-
-    navigate(ROUTES.process.edit, {
-      state: { recordInfo, draftId },
-    });
+    openEditor();
   };
 
-  const handleDirectEdit = async () => {
-    if (!isDraftLoaded) return;
-    setHasAttemptedStart(true);
-
-    if (!isFinalResultInputValid()) return;
-
-    if (method === "ai" && aiMaterialFilesSize >= MAX_UPLOAD_FILE_SIZE) {
-      setAiMaterialFileError(AI_MATERIAL_SIZE_ERROR);
-      return;
-    }
-
-    if (!method || !(await saveInputBeforeContinuing())) return;
-
+  const openEditor = useCallback((useAnalysis = false) => {
     const recordInfo: RecordInfo = {
       method,
       ...getFinalResultInfo(),
@@ -592,12 +604,10 @@ export default function ProcessRecordInputPage() {
       state: {
         recordInfo,
         draftId,
-        processSteps: [],
-        selectedResultsByStep: {},
-        stepOrder: [],
+        ...(useAnalysis ? getMockProcessAnalysis(savedReview.current) : {}),
       },
     });
-  };
+  }, [navigate, draftId, method, getFinalResultInfo, workSummary, aiMaterials]);
 
   // 선택한 AI 자료를 입력 목록에 추가. 서버 분석을 연결하면 선택 파일도 분석 요청에 포함
   // 파일 자료 추가
@@ -762,36 +772,16 @@ export default function ProcessRecordInputPage() {
     return () => window.clearTimeout(timeoutId);
   }, [analysisStatus]);
 
-  // 분석 완료 문구를 1초 보여준 뒤 AI 결과 확인 화면으로 이동
+  // 분석 완료 문구를 1초 보여준 뒤 분석 결과를 내용 편집 화면에 전달
   useEffect(() => {
     if (analysisStatus !== "completed") return;
 
-    const recordInfo: RecordInfo = {
-      method,
-      ...getFinalResultInfo(),
-      workSummary,
-      aiMaterials,
-    };
-
     const timeoutId = window.setTimeout(() => {
-      navigate(ROUTES.process.aiReview, {
-        state: { recordInfo, draftId },
-      });
+      openEditor(true);
     }, 1000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [
-    analysisStatus,
-    navigate,
-    method,
-    workSummary,
-    aiMaterials,
-    resultFiles,
-    resultInputMode,
-    resultText,
-    resultUrl,
-    draftId,
-  ]);
+  }, [analysisStatus, openEditor]);
 
   // ===== 화면 렌더링: 입력, 분석 상태, 입력 모달, 이탈/저장 모달 =====
   return (
@@ -824,7 +814,7 @@ export default function ProcessRecordInputPage() {
 
         {analysisStatus === "idle" && (
           <main
-            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="min-h-0 w-full flex-1 overflow-y-auto overscroll-y-contain bg-gray-50 px-moaft-padding-xl py-moaft-padding-xxl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={handleScroll}
             onWheel={(event) => {
               event.currentTarget.scrollBy({
@@ -1054,15 +1044,12 @@ export default function ProcessRecordInputPage() {
               </section>
 
               {/* 다음 단계 이동 */}
-              <div className="flex justify-end">
-                <ActionButton
-                  label="시작하기"
-                  variant="primary"
-                  size="L"
-                  disabled={!canStart}
-                  onClick={handleStart}
-                />
-              </div>
+              <RecordStartActions
+                canStart={canStart}
+                canReset={isDraftLoaded && Boolean(hasResult || method || workSummary || aiMaterials.length)}
+                onStart={() => handleStart()}
+                onReset={handleResetInput}
+              />
             </div>
           </main>
         )}
@@ -1127,7 +1114,7 @@ export default function ProcessRecordInputPage() {
                 size="M"
                 variant="tertiary"
                 disabled={!isDraftLoaded}
-                onClick={handleDirectEdit}
+                onClick={() => handleStart(true)}
               />
             </div>
           </main>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import SnackBar from "../ui/SnackBar";
+import ActionButton from "../ui/ActionButton";
 import useLibraryBookmarks from "../../hooks/useLibraryBookmarks";
 import RecordCard from "../record/cards/RecordCard";
 import PageNavigation from "../ui/PageNavigation";
+import iconEdit from "../../assets/icons/IconEdit.svg";
 import type { LibraryRecord } from "../../mocks/library";
 import "./LibraryRecordList.css";
 
@@ -11,6 +13,7 @@ type LibraryRecordListProps = {
   records: LibraryRecord[];
   type: "personal" | "shared";
   query: string;
+  isPersonalEmpty: boolean;
   isLoading?: boolean;
   onPageChange?: () => void;
 };
@@ -42,6 +45,7 @@ export default function LibraryRecordList({
   records: sourceRecords,
   type,
   query,
+  isPersonalEmpty,
   isLoading,
   onPageChange,
 }: LibraryRecordListProps) {
@@ -87,6 +91,13 @@ export default function LibraryRecordList({
   const animateResults =
     isLoading !== undefined || previewEnabled;
 
+  // 로딩이 끝났고 작성한 기록 자체가 없는 경우
+  const showPersonalEmpty =
+    !loading &&
+    type === "personal" &&
+    isPersonalEmpty &&
+    records.length === 0;
+
   useEffect(() => {
     if (!previewEnabled || !previewPending) return;
 
@@ -115,85 +126,127 @@ export default function LibraryRecordList({
   return (
     <section
       aria-label="기록 목록"
-      aria-busy={loading}
       className="flex w-full flex-col items-center gap-moaft-gap-xl"
     >
-      <div className="flex w-full flex-col gap-moaft-gap-xs">
-        {/* 로딩 중에도 결과 수 자리의 높이를 유지한다. */}
-        <div
-          aria-live="polite"
-          aria-atomic="true"
-          className="flex min-h-[44px] items-center gap-moaft-gap-xs p-moaft-padding-m typo-ko-label-2-regular text-fg-neutral-caption"
-        >
-          {loading ? (
-            <span className="sr-only">
-              기록을 불러오는 중
-            </span>
-          ) : (
-            <>
-              <span>결과</span>
-              <span>
-                <span className="typo-eng-label-2-regular">
-                  {records.length}
-                </span>
-                개
-              </span>
-            </>
-          )}
-        </div>
+      {/* 로딩 및 결과 상태를 스크린 리더에 안내 */}
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {loading
+          ? "기록을 불러오는 중"
+          : showPersonalEmpty
+            ? "작성한 기록이 없어요"
+            : `결과 ${records.length}개`}
+      </p>
 
-        {/* 기록 목록 */}
-        {loading ? (
-          <LibrarySkeleton />
-        ) : records.length > 0 ? (
-          <div className={GRID_CLASS}>
-            {visibleRecords.map((record, index) => (
-              <div
-                key={record.id}
-                className={
-                  animateResults
-                    ? "library-card-enter min-w-0"
-                    : "min-w-0"
-                }
-                style={
-                  animateResults
-                    ? { animationDelay: `${index * 60}ms` }
-                    : undefined
-                }
-              >
-                <RecordCard
-                  type={type}
-                  title={
-                    type === "shared" && record.unavailable === true
-                      ? ""
-                      : record.title
-                  }
-                  date={record.date}
-                  authorId={record.authorId}
-                  thumbnailSrc={record.thumbnailSrc}
-                  statusLabel={record.statusLabel}
-                  categoryLabel={record.outputType}
-                  unavailable={
-                    type === "shared" && record.unavailable === true
-                  }
-                  onBookmark={
-                    type === "shared"
-                      ? () => removeBookmark(record.id)
-                      : undefined
-                  }
-                  className={CARD_CLASS}
-                />
-              </div>
-            ))}
+      {showPersonalEmpty ? (
+        /* 작성한 기록이 없는 상태 */
+        <div className="flex min-h-[300px] w-full flex-col items-center justify-center gap-moaft-gap-m p-moaft-padding-xxl text-center">
+          <div className="flex size-[42px] shrink-0 items-center justify-center rounded-moaft-full bg-surface-subtle">
+            <span
+              aria-hidden="true"
+              className="size-5 bg-fg-primary-default"
+              style={{
+                mask: `url("${iconEdit}") center / contain no-repeat`,
+              }}
+            />
           </div>
-        ) : keyword ? (
-          <div className="flex h-[400px] w-full items-center justify-center px-moaft-padding-m">
-            <p className="max-w-full text-center typo-ko-label-1-medium text-fg-neutral-caption [overflow-wrap:anywhere]">
-              ‘{keyword}’에 맞는 기록이 없어요
+
+          <div className="flex flex-col items-center gap-moaft-gap-s">
+            <p className="typo-ko-label-1-medium text-fg-neutral-title">
+              작성한 기록이 없어요
+            </p>
+
+            <p className="typo-ko-label-2-regular text-fg-neutral-description">
+              모아프트와 함께 기록을 시작해 보세요
             </p>
           </div>
-        ) : null}
-      </div>
+
+          <ActionButton
+            label="기록 시작하기"
+            variant="secondary"
+            size="S"
+            href="/home"
+          />
+        </div>
+      ) : (
+        <div
+          aria-busy={loading}
+          className="flex w-full flex-col gap-moaft-gap-xs"
+        >
+          {/* 로딩 중에도 결과 수 자리의 높이를 유지한다. */}
+          <div className="flex min-h-[44px] items-center gap-moaft-gap-xs p-moaft-padding-m typo-ko-label-2-regular text-fg-neutral-caption">
+            {!loading && (
+              <>
+                <span>결과</span>
+                <span>
+                  <span className="typo-eng-label-2-regular">
+                    {records.length}
+                  </span>
+                  개
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* 기록 목록 */}
+          {loading ? (
+            <LibrarySkeleton />
+          ) : records.length > 0 ? (
+            <div className={GRID_CLASS}>
+              {visibleRecords.map((record, index) => (
+                <div
+                  key={record.id}
+                  className={
+                    animateResults
+                      ? "library-card-enter min-w-0"
+                      : "min-w-0"
+                  }
+                  style={
+                    animateResults
+                      ? { animationDelay: `${index * 60}ms` }
+                      : undefined
+                  }
+                >
+                  <RecordCard
+                    type={type}
+                    title={
+                      type === "shared" &&
+                      record.unavailable === true
+                        ? ""
+                        : record.title
+                    }
+                    date={record.date}
+                    authorId={record.authorId}
+                    thumbnailSrc={record.thumbnailSrc}
+                    statusLabel={record.statusLabel}
+                    categoryLabel={record.outputType}
+                    unavailable={
+                      type === "shared" &&
+                      record.unavailable === true
+                    }
+                    onBookmark={
+                      type === "shared"
+                        ? () => removeBookmark(record.id)
+                        : undefined
+                    }
+                    className={CARD_CLASS}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : keyword ? (
+            <div className="flex h-[400px] w-full items-center justify-center px-moaft-padding-m">
+              <p className="max-w-full text-center typo-ko-label-1-medium text-fg-neutral-caption [overflow-wrap:anywhere]">
+                ‘{keyword}’에 맞는 기록이 없어요
+              </p>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* 페이지네이션 */}
       {!loading && totalPages > 0 && (

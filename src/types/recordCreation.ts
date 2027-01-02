@@ -10,6 +10,7 @@ export type RecordInfo = {
   workSummary?: string;
   aiMaterials?: AiMaterial[];
   finalResultFile?: File;
+  finalResultFileId?: string;
   finalResultText?: string;
   finalResultUrl?: string;
   title?: string;

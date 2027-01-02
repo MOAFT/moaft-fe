@@ -4,7 +4,6 @@ import DiscoverPage from "./pages/Landing/DiscoverPage";
 import FAQPage from "./pages/Landing/FAQPage";
 import ProcessRecordInputPage from "./pages/Records/ProcessRecordInputPage";
 import VariationRecordInputPage from "./pages/Records/VariationRecordInputPage";
-import ProcessRecordAiReviewPage from "./pages/Records/ProcessRecordAiReviewPage";
 import VariationRecordAiReviewPage from "./pages/Records/VariationRecordAiReviewPage";
 import ProcessRecordEditPage from "./pages/Records/ProcessRecordEditPage";
 import VariationRecordEditPage from "./pages/Records/VariationRecordEditPage";
@@ -16,6 +15,7 @@ import ProcessShareRecordPage from "./pages/Records/ProcessShareRecordPage";
 import VariationShareRecordPage from "./pages/Records/VariationShareRecordPage";
 import SignUpPage from "./pages/Auth/SignUpPage";
 import PlaceholderPage from "./pages/Placeholder/PlaceholderPage";
+import HomePage from "./pages/Home/HomePage";
 import LibraryPage from "./pages/Library/LibraryPage";
 import ExplorePage from "./pages/Explore/ExplorePage";
 import MypagePage from "./pages/Mypage/MypagePage";
@@ -36,17 +36,13 @@ export default function App() {
         <Route path="/faq" element={<FAQPage />} />
 
         {/* ===== 메인 ===== */}
-        <Route path="/home" element={<PlaceholderPage title="홈" />} />
+        <Route path={ROUTES.home} element={<HomePage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/explore" element={<ExplorePage />} />
 
-        {/* ===== 제작 과정 기록하기: 자료 입력 → 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
+        {/* ===== 제작 과정 기록하기: 기록 정리하기 → 내용 편집하기 → 설정 및 미리보기 ===== */}
         <Route path={ROUTES.process.input}>
           <Route index element={<ProcessRecordInputPage />} />
-          <Route
-            path={ROUTES.process.aiReview}
-            element={<ProcessRecordAiReviewPage />}
-          />
           <Route
             path={ROUTES.process.edit}
             element={<ProcessRecordEditPage />}
