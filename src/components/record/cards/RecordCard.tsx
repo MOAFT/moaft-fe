@@ -20,12 +20,15 @@ type RecordCardProps = {
   onBookmark?: () => void;
   bookmarked?: boolean;
   unavailable?: boolean;
-  selection?: { selected: boolean; onToggle: () => void };
+  selection?: {
+    selected: boolean;
+    onToggle: () => void;
+  };
   className?: string;
 };
 
 const CARD_WIDTH_CLASS =
-  "w-full min-w-[300px] max-w-[400px] flex-1 basis-0";
+  "w-full min-w-[300px] max-w-[400px] flex-1 basis-0 max-md:min-w-[min(300px,100%)] max-md:max-w-[440px]";
 
 export default function RecordCard({
   title = "",
@@ -43,7 +46,6 @@ export default function RecordCard({
   selection,
   className = "",
 }: RecordCardProps) {
-  // 불러오는 중
   if (type === "loading") {
     return (
       <div
@@ -82,10 +84,10 @@ export default function RecordCard({
 
   const onAction = cardSelection?.onToggle ?? onBookmark;
 
-  // hover 상태에서만 보이는 요소
+  // 모바일과 터치 환경에서는 배지와 액션 버튼을 항상 표시
   const hoverOnlyClass = isHover
     ? "opacity-100"
-    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100";
+    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100";
 
   return (
     <article
@@ -96,8 +98,12 @@ export default function RecordCard({
         ease-[var(--motion-easing-standard)] motion-reduce:transition-none
         ${CARD_WIDTH_CLASS}
         ${isShared ? "bg-fill-tertiary-inverse" : "bg-surface-light"}
-        hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]
-        ${isHover ? "shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]" : ""}
+        md:hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]
+        ${
+          isHover
+            ? "md:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]"
+            : ""
+        }
         ${className}
       `}
     >
@@ -119,8 +125,8 @@ export default function RecordCard({
           <div
             className={`absolute left-1/2 top-1/2 flex size-[42px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-moaft-full ${
               isHover
-                ? "bg-gray-200"
-                : "bg-gray-100 group-hover:bg-gray-200 group-focus-within:bg-gray-200"
+                ? "bg-gray-100 md:bg-gray-200"
+                : "bg-gray-100 md:group-hover:bg-gray-200 md:group-focus-within:bg-gray-200"
             }`}
           >
             <span
@@ -145,11 +151,17 @@ export default function RecordCard({
         {!isUnavailable && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-fill-state-hover transition-opacity duration-[var(--motion-duration-fast)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none ${
-              isHover
-                ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-            }`}
+            className={`
+              pointer-events-none absolute inset-0 bg-fill-state-hover
+              transition-opacity duration-[var(--motion-duration-fast)]
+              ease-[var(--motion-easing-standard)] motion-reduce:transition-none
+              opacity-0
+              ${
+                isHover
+                  ? "md:opacity-100"
+                  : "md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+              }
+            `}
           />
         )}
 
@@ -186,7 +198,7 @@ export default function RecordCard({
               } ${
                 isHover
                   ? "pointer-events-auto"
-                  : "group-hover:pointer-events-auto group-focus-within:pointer-events-auto [@media(hover:none)]:pointer-events-auto"
+                  : "group-hover:pointer-events-auto group-focus-within:pointer-events-auto max-md:pointer-events-auto [@media(hover:none)]:pointer-events-auto"
               }`}
             >
               <IconButton
@@ -232,7 +244,7 @@ export default function RecordCard({
           </div>
         </div>
       ) : (
-        <div className="flex w-full items-end justify-between gap-moaft-gap-s">
+        <div className="flex w-full items-end justify-between gap-moaft-gap-s max-md:items-center max-md:gap-moaft-gap-m">
           <p
             title={title}
             className="min-w-0 flex-1 truncate typo-ko-body-semibold text-fg-neutral-title"

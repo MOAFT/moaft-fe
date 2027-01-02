@@ -5,6 +5,7 @@ import AutoSaveIndicator from "../ui/AutoSaveIndicator";
 import Breadcrumb from "./Breadcrumb";
 
 import iconBack from "../../assets/icons/IconBack.svg";
+import iconClose from "../../assets/icons/IconClose.svg";
 import iconMeatball from "../../assets/icons/IconMeatball.svg";
 
 type HeaderProps = {
@@ -21,6 +22,7 @@ type HeaderProps = {
   onStep3Click?: () => void;
   onMoreClick?: () => void;
   rightContent?: ReactNode;
+  mobileActions?: ReactNode;
   className?: string;
 };
 
@@ -38,12 +40,20 @@ export default function Header({
   onStep3Click,
   onMoreClick,
   rightContent,
+  mobileActions,
   className = "",
 }: HeaderProps) {
   const isRecord = type === "record";
   const isMypage = type === "mypage";
   const isMypageEdit = type === "mypage-edit";
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
+
+  const onPreviousClick =
+    breadcrumbType === "step3"
+      ? onStep2Click
+      : breadcrumbType === "step2"
+        ? onStep1Click
+        : undefined;
 
   // 네트워크 연결 상태 갱신
   useEffect(() => {
@@ -109,26 +119,60 @@ export default function Header({
 
   return (
     <header
-      className={`sticky top-0 z-40 flex h-[84px] w-full shrink-0 items-center gap-moaft-gap-l border-b border-border-neutral-weak bg-surface-light px-moaft-padding-xl py-moaft-padding-l ${className}`}
+      className={`sticky top-0 z-40 flex w-full shrink-0 items-center gap-moaft-gap-l bg-surface-light ${
+        isRecord
+          ? "h-14 px-moaft-padding-l py-moaft-padding-m md:h-[84px] md:border-b md:border-border-neutral-weak md:px-moaft-padding-xl md:py-moaft-padding-l"
+          : "h-[84px] border-b border-border-neutral-weak px-moaft-padding-xl py-moaft-padding-l"
+      } ${className}`}
     >
-      {/* 왼쪽 뒤로가기 버튼 및 제목 */}
+      {/* 왼쪽 버튼 및 제목 */}
       <div className="flex min-w-0 flex-1 items-center gap-moaft-gap-s">
-        <IconButton
-          icon={<img src={iconBack} alt="" />}
-          size="L"
-          variant="default"
-          ariaLabel="뒤로가기"
-          onClick={onBackClick}
-        />
+        {isRecord ? (
+          <>
+            <div className="flex shrink-0 md:hidden">
+              <IconButton
+                icon={<img src={iconClose} alt="" />}
+                size="L"
+                variant="default"
+                ariaLabel="기록하기 닫기"
+                onClick={onBackClick}
+              />
+            </div>
 
-        <h1 className="min-w-0 truncate typo-ko-heading-2-bold text-fg-neutral-title">
+            <div className="hidden shrink-0 md:flex">
+              <IconButton
+                icon={<img src={iconBack} alt="" />}
+                size="L"
+                variant="default"
+                ariaLabel="뒤로가기"
+                onClick={onBackClick}
+              />
+            </div>
+          </>
+        ) : (
+          <IconButton
+            icon={<img src={iconBack} alt="" />}
+            size="L"
+            variant="default"
+            ariaLabel="뒤로가기"
+            onClick={onBackClick}
+          />
+        )}
+
+        <h1
+          className={`min-w-0 truncate text-fg-neutral-title ${
+            isRecord
+              ? "typo-ko-headline-semibold md:typo-ko-heading-2-bold"
+              : "typo-ko-heading-2-bold"
+          }`}
+        >
           {title}
         </h1>
       </div>
 
-      {/* Record 타입의 진행 단계 */}
+      {/* PC 기록 작성 진행 단계 */}
       {isRecord && (
-        <div className="shrink-0">
+        <div className="hidden shrink-0 md:block">
           <Breadcrumb
             type={breadcrumbType}
             step1Label="기록 정리하기"
@@ -142,21 +186,59 @@ export default function Header({
       )}
 
       {/* 오른쪽 액션 영역 */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-moaft-gap-l">
+      <div
+        className={`flex items-center justify-end gap-moaft-gap-l ${
+          isRecord
+            ? "shrink-0 md:min-w-0 md:flex-1"
+            : "min-w-0 flex-1"
+        }`}
+      >
         {isRecord ? (
           <>
-            <AutoSaveIndicator
-              status={saveStatus ?? null}
-              savedAtText={savedAtText}
-              isOffline={isOffline}
-            />
+            {/* PC 자동저장 상태 */}
+            <div className="max-md:sr-only md:contents">
+              <AutoSaveIndicator
+                status={saveStatus ?? null}
+                savedAtText={savedAtText}
+                isOffline={isOffline}
+              />
+            </div>
 
-            <TextButton
-              label="임시저장"
-              color="primary"
-              disabled={saveDisabled}
-              onClick={onSaveClick}
-            />
+            {/* PC 임시저장 */}
+            <div className="hidden md:flex">
+              <TextButton
+                label="임시저장"
+                color="primary"
+                disabled={saveDisabled}
+                onClick={onSaveClick}
+              />
+            </div>
+
+            {/* 모바일 액션 */}
+            <div className="flex shrink-0 items-center gap-moaft-gap-l md:hidden">
+              {mobileActions !== undefined ? (
+                mobileActions
+              ) : (
+                <>
+                  {onPreviousClick && (
+                    <TextButton
+                      label="이전"
+                      color="primary"
+                      onClick={onPreviousClick}
+                    />
+                  )}
+
+                  {onSaveClick && (
+                    <TextButton
+                      label="임시저장"
+                      color="primary"
+                      disabled={saveDisabled}
+                      onClick={onSaveClick}
+                    />
+                  )}
+                </>
+              )}
+            </div>
           </>
         ) : (
           <IconButton

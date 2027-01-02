@@ -4,6 +4,8 @@ type IconButtonProps = {
   icon: ReactNode;
   variant?: "default" | "fill";
   ariaLabel: string;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
   onClick?: () => void;
   disabled?: boolean;
   size?: "L" | "S";
@@ -13,6 +15,8 @@ export default function IconButton({
   icon,
   variant = "default",
   ariaLabel,
+  ariaExpanded,
+  ariaControls,
   onClick,
   disabled = false,
   size = "L",
@@ -35,13 +39,14 @@ export default function IconButton({
   const variantClass =
     variant === "fill"
       ? "rounded-moaft-full bg-gray-700 enabled:hover:shadow-[inset_0_0_0_9999px_var(--color-fill-state-hover)]"
-      : // 버튼 크기는 그대로 두고, hover 배경만 아이콘보다 사방 4px 넓게 표시 (L 32px, S 28px)
-        "rounded-moaft-s bg-transparent after:pointer-events-none after:absolute after:inset-[-4px] after:rounded-moaft-s after:content-[''] enabled:hover:after:bg-fill-state-hover";
+      : "rounded-moaft-s bg-transparent after:pointer-events-none after:absolute after:inset-[-4px] after:rounded-moaft-s after:content-[''] enabled:hover:after:bg-fill-state-hover";
 
   return (
     <button
       type="button"
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       onClick={onClick}
       disabled={disabled}
       className={`

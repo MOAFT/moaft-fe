@@ -61,8 +61,8 @@
   --color-fill-secondary-assistive: var(--color-mint-100);
 
   /* Fill: Tertiary */
-  --color-fill-tertiary-default: var(--color-gray-800);
-  --color-fill-tertiary-assistive: var(--color-gray-50);
+  --color-fill-tertiary-default: var(--color-gray-700);
+  --color-fill-tertiary-assistive: var(--color-gray-100);
   --color-fill-tertiary-inverse: var(--color-common-white);
 
   /* Fill: State */
@@ -101,8 +101,10 @@
   /* FG: System */
   --color-fg-system-strong: var(--color-red-500);
   --color-fg-system-default: var(--color-red-400);
+  --color-fg-system-weak: var(--color-red-300);
 
   /* Border */
+  --color-border-primary-strong: var(--color-purple-500);
   --color-border-primary-weak: var(--color-purple-200);
   --color-border-primary-default: var(--color-purple-400);
   --color-border-neutral-default: var(--color-gray-200);
@@ -111,7 +113,7 @@
   --color-border-system-error: var(--color-red-400);
 
   /* Surface */
-  --color-surface-subtle: var(--color-gray-100);
+  --color-surface-subtle: var(--color-gray-50);
   --color-surface-light: var(--color-common-white);
 }
 
@@ -124,17 +126,17 @@
   --font-eng-brand: "Bricolage Grotesque", sans-serif;
   --font-eng-body: "Geist", sans-serif;
 
-  /* Font Size */
-  --text-moaft-12: 12px;
-  --text-moaft-14: 14px;
-  --text-moaft-16: 16px;
-  --text-moaft-18: 18px;
-  --text-moaft-20: 20px;
-  --text-moaft-24: 24px;
-  --text-moaft-28: 28px;
-  --text-moaft-36: 36px;
-  --text-moaft-48: 48px;
-  --text-moaft-64: 64px;
+  /* Font Size (Figma scale) */
+  --text-moaft-400: 12px;
+  --text-moaft-500: 14px;
+  --text-moaft-600: 16px;
+  --text-moaft-650: 18px;
+  --text-moaft-700: 20px;
+  --text-moaft-800: 24px;
+  --text-moaft-1000: 28px;
+  --text-moaft-1300: 36px;
+  --text-moaft-1700: 48px;
+  --text-moaft-2000: 64px;
 
   /* Letter Spacing */
   --tracking-moaft-tight: -0.4px;
@@ -147,17 +149,45 @@
   --font-weight-moaft-semi-bold: 600;
   --font-weight-moaft-bold: 700;
 
+  /* Line Height (Figma scale) */
+  --leading-moaft-400: 16px;
+  --leading-moaft-500: 20px;
+  --leading-moaft-600: 24px;
+  --leading-moaft-650: 26px;
+  --leading-moaft-700: 28px;
+  --leading-moaft-800: 32px;
+  --leading-moaft-1000: 38px;
+  --leading-moaft-1300: 48px;
+  --leading-moaft-1700: 60px;
+  --leading-moaft-2000: 80px;
+}
+
+
+/* Legacy typography utilities: keep existing callers compatible. */
+@theme inline {
+  /* Font Size */
+  --text-moaft-12: var(--text-moaft-400);
+  --text-moaft-14: var(--text-moaft-500);
+  --text-moaft-16: var(--text-moaft-600);
+  --text-moaft-18: var(--text-moaft-650);
+  --text-moaft-20: var(--text-moaft-700);
+  --text-moaft-24: var(--text-moaft-800);
+  --text-moaft-28: var(--text-moaft-1000);
+  --text-moaft-36: var(--text-moaft-1300);
+  --text-moaft-48: var(--text-moaft-1700);
+  --text-moaft-64: var(--text-moaft-2000);
+
   /* Line Height */
-  --leading-moaft-16: 16px;
-  --leading-moaft-20: 20px;
-  --leading-moaft-24: 24px;
-  --leading-moaft-26: 26px;
-  --leading-moaft-28: 28px;
-  --leading-moaft-32: 32px;
-  --leading-moaft-38: 38px;
-  --leading-moaft-48: 48px;
-  --leading-moaft-60: 60px;
-  --leading-moaft-80: 80px;
+  --leading-moaft-16: var(--leading-moaft-400);
+  --leading-moaft-20: var(--leading-moaft-500);
+  --leading-moaft-24: var(--leading-moaft-600);
+  --leading-moaft-26: var(--leading-moaft-650);
+  --leading-moaft-28: var(--leading-moaft-700);
+  --leading-moaft-32: var(--leading-moaft-800);
+  --leading-moaft-38: var(--leading-moaft-1000);
+  --leading-moaft-48: var(--leading-moaft-1300);
+  --leading-moaft-60: var(--leading-moaft-1700);
+  --leading-moaft-80: var(--leading-moaft-2000);
 }
 
 
@@ -178,6 +208,7 @@
 
 /* Semantic Appearance */
 @theme {
+  --spacing-moaft-gap-l: var(--moaft-unit-24);
   --spacing-moaft-gap-xl: var(--moaft-unit-40);
   --spacing-moaft-gap-xxl: var(--moaft-unit-60);
   --spacing-moaft-padding-xl: var(--moaft-unit-24);
@@ -190,7 +221,6 @@
   --spacing-moaft-gap-xs: var(--moaft-unit-4);
   --spacing-moaft-gap-s: var(--moaft-unit-8);
   --spacing-moaft-gap-m: var(--moaft-unit-12);
-  --spacing-moaft-gap-l: var(--moaft-unit-24);
 
   /* Padding */
   --spacing-moaft-padding-xs: var(--moaft-unit-4);
@@ -208,25 +238,28 @@
 /* Mobile */
 @media (width < 768px) {
   :root {
+    --spacing-moaft-gap-l: var(--moaft-unit-20);
     --spacing-moaft-gap-xl: var(--moaft-unit-32);
     --spacing-moaft-gap-xxl: var(--moaft-unit-40);
     --spacing-moaft-padding-xl: var(--moaft-unit-20);
     --spacing-moaft-padding-xxl: var(--moaft-unit-24);
     --spacing-moaft-padding-xxxl: var(--moaft-unit-32);
 
-    --text-moaft-24: 22px;
-    --text-moaft-28: 24px;
-    --text-moaft-36: 26px;
-    --text-moaft-48: 28px;
-    --text-moaft-64: 32px;
+    --text-moaft-650: 17px;
+    --text-moaft-700: 18px;
+    --text-moaft-800: 22px;
+    --text-moaft-1000: 24px;
+    --text-moaft-1300: 26px;
+    --text-moaft-1700: 28px;
+    --text-moaft-2000: 32px;
 
-    --leading-moaft-26: 24px;
-    --leading-moaft-28: 26px;
-    --leading-moaft-32: 30px;
-    --leading-moaft-38: 32px;
-    --leading-moaft-48: 36px;
-    --leading-moaft-60: 38px;
-    --leading-moaft-80: 40px;
+    --leading-moaft-650: 24px;
+    --leading-moaft-700: 26px;
+    --leading-moaft-800: 30px;
+    --leading-moaft-1000: 32px;
+    --leading-moaft-1300: 36px;
+    --leading-moaft-1700: 38px;
+    --leading-moaft-2000: 40px;
 
     --font-weight-moaft-bold: 600;
   }
