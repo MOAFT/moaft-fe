@@ -29,6 +29,7 @@ import { ROUTES } from "../../routes";
 import { useAutoSave } from "../../hooks/useAutoSave";
 // 사용 도구 목록은 src/constants/tools.ts 에서 관리합니다. 도구 추가·수정은 그 파일을 수정하세요.
 import { ALL_TOOL_OPTIONS } from "../../constants/tools";
+import { ALLOWED_FILE_ACCEPT } from "../../constants/allowedFileTypes";
 import type { VariationItem } from "../../types/recordCreation";
 import { MOCK_HASHTAG_SUGGESTIONS } from "../../mocks/common";
 import { MOCK_VARIATION_RECORD } from "../../mocks/variationRecord";
@@ -704,6 +705,7 @@ export default function VariationRecordEditPage() {
                       ) : (
                         <UploadZone
                           title="결과물을 업로드하세요"
+                          accept={ALLOWED_FILE_ACCEPT}
                           onFilesSelect={([file]) => {
                             if (file) replaceResult(file);
                           }}
@@ -713,6 +715,7 @@ export default function VariationRecordEditPage() {
                     <input
                       ref={resultFileInputRef}
                       type="file"
+                      accept={ALLOWED_FILE_ACCEPT}
                       className="hidden"
                       onChange={(event) => {
                         const file = event.currentTarget.files?.[0];

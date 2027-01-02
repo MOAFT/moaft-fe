@@ -29,6 +29,7 @@ import iconFile from "../../assets/icons/IconFile.svg";
 import iconLink from "../../assets/icons/IconLink.svg";
 import iconText from "../../assets/icons/IconText.svg";
 import iconSearch from "../../assets/icons/IconSearch.svg";
+import Toast from "../../components/ui/Toast";
 import textPlaceholder from "../../assets/records/text_placeholder.png";
 import linkPlaceholder from "../../assets/records/link_placeholder.png";
 import filePlaceholder from "../../assets/records/file_placeholder.png";
@@ -47,6 +48,7 @@ import {
   setActiveVariationDraftId,
 } from "../../utils/variationDraft";
 import { commitRecordDraft, discardRecordDraft } from "../../utils/recordDraftDB";
+import { ALLOWED_FILE_ACCEPT } from "../../constants/allowedFileTypes";
 
 const PREVIEW_LIMIT = 6;
 
@@ -72,9 +74,37 @@ type UploadedFile = {
 const TEXT_RESULT_TYPE = "text/plain";
 const LINK_RESULT_TYPE = "text/uri-list";
 
+function createVideoThumbnail(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+
+    const cleanup = () => URL.revokeObjectURL(url);
+
+    video.addEventListener("error", () => { cleanup(); resolve(filePlaceholder); }, { once: true });
+    video.addEventListener("loadedmetadata", () => {
+      video.currentTime = Math.min(1, video.duration / 2);
+    }, { once: true });
+    video.addEventListener("seeked", () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d")?.drawImage(video, 0, 0);
+      cleanup();
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    }, { once: true });
+
+    video.src = url;
+    video.load();
+  });
+}
+
 async function createPreviewSrc(file: File): Promise<string> {
   if (file.type === TEXT_RESULT_TYPE) return textPlaceholder;
   if (file.type === LINK_RESULT_TYPE) return linkPlaceholder;
+  if (file.type.startsWith("video/")) return createVideoThumbnail(file);
   if (!file.type.startsWith("image/")) return filePlaceholder;
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -181,6 +211,10 @@ export default function VariationRecordInputPage() {
       }));
       return;
     }
+    if (uploadedFiles.length > 0 && type !== getVariationResultType(uploadedFiles[0].file)) {
+      setWarningToast("다른 형식의 파일이 포함되어 있어요");
+      return;
+    }
     const generation = uploadGeneration.current;
     const newUploads = await Promise.all(
       files.slice(0, MAX_VARIATIONS).map(async (file) => ({
@@ -197,7 +231,7 @@ export default function VariationRecordInputPage() {
         notice: files.length > remaining ? "10개를 초과한 결과물은 등록하지 않았어요." : "",
       };
     });
-  }, []);
+  }, [uploadedFiles]);
 
   // 텍스트·링크 결과물을 파일로 만들어 결과물 목록에 추가
   const handleAddResult = (type: ResultAddType, value: string) => {
@@ -274,6 +308,7 @@ export default function VariationRecordInputPage() {
   const [draftSaveTitle, setDraftSaveTitle] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [leaveAfterSave, setLeaveAfterSave] = useState(false); // 임시저장을 마치면 홈으로 나갈지
+  const [warningToast, setWarningToast] = useState<string | null>(null);
 
   // [임시저장] 클릭: 이전에 임시저장한 제목을 불러와 모달 열기
   // leaveAfter: 이탈 확인 모달의 [임시저장하고 나가기]로 열었으면 true
@@ -432,8 +467,26 @@ export default function VariationRecordInputPage() {
     return () => window.clearTimeout(timeoutId);
   }, [analysisStatus, goToReview]);
 
+  useEffect(() => {
+    if (!warningToast) return;
+    const id = window.setTimeout(() => setWarningToast(null), 3000);
+    return () => window.clearTimeout(id);
+  }, [warningToast]);
+
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface-subtle">
+    <div className="relative flex h-dvh overflow-hidden bg-surface-subtle">
+      {warningToast && (
+        <div className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2">
+          <Toast
+            message={warningToast}
+            leadingIcon={
+              <svg width="24" height="24" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0" style={{ color: "#FFC7C2" }}>
+                <path d="M8.00049 1.33325C11.6822 1.33343 14.6665 4.31845 14.6665 8.00024C14.6663 11.6819 11.6821 14.6661 8.00049 14.6663C4.3187 14.6663 1.33367 11.682 1.3335 8.00024C1.3335 4.31835 4.31859 1.33325 8.00049 1.33325ZM8.00049 10.3333C7.63254 10.3333 7.33389 10.6314 7.3335 10.9993V11.0667C7.33371 11.4347 7.63243 11.7327 8.00049 11.7327C8.36832 11.7324 8.66727 11.4345 8.66748 11.0667V10.9993C8.66709 10.6316 8.36821 10.3335 8.00049 10.3333ZM8.00049 3.99927C7.63243 3.99927 7.33372 4.29826 7.3335 4.66626V8.66626C7.3335 9.03445 7.6323 9.33325 8.00049 9.33325C8.36845 9.33299 8.66748 9.03429 8.66748 8.66626V4.66626C8.66726 4.29842 8.36832 3.99953 8.00049 3.99927Z" fill="currentColor" />
+              </svg>
+            }
+          />
+        </div>
+      )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           type="record"
@@ -506,6 +559,7 @@ export default function VariationRecordInputPage() {
                     ref={resultFileInputRef}
                     type="file"
                     multiple
+                    accept={ALLOWED_FILE_ACCEPT}
                     className="hidden"
                     onChange={(event) => {
                       const files = Array.from(event.currentTarget.files ?? []);
@@ -516,21 +570,18 @@ export default function VariationRecordInputPage() {
                 </div>
 
                 {!hasFiles ? (
-                  <UploadZone multiple onFilesSelect={handleFilesSelect} />
+                  <UploadZone multiple accept={ALLOWED_FILE_ACCEPT} onFilesSelect={handleFilesSelect} />
                 ) : (
                   <div className="flex flex-col gap-moaft-gap-s">
                     <div className="flex flex-wrap items-center gap-moaft-gap-s">
                       {displayedFiles.map((item) => {
                         const fileResultType = getVariationResultType(item.file);
-                        const isTypeMismatch = fileResultType !== resultType;
                         return (
                           <FilePreviewCard
                             key={item.id}
                             fileName={item.file.name}
                             fileType={item.file.type === "application/pdf" ? "PDF" : fileResultType}
                             previewSrc={item.previewSrc}
-                            state={isTypeMismatch ? "error" : "default"}
-                            errorMessage="같은 형식의 파일만 올려주세요"
                             onRemove={() => handleRemoveFile(item.id)}
                           />
                         );
@@ -704,18 +755,18 @@ export default function VariationRecordInputPage() {
                         <input
                           ref={fileInputRef}
                           type="file"
+                          accept={ALLOWED_FILE_ACCEPT}
                           className="hidden"
                           onChange={(event) => {
                             const file = event.currentTarget.files?.[0];
-                            if (file) {
-                              handleAddAiRecord(
-                                "file",
-                                file.name,
-                                file.name.split(".").pop()?.toUpperCase() ?? "FILE",
-                              );
-                            }
                             event.currentTarget.value = "";
                             setIsMenuOpen(false);
+                            if (!file) return;
+                            handleAddAiRecord(
+                              "file",
+                              file.name,
+                              file.name.split(".").pop()?.toUpperCase() ?? "FILE",
+                            );
                           }}
                         />
                       </div>
