@@ -1,126 +1,40 @@
-
 import { useState } from "react";
 
 import LandingHeader from "./LandingHeader";
 import LoginModal from "../../components/auth/LoginModal";
 
+import LandingRecordDetailSheet from "../../components/landing/LandingRecordDetailSheet";
+import LandingProcessRecordDetail from "../../components/landing/LandingProcessRecordDetail";
+import LandingVariationRecordDetail from "../../components/landing/LandingVariationRecordDetail";
+
 import FilterChip from "../../components/ui/FilterChip";
 import ActionButton from "../../components/ui/ActionButton";
 import RecordCard from "../../components/record/cards/RecordCard";
 
-const FILTERS = ["전체", "이미지", "영상", "글", "프로젝트"] as const;
-
-type Filter = (typeof FILTERS)[number];
-type Category = Exclude<Filter, "전체">;
-
-type DiscoverRecord = {
-  id: string;
-  title: string;
-  authorId: string;
-  date: string;
-  category: Category;
-  thumbnailSrc?: string;
-};
-
-const SAMPLE_RECORDS: DiscoverRecord[] = [
-  {
-    id: "1",
-    title: "봄 캠페인 포스터 시안",
-    authorId: "moaft_kim",
-    date: "2026.11.24",
-    category: "이미지",
-  },
-  {
-    id: "2",
-    title: "30초 제품 소개 영상 편집",
-    authorId: "dayoung",
-    date: "2026.11.24",
-    category: "영상",
-  },
-  {
-    id: "3",
-    title: "뉴스레터 카피 다듬기",
-    authorId: "hello_ji",
-    date: "2026.11.23",
-    category: "글",
-  },
-  {
-    id: "4",
-    title: "모바일 앱 온보딩 플로우",
-    authorId: "uxmin",
-    date: "2026.11.23",
-    category: "프로젝트",
-  },
-  {
-    id: "5",
-    title: "브랜드 로고 컨셉 탐색",
-    authorId: "sora_d",
-    date: "2026.11.22",
-    category: "이미지",
-  },
-  {
-    id: "6",
-    title: "인터뷰 요약 자동화",
-    authorId: "notes_lab",
-    date: "2026.11.22",
-    category: "글",
-  },
-  {
-    id: "7",
-    title: "숏폼 인트로 모션",
-    authorId: "motion_h",
-    date: "2026.11.21",
-    category: "영상",
-  },
-  {
-    id: "8",
-    title: "랜딩페이지 와이어프레임",
-    authorId: "pagemaker",
-    date: "2026.11.21",
-    category: "프로젝트",
-  },
-  {
-    id: "9",
-    title: "제품 상세 이미지 보정",
-    authorId: "jin_photo",
-    date: "2026.11.20",
-    category: "이미지",
-  },
-  {
-    id: "10",
-    title: "발표 스크립트 초안 작성",
-    authorId: "talk_min",
-    date: "2026.11.20",
-    category: "글",
-  },
-  {
-    id: "11",
-    title: "캐릭터 일러스트 시리즈",
-    authorId: "dooly_art",
-    date: "2026.11.19",
-    category: "이미지",
-  },
-  {
-    id: "12",
-    title: "서비스 소개 영상 구성",
-    authorId: "clipper",
-    date: "2026.11.19",
-    category: "영상",
-  },
-];
+import {
+  DISCOVER_FILTERS,
+  MOCK_DISCOVER_RECORDS,
+  type DiscoverFilter,
+  type DiscoverRecord,
+} from "../../mocks/discover";
 
 export default function DiscoverPage() {
   const [selectedFilter, setSelectedFilter] =
-    useState<Filter>("전체");
+    useState<DiscoverFilter>("전체");
 
   const [showLogin, setShowLogin] = useState(false);
 
+  const [selectedRecord, setSelectedRecord] =
+    useState<DiscoverRecord | null>(null);
+
   const openLogin = () => setShowLogin(true);
+
+  const closeRecord = () => setSelectedRecord(null);
 
   const filteredRecords =
     selectedFilter === "전체"
-      ? SAMPLE_RECORDS
-      : SAMPLE_RECORDS.filter(
+      ? MOCK_DISCOVER_RECORDS
+      : MOCK_DISCOVER_RECORDS.filter(
           (record) => record.category === selectedFilter
         );
 
@@ -168,7 +82,7 @@ export default function DiscoverPage() {
             aria-label="결과물 유형 필터"
             className="flex flex-wrap justify-center gap-moaft-gap-m"
           >
-            {FILTERS.map((filter) => (
+            {DISCOVER_FILTERS.map((filter) => (
               <FilterChip
                 key={filter}
                 label={filter}
@@ -196,6 +110,7 @@ export default function DiscoverPage() {
                 thumbnailSrc={record.thumbnailSrc}
                 categoryLabel={record.category}
                 statusLabel=""
+                onClick={() => setSelectedRecord(record)}
                 onBookmark={openLogin}
               />
             ))}
@@ -239,6 +154,40 @@ export default function DiscoverPage() {
           />
         </section>
       </main>
+
+      {/* 기록 상세 열람 */}
+      {selectedRecord && (
+        <LandingRecordDetailSheet
+          key={selectedRecord.id}
+          title={selectedRecord.title}
+          unavailable={
+            selectedRecord.detail.kind === "unavailable"
+          }
+          onClose={closeRecord}
+        >
+          {selectedRecord.detail.kind === "process" && (
+            <LandingProcessRecordDetail
+              record={{
+                ...selectedRecord.detail.data,
+                title: selectedRecord.title,
+                authorId: selectedRecord.authorId,
+                date: selectedRecord.date,
+              }}
+            />
+          )}
+
+          {selectedRecord.detail.kind === "variation" && (
+            <LandingVariationRecordDetail
+              record={{
+                ...selectedRecord.detail.data,
+                title: selectedRecord.title,
+                authorId: selectedRecord.authorId,
+                date: selectedRecord.date,
+              }}
+            />
+          )}
+        </LandingRecordDetailSheet>
+      )}
 
       <LoginModal
         isOpen={showLogin}
