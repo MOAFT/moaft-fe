@@ -15,6 +15,11 @@ import {
 } from "../../mocks/library";
 import masterSymbol from "../../assets/icons/MasterSymbol.svg";
 
+// 개발 환경에서만 내 기록 빈 상태를 확인하기 위한 설정
+const previewEmpty =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_LIBRARY_MOCK_STATE === "empty";
+
 type LibraryContentProps = {
   isBookmarked: boolean;
   onPageChange: () => void;
@@ -38,7 +43,13 @@ function LibraryContent({
 
   const records = isBookmarked
     ? MOCK_BOOKMARKED_RECORDS
-    : MOCK_MY_RECORDS;
+    : previewEmpty
+      ? []
+      : MOCK_MY_RECORDS;
+
+  // 검색 및 필터 적용 전 실제 내 기록의 빈 상태
+  const isPersonalEmpty =
+    !isBookmarked && records.length === 0;
 
   const handleOutputTypeChange = (type: LibraryOutputFilter) => {
     if (outputType === type) return;
@@ -127,6 +138,7 @@ function LibraryContent({
         records={sortedRecords}
         type={isBookmarked ? "shared" : "personal"}
         query={query}
+        isPersonalEmpty={isPersonalEmpty}
         onPageChange={onPageChange}
       />
     </div>
