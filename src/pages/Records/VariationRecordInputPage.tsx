@@ -737,8 +737,8 @@ export default function VariationRecordInputPage() {
 
         {/* AI 분석 중 */}
         {analysisStatus === "processing" && (
-          <main className="relative flex-1 overflow-hidden">
-            <div className="absolute left-1/2 top-45 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
+          <main className="flex flex-1 items-center justify-center overflow-hidden">
+            <div className="flex w-90 flex-col items-center gap-moaft-gap-xl">
               <img
                 src={problemVisual}
                 alt=""
@@ -762,8 +762,8 @@ export default function VariationRecordInputPage() {
 
         {/* 분석 실패 */}
         {analysisStatus === "failed" && (
-          <main className="relative flex-1 overflow-hidden">
-            <div className="absolute left-1/2 top-30 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
+          <main className="flex flex-1 items-center justify-center overflow-hidden">
+            <div className="flex w-90 flex-col items-center gap-moaft-gap-xl">
               <img
                 src={problemVisual}
                 alt=""
@@ -800,8 +800,8 @@ export default function VariationRecordInputPage() {
 
         {/* 분석 완료 */}
         {analysisStatus === "completed" && (
-          <main className="relative flex-1 overflow-hidden">
-            <div className="absolute left-1/2 top-45 -translate-x-1/2 flex w-90 flex-col items-center gap-moaft-gap-xl">
+          <main className="flex flex-1 items-center justify-center overflow-hidden">
+            <div className="flex w-90 flex-col items-center gap-moaft-gap-xl">
               <img
                 src={problemVisual}
                 alt=""
