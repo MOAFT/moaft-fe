@@ -160,12 +160,14 @@ export default function VariationRecordInputPage() {
   // [시작하기] 활성화 조건: 결과물 등록 +
   // - 직접 정리하기: 고르면 바로 활성화
   // - AI와 함께 정리하기: AI 사용 기록이 1개 이상 있어야 활성화
-  const canStart =
-    uploadedFiles.length >= MIN_VARIATIONS &&
+  const hasValidFiles =
+    uploadedFiles.length > 0 &&
     uploadedFiles.length <= MAX_VARIATIONS &&
-    uploadedFiles.every(({ file }) => file.size > 0 && getVariationResultType(file) === resultType) &&
+    uploadedFiles.every(({ file }) => file.size > 0 && getVariationResultType(file) === resultType);
+  const canStart =
+    hasValidFiles &&
     (organizeMode === "manual" ||
-      (organizeMode === "ai" && aiRecords.length > 0));
+      (organizeMode === "ai" && uploadedFiles.length >= MIN_VARIATIONS && aiRecords.length > 0));
 
   const handleFilesSelect = useCallback(async (files: File[]) => {
     const type = getVariationResultType(files[0]);
